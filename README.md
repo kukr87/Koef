@@ -1,2 +1,0 @@
-# Koef
-Koef
