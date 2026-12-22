@@ -1,6 +1,8 @@
 const {DatabaseSync}=require('node:sqlite'),{randomBytes,scryptSync,timingSafeEqual}=require('crypto'),fs=require('fs')
 const giftMailbox=require("./gifts")
-const db=new DatabaseSync(process.env.DB||'game.sqlite')
+const {DB,DATA_DIR}=process.env
+if(!DB&&DATA_DIR)fs.mkdirSync(DATA_DIR,{recursive:true})
+const db=new DatabaseSync(DB||require('node:path').join(DATA_DIR||'.','game.sqlite'))
 db.exec(`CREATE TABLE IF NOT EXISTS referrals(owner TEXT,days INTEGER,PRIMARY KEY(owner,days));
 CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY COLLATE NOCASE,hash TEXT,ref TEXT,seen INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS identity(owner TEXT PRIMARY KEY,shield INTEGER DEFAULT 1,letter INTEGER DEFAULT 0,kit TEXT,premiumUntil INTEGER DEFAULT 0);

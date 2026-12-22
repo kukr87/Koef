@@ -1,0 +1,7 @@
+*
+!Dockerfile
+!package.json
+!zones.json
+!/*.js
+!public/
+!public/**
