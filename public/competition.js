@@ -1,0 +1,123 @@
+// Calendar and public results must agree in the browser and in shared links.
+const {teams,results,seasons,currentRound26,leagueData,nationalSeeds,cupRounds29,neutralGame34}=competition37(
+ typeof module==='undefined'?{randomFor,knockout,MatchEngine,Officials,matchCounts}:{
+ randomFor:require('./progression').randomFor,knockout:require('./draw'),MatchEngine:require('./engine'),
+ Officials:require('./officials'),matchCounts:require('./report').matchCounts})
+function competition37({randomFor,knockout,MatchEngine,Officials,matchCounts}){
+const teams=['Northbridge','Redchester','Kingsport','Westford','Eastvale','Blackwood','Oakfield','Brighton','Stonehill','Highbury','Windsor','Dover','Hartford','Millbrook','Riverside','Ashford']
+const results=['3 : 1','2 : 0','1 : 1','0 : 1','4 : 2']
+// Demo seasons, newest first. Cup stages index the translated stage labels.
+const seasons=[
+  [7,1,2,1,2],[6,1,1,1,1],[5,1,4,2,0],[4,2,1,1,3],
+  [3,2,5,3,4],[2,3,1,1,4],[1,3,7,5,3]
+]
+function currentRound26(schedule=data.schedule){
+ const count=schedule.rounds.filter(g=>g.at+7200000<=Date.now()).length
+ return Math.max(schedule.number===8?12:0,count)
+}
+const seasonCache=new Map()
+// Each club meets every other club twice, home and away.
+function leagueData(year,schedule=data.schedule,scores=data.coach.scores){
+  const cacheKey=year===8?schedule.number+'-'+schedule.start+'-'+schedule.zone+'-'+currentRound26(schedule)+'-'+JSON.stringify(scores):year
+  if(seasonCache.has(cacheKey))return seasonCache.get(cacheKey)
+  const rng=randomFor(year*127)
+  const table=teams.map((_,id)=>({id,won:0,drawn:0,lost:0,for:0,against:0,pts:0}))
+  const rounds=[]
+  const order=[13,12,11,10,9,8,7,6,5,4,3,2,1,14,15]
+  const played=year===8?currentRound26(schedule):30
+  function add(id,gf,ga){
+    const team=table[id]
+    team.for+=gf
+    team.against+=ga
+    if(gf>ga){team.won++;team.pts+=3}
+    else if(gf===ga){team.drawn++;team.pts++}
+    else team.lost++
+  }
+  for(let r=0;r<30;r++){
+    const ring=[0,...order.slice(r%15+1),...order.slice(0,r%15+1)]
+    const matches=[]
+    for(let j=0;j<8;j++){
+      let home=ring[j],away=ring[15-j]
+      if(((j||r%15)%2===1)!==(r>=15))[home,away]=[away,home]
+      let a=null,b=null
+      if(r<played){
+        a=rng(4)
+        b=rng(4)
+        if(year===8&&(home===0||away===0)){
+          const actual=scores?.['league'+(r+1)]
+          const score=actual?actual.join(':'):schedule.number===8?results[11-r]:null
+          const goals=score?score.split(':').map(Number):[2+rng(3),rng(2)]
+          a=goals[home===0?0:1]
+          b=goals[home===0?1:0]
+        }
+        if(year===8&&home&&away)[a,b]=neutralGame34(home,away,schedule.rounds[r].at).score
+        add(home,a,b);add(away,b,a)
+      }
+      matches.push({home,away,a,b})
+    }
+    rounds.push(matches)
+  }
+  for(const team of table){
+    team.diff=team.for-team.against
+    team.rating=(team.pts*10+team.diff)/Math.max(1,played)
+    team.played=played
+  }
+  table.sort((a,b)=>b.pts-a.pts||b.diff-a.diff||b.for-a.for||a.id-b.id)
+  // Match the club's archived final place without changing any result.
+  if(year<8){
+    const place=seasons.find(s=>s[0]===year)[2]-1
+    const other=table[place].id
+    const swap=id=>id===0?other:id===other?0:id
+    table.forEach(team=>team.id=swap(team.id))
+    rounds.flat().forEach(game=>{
+      game.home=swap(game.home)
+      game.away=swap(game.away)
+    })
+  }
+  const season={table,rounds}
+  if(seasonCache.size>100)seasonCache.clear()
+  seasonCache.set(cacheKey,season)
+  return season
+}
+function nationalSeeds(){
+ const clubs=leagueData(7,null,{}).table.map(c=>({...c,name:teams[c.id],tier:1}))
+ const places='York Ely Bath Wells Oxford Carlisle Durham Derby Exeter Leeds Lincoln Preston Ripon Truro Chester Lancaster'.split(' ')
+ const suffixes=['City','Athletic','Rovers','United','Town','Vale','Wanderers','Albion','Racing','Athletic Club','Royals','Stars','Lions','County','Sport']
+ const rating=randomFor(822)
+ suffixes.forEach((suffix,i)=>places.forEach(place=>clubs.push({tier:i+2,name:place+' '+suffix,rating:rating(1000)})))
+ return clubs.sort((a,b)=>a.tier-b.tier||b.rating-a.rating)
+}
+function cupRounds29(seeds,premium,schedule=data.schedule,scores=data.coach.scores){
+ const results26={}
+ let rounds=knockout(seeds,results26,premium?2:256)
+ if(!premium)for(let r=0;r<8;r++){
+   const at=schedule.tuesdays[5+r].at
+   if(at+7200000>Date.now())break
+
+   for(const g of rounds[r]){
+     if(!g.a||!g.b||g.a.pending||g.b.pending)continue
+     const mine=scores['cup'+rounds[r].length]
+     const score=mine&&(g.a.mine||g.b.mine)?(g.a.mine?mine:mine.slice().reverse()):[...neutralGame34(g.a.id??128+g.a.seed,g.b.id??128+g.b.seed,at).score]
+     if(score[0]===score[1])score[0]++
+     results26[g.key]=score
+   }
+   rounds=knockout(seeds,results26,256)
+ }
+ return rounds
+}
+const simulated34=new Map()
+function neutralGame34(home,away,at){
+ const key=[home,away,at].join('/')
+ if(!simulated34.has(key)){
+   const sides=[home,away].map(MatchEngine.rival)
+   const crew=Officials.assignment('GB',1,8,at>>>0)
+   const log=MatchEngine.simulate(sides,at+7200000,crew)
+   if(simulated34.size>1500)simulated34.clear()
+   simulated34.set(key,{crew,score:log.at(-1).score,saves:matchCounts(log).map(c=>c.saves),goals:log.filter(e=>e.goal).map(e=>[e.side,e.id])})
+ }
+ return simulated34.get(key)
+}
+
+ return {teams,results,seasons,currentRound26,leagueData,nationalSeeds,cupRounds29,neutralGame34}
+}
+if(typeof module!=='undefined')module.exports={teams,seasons,leagueData,nationalSeeds,cupRounds29,currentRound26}

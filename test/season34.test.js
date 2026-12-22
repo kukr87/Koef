@@ -1,0 +1,115 @@
+const {test}=require('node:test')
+const assert=require('node:assert/strict')
+const {DatabaseSync}=require('node:sqlite')
+const engine=require('../public/engine')
+const {nextSession,dayMS,projectGrowth}=require('../public/drills')
+const fixtures=require('../fixtures'),coach=require('../coach'),office=require('../office'),community=require('../community')
+const thu=Date.UTC(2026,0,1,14)
+function database(){
+ const db=new DatabaseSync(':memory:')
+ db.exec("CREATE TABLE users(name TEXT,seen INTEGER);CREATE TABLE identity(owner,premiumUntil);CREATE TABLE clubs(owner,appearance);CREATE TABLE posts(id,author,target,msg,time);INSERT INTO users VALUES('a',0),('b',0),('c',0);CREATE TABLE squad(owner,id,num,listed,removed);")
+ for(const mod of ['community','coach','office','premium','auction'])require('../'+mod).setup(db)
+ db.prepare('UPDATE calendar SET kickoff=?').run(thu)
+ db.prepare('UPDATE offices SET joined=?').run(thu-6*dayMS)
+ fixtures.setup(db)
+ return db
+}
+test('Local 14:00 games and Sunday 17:00 training even over DST',()=>{
+ for(const zone of ['Europe/London','Europe/Moscow','Asia/Kamchatka','America/New_York','Asia/Kathmandu']){
+   const cal=fixtures.calendar(thu,thu,zone)
+   const clock=new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',minute:'2-digit'})
+   assert.deepEqual(cal.tuesdays.filter(x=>x.cup).map(x=>x.cup),[128,64,32,16,8,4,2,1])
+   for(const g of [...cal.rounds,...cal.tuesdays]){
+     assert.equal(clock.format(g.at),'14:00')
+     const report=nextSession(g.at,zone)
+     assert.equal(clock.format(report),'17:00')
+     assert.equal(new Intl.DateTimeFormat('en-GB',{timeZone:zone,weekday:'short'}).format(report),'Sun')
+   }
+ }
+ const plan=projectGrowth({age:15,days:0,level:0,target:25,minutes:90,trainer:5,leader:10,assistant:5,intensity:70,next:nextSession(thu),tick:thu})
+ assert.equal(plan.at(-1).sessions,99)
+ assert.equal(plan.at(-1).level,25)
+})
+test('Experience affects every zone in two stages, morale affects midfield only',()=>{
+ const a=engine.rival(7),b={...a,experience:2}
+ for(const [min,factor] of [[34,1],[35,.85],[79,.85],[80,.75]]){
+   const base=engine.rate(a,min)
+   engine.rate(b,min).z.forEach((n,i)=>assert.ok(Math.abs(n-base.z[i]*factor)<1e-8))
+ }
+ assert.deepEqual(engine.simulate([a,b],317).filter(e=>e.type==='confusion').map(e=>e.minute),[35,80])
+ for(const [i,loss] of [22,19,18,15,12,10,7,5,3,0].entries())assert.equal(engine.midfield(i+1),1-loss/100)
+ const counter={...a,tactic:2}
+ assert.equal(engine.preview([a,counter]).stats[1].counter,false)
+ assert.ok(engine.preview([a,{...counter,spirit:2}]).stats[1].counter)
+ assert.equal(engine.standard({skills:Array(7).fill(10),xp:10},{skills:Array(7).fill(8),xp:12}),false)
+ assert.equal(engine.standard({skills:Array(7).fill(10),xp:10},{skills:Array(7).fill(8),xp:10}),true)
+})
+test('Creative tactics share a joint quota. Set pieces never exceed four',()=>{
+ for(const [a,b,min,max] of [[0,0,1,4],[5,0,5,6],[5,5,7,8]])for(let seed=1;seed<=30;seed++){
+   const log=engine.simulate([engine.rival(a),engine.rival(b)],seed)
+   const n=log.filter(e=>e.creative).length
+   assert.ok(n>=min&&n<=max)
+   const dead=log.filter(e=>e.setPiece!=null).length
+   assert.ok(dead>=1&&dead<=4)
+ }
+})
+test('Three independent orders, live sheets, Sunday report, growth and spirit are idempotent',()=>{
+ const db=database()
+ const now=thu-4*dayMS
+ const read=at=>coach.coach(db,'a',at,{},false)
+ read(now)
+ const lineup=Array.from({length:11},(_,i)=>i+1)
+ const templates=['cup-8-128','league-8-13','league-8-14']
+ const shapes=['5-4-1','4-4-2','3-4-3']
+ templates.forEach((fixture,i)=>{
+   const req={action:'order',fixture,formation:shapes[i],lineup,captain:2,taker:8,effort:1,tactic:0,subs:[],moves:Array(11).fill(0),bench:[12,13,14,15,16,17]}
+   assert.ok(!community.community(db,'a',false,false,req,now).error)
+   assert.ok(community.community(db,'a',false,false,req,thu+4*dayMS).error)
+ })
+ const before=read(thu-2*dayMS)
+ assert.equal(before.live.formation,shapes[0])
+ assert.equal(read(thu-2*dayMS+3600000).experience[shapes[0]],1)
+ const after=read(thu+4*dayMS)
+ assert.deepEqual(Object.values(after.records).map(r=>r.formation),shapes)
+ assert.equal(after.growth.length,3)
+ assert.equal(after.experience[shapes[0]],1)
+ assert.equal(after.reports.at(0).date,thu+3*dayMS+3*3600000)
+ assert.ok(after.reports[0].rows.every(r=>r.minutes<=90))
+ assert.deepEqual(read(thu+4*dayMS).growth,after.growth)
+ assert.ok(after.spirit>7&&after.spirit<8)
+ db.close()
+})
+test('Friendly queue pairs the oldest eligible manager, once and only after elimination',()=>{
+ const db=database(),now=thu-dayMS
+ const join=(owner,preference='')=>fixtures.manage(db,owner,{action:'pool',preference},now,false)
+ assert.equal(join('a').error,10)
+ for(const name of ['a','b','c'])coach.coach(db,name,now,{},false)
+ db.exec("UPDATE coaching SET state=json_set(state,'$.eliminated.8',1)")
+ assert.ok(join('a','RU').queue)
+ assert.ok(join('b').queue)
+ assert.equal(join('c').games[0].host,'b')
+ assert.equal(db.prepare('SELECT count(*) n FROM pool').get().n,1)
+ const kickoff=db.prepare('SELECT at FROM friendlies').get().at
+ fixtures.settle(db,kickoff+3600000)
+ const live=fixtures.manage(db,'b',{},kickoff+3600000,false).games[0].live
+ assert.equal(live.minute,45)
+ assert.equal(live.sides[1].players[live.sides[1].lineup[0]].skills,undefined)
+ fixtures.settle(db,kickoff+7200000)
+ assert.equal(fixtures.manage(db,'b',{},kickoff+7200000,false).games[0].score.length,2)
+ db.close()
+})
+test('Stadium, roof and weekly financier reserve use one ledger',()=>{
+ const db=database()
+ db.prepare("INSERT INTO ledger VALUES('a','preview',0,?)").run(1200000000)
+ const act=(action,fields={})=>office.office(db,'a',{action,...fields},thu)
+ assert.equal(act('roof').error,1)
+ assert.equal(act('hire',{members:[4],grades:[1,1,1,1,5]}).available,1e9)
+ assert.equal(act('withdraw').available,1050000000)
+ assert.equal(act('withdraw').error,1)
+ for(let i=0;i<4;i++)for(let j=0;j<(i%2?16:20);j++)assert.ok(!act('build',{stand:i}).error)
+ assert.equal(act().capacity,150000)
+ assert.equal(act('build',{stand:1}).error,1)
+ assert.ok(act('roof').roof)
+ assert.equal(act('roof').error,1)
+ db.close()
+})

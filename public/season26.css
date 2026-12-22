@@ -1,0 +1,21 @@
+.calc26{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px;background:linear-gradient(145deg,#192938,#10171e)}
+.calc26>select,.calc26 output,.wide26{grid-column:1/-1}
+.calc26 label{font-size:11px;color:#bcccdf;display:flex;flex-direction:column;justify-content:flex-end;gap:4px}
+.calc26 select,.calc26 input,.invite26 input{width:100%;min-width:0;accent-color:var(--lime)}
+.calc26 select,.invite26 input{padding:7px;background:#0e1722;color:white;border:1px solid #34485d;border-radius:7px;font-size:13px}
+.calc26 output{padding:10px;background:#152922;border:1px solid #436837;border-radius:9px;font-size:12px}
+.calc26 output strong,.wide26 b{color:var(--lime)}
+.calc26 output div{display:flex;justify-content:space-between;padding-top:6px}
+.invite26{display:flex;gap:8px;padding:12px}
+.broadcaster .mouth22{transform-box:fill-box;transform-origin:center 32%;transform:scaleY(.12)}
+.broadcaster.speaker22 .mouth22{animation:voice26 .24s linear var(--cycles) both}
+@keyframes voice26{0%,100%{transform:scale(1,.12)}28%{transform:scale(.9,1.04)}54%{transform:scale(1,.38)}72%{transform:scale(.72,.86)}}
+@media(prefers-reduced-motion:reduce){.broadcaster.speaker22 .mouth22{animation:none}}
+.calc26 input[type=range]{height:20px;padding:0}
+.invite26{flex-wrap:wrap}
+.invite26 input,.invite26 select{flex:1 1 130px}
+.invite26 button,.reply26{border-radius:8px;padding:7px 12px;background:#a8ef50;color:#111b17;font-weight:700}
+.schedule26 summary{padding:13px;cursor:pointer;font-weight:bold}
+.schedule26 .row{font-size:12px}
+.schedule26 time{font-variant-numeric:tabular-nums;color:#bfd3ec}
+.calc26 .wide26 input{height:18px!important;flex:none;margin:6px 0}.calc26 .wide26{height:auto!important;min-height:0!important}.trainee strong small{display:block}

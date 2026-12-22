@@ -1,0 +1,85 @@
+:root{--lime:#b4fa52;--line:#293441;--ink22:#10171f}
+body{background:radial-gradient(ellipse at 50% 90px,#15263b77,transparent 740px),#090e14;color:#f3f6fb}
+body>div>header{background:linear-gradient(115deg,#101923,#11171f 65%,#14222b);border-bottom:1px solid #2b3948}
+article{background:linear-gradient(145deg,#18222e,#101720 75%);border-color:#283542;box-shadow:0 10px 30px #0002}
+article>h2{background:linear-gradient(100deg,#ffffff04,transparent);border-bottom-color:#ffffff0e;letter-spacing:-.2px}
+article>h2 .icon,.orderTitle22 .icon{color:var(--lime)}
+nav button,.option,.rank18,.listing18,.actions button{transition:background .18s,color .18s,box-shadow .18s}
+nav button:hover,.rank18:hover,.listing18:hover{background:#85c4ff0c}
+button:focus-visible{outline:2px solid #93bcff;outline-offset:-2px}
+.actions button:disabled{opacity:.35;cursor:default}
+main.orderPage22{display:block;width:min(96%,1150px);margin:20px auto}
+.orderTitle22,.rating22 header,.lotHero22,.lotHead22,.private22{display:flex;align-items:center;gap:12px}
+.orderTitle22{padding:16px 20px;background:linear-gradient(100deg,#142435,#1b3243);border-bottom:1px solid #364452}
+.orderTitle22 button,.lookup22{background:#263a4f;color:#d9efff;border-radius:9px;padding:9px 15px}
+.orderTitle22 b{font-size:18px;display:flex;gap:10px;align-items:center}
+.orderPage22 .tacticsBody{max-height:none}
+.orderPage22 .editorScroll{overflow:visible}
+.orderPage22 .tacticsBody>.tools{position:sticky;bottom:0;z-index:4;background:#172330f5;box-shadow:0 -8px 18px #0003;padding:12px 18px}
+.orderPage22 .editor16{padding:18px;gap:20px}
+.orderPage22 .teamPitch{box-shadow:inset 0 0 42px #041f2455}
+.orderPage22 .choices16{max-height:400px}
+.orderPage22 .token16 .face{width:52px}
+.orderPage22 .tabs16{padding:12px 16px}
+.orderPage22 .teamPitch>div{min-height:96px}
+.rating22{background:linear-gradient(130deg,#162636,#111b27);border:1px solid #304254;border-radius:13px;margin:12px;padding:12px}
+.rating22 header{background:none;padding:0 0 10px;font-weight:800;font-size:13px}
+.rating22 header strong{margin-left:auto;color:var(--lime);font-size:18px}
+.rating22>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.zone22{text-align:center;background:#273f5b8c;border-radius:7px;padding:6px 2px}
+.zone22:nth-child(4){grid-column:1/-1;background:#2f554966}
+.zone22:nth-child(n+5){background:#623d3c63}
+.zone22 small{font-size:10px;color:#c8d6e6;margin:0 0 3px;display:block}
+.zone22 b,.zone22 em{font-size:13px;font-style:normal;font-variant-numeric:tabular-nums}
+.zone22 em{margin-left:6px}
+.rail16 .rating22{margin:10px 0;padding:9px}
+.rail16 .impact16{display:none}
+.rating22 .icon{color:var(--lime)}
+.managerLink22{cursor:pointer;color:#b9e2ff;text-align:left}
+.managerLink22:hover{text-decoration:underline;color:var(--lime)}
+.friend19 .managerLink22{margin-right:auto}
+.lot22{background:linear-gradient(115deg,#233c4c7a,#17252d);border-left:3px solid #adf153}
+.lotHero22,.lotHead22{padding:15px 18px;background:linear-gradient(120deg,#233748,#13202c)}
+.lotHead22 time,.lotHero22 button{margin-left:auto}
+.lotHero22 .face,.lot22 .face,.visitor22 .face{width:43px;border-radius:50%;border:1px solid #6282a3}
+.lotHero22 .face{width:58px}
+.lot22 time,.lotHead22 time{display:block;color:#9ed7ff;font-variant-numeric:tabular-nums;font-size:13px;font-weight:700;margin-top:3px}
+time.urgent22{color:#ff8b83}
+.lot22 .icon,.visitor22 .icon{color:#b4fa52}
+.lot22 b{text-align:right}
+.lot22 span,.visitor22 span{font-size:13px}
+aside .lot22 .face{width:33px}
+aside .lot22{gap:7px;padding:10px 8px}
+aside .lot22 time{font-size:11px}
+.customDialog.auction22{width:min(96vw,580px);max-width:96vw}
+.raise22{display:flex;align-items:end;padding:14px 16px;gap:12px}
+.raise22 label{flex:1;min-width:140px;color:#b7c8df;font-size:12px}
+.raise22 input{display:block;width:100%;margin-top:5px;font-weight:800;font-size:16px}
+.raise22 button{flex:none}
+.notice22{font-size:12px;color:#aabbd0;line-height:1.6;margin:0;padding:10px 18px 20px}
+.leading22{text-align:center;font-weight:700;color:var(--lime);padding:8px}
+.private22{padding:16px}
+.private22>.portrait{width:35%;height:auto;border-radius:12px;background:linear-gradient(150deg,#172a40,#476e9a)}
+.private22>div{flex:1}
+.private22 .row{gap:12px;padding:9px;font-size:12px}
+.speaker22 .mouth22{transform-box:fill-box;transform-origin:center;animation:talk22 .24s ease-in-out infinite alternate}
+@keyframes talk22{from{transform:scale(1.08,.32)}to{transform:scale(.78,1.16)}}
+.words20 .typed22{animation:speak20 .06s both}
+@media(prefers-reduced-motion:reduce){.speaker22 .mouth22{animation:none}.words20 .typed22{animation-duration:0s}}
+@media(max-width:780px){
+ main.orderPage22{width:96%;margin-top:8px}
+ .orderPage22 .editor16{padding:8px;gap:8px}
+ .orderPage22 .token16 .face{width:37px}
+ .orderPage22 .teamPitch>div{min-height:70px}
+ .orderPage22 .tacticsBody>.tools{font-size:11px;padding:9px}
+ .orderTitle22{padding:10px}
+ .orderTitle22 b{font-size:14px}
+ .private22{padding:8px;gap:5px}
+ .private22 .row{padding:8px 2px;font-size:11px}
+ .lot22 small{font-size:11px}
+ .lot22{padding:11px 8px}
+}
+.speaker22 .mouth22{animation-iteration-count:var(--cycles)}
+
+.demoDivider22{display:flex;align-items:center;gap:12px;color:#90a3b6;font-size:11px;font-weight:700;letter-spacing:1.5px;margin:18px 0 8px}
+.demoDivider22:after{content:"";height:1px;background:#2a3847;flex:1}

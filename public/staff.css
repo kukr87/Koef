@@ -1,0 +1,11 @@
+.duties21{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 16px;background:linear-gradient(110deg,#1b2b3b,#151f2d);border-bottom:1px solid #35455a}
+.duties21 label{display:grid;grid-template-columns:auto 1fr minmax(120px,50%);align-items:center;gap:6px;color:#d8e6fa;font-size:12px;font-weight:700;min-width:0}
+.duties21 .icon{width:18px;color:var(--lime)}
+.duties21 select{width:100%;min-width:0;border-radius:8px;border:1px solid #385168;padding:8px;background:#101b28;color:#fff;font:inherit}
+.duties21 select[aria-invalid=true]{border-color:#ff657a}
+.duties21 [role=alert]{grid-column:1/-1;color:#ff91a0;font-size:12px}
+@media(max-width:780px){.duties21{padding:6px 9px;gap:7px}.duties21 label{grid-template-columns:auto 1fr;font-size:11px}.duties21 select{grid-column:1/-1}.duties21 .icon{width:14px}}
+.effect21{width:100%;font-size:12px;line-height:1.6;text-align:center;color:#b8d2f2}
+.effect21 b,.assist21{color:var(--lime)}
+.assist21,.medical21{display:flex;align-items:center;gap:7px;font-size:12px;padding:9px 12px;background:#1d2a32;border-radius:8px}
+.medical21{color:#ffc09a}

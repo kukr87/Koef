@@ -1,0 +1,99 @@
+.art18{display:block;width:100%;background:#132139}
+.studio18{width:38%;max-width:270px;flex:none;border-radius:10px;align-self:center}
+.broadcaster{padding:12px;gap:15px}
+.studio18 .wave16{transform:rotate(82deg)}
+.studio18.celebrate .wave16{animation:lift18 1.4s ease-in-out 2}
+@keyframes lift18{0%,100%{transform:rotate(82deg)}30%,63%{transform:rotate(-7deg)}}
+.accountArm,.bead18{animation:slide18 2.2s ease-in-out infinite}
+@keyframes slide18{0%,100%{transform:translateX(0)}45%,58%{transform:translateX(49px)}}
+.coin18{animation:fall18 1.86s ease-in infinite}
+@keyframes fall18{0%{transform:translateY(0);opacity:0}20%{opacity:1}80%{transform:translateY(163px)}91%{transform:translateY(144px)}100%{transform:translateY(175px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.studio18.celebrate .wave16,.coin18,.bead18,.accountArm{animation:none}}
+button.plan,.demoLaunch16 button.plan,.demoLaunch16 .plan:hover{background:#e6495e;color:white;box-shadow:0 2px 10px #df3b5320}
+button.plan.ordered,.demoLaunch16 button.plan.ordered{background:#96ed58;color:#132014}
+.plan .icon{color:inherit}
+.box18,.sponsor18{padding:16px}
+.box18>.tools,.demoLaunch16 .tools{padding-left:0;padding-right:0}
+.stand18,.metric18,.vs18,.rank18,.listing18,.marketName,.countryRow b,.person18,.sums18,.filters18 label,.skills18 label,.price18{display:flex;align-items:center;gap:10px}
+.stand18,.metric18,.sums18{justify-content:space-between}
+.metric18{margin:12px 0 6px}
+.stand18,.listing18,.rank18,.countryRow{border-top:1px solid #ffffff0e;padding:13px 0;font-weight:700;font-size:13px}
+.stand18 strong,.rank18 b,.listing18>b,.balance18,.metric18 b,.countryRow strong{color:var(--lime)}
+.stand18 strong{margin-left:auto}
+.action18,.bid18{font:inherit;font-weight:800;font-size:12px;padding:10px 13px;background:var(--lime);border-radius:9px;color:#102012}
+.action18:hover{color:#122122;background:#d3ff90}
+.action18:disabled{background:#313d4d;color:#8994a4;cursor:default}
+.progress18{margin:9px 0 12px;border-radius:8px;background:#303c4c;height:7px;overflow:hidden}
+.progress18>div{height:100%;border-radius:inherit;background:linear-gradient(90deg,#66ce75,#b2fa49)}
+.building18{margin-top:12px;padding:14px;border-radius:10px;background:#faad4110;color:#ffcd85}
+.staffGrid,.skills18{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.person18{position:relative;flex-direction:column;border-radius:14px;background:linear-gradient(145deg,#233346,#131922);padding:18px 8px 10px;border:1px solid #354455}
+.person18[aria-pressed=true]{border-color:#a9ed5066}
+.person18 .face{width:74px;border:3px solid #7193bb}
+.person18 small{margin:0;font-size:12px}
+.person18 em{position:absolute;right:10px;top:9px;border-radius:50%;background:#b2fa4920;color:var(--lime);height:23px;width:23px;line-height:23px;font-style:normal}
+.person18:disabled{opacity:.65;cursor:default}
+.person18 .blockMeter{padding:6px;font-size:11px;width:min(100%,191px)}
+.person18 .blockMeter span{min-width:unset}
+.person18 .blockMeter i{height:9px}
+.history18{max-height:515px;overflow:auto;scrollbar-width:thin}
+.vs18{justify-content:space-between;font-size:12px;font-weight:700;margin:12px 0 17px;flex-wrap:wrap;gap:3px}
+.balance18{font-size:22px}
+.sponsor18 svg{width:100%;background:linear-gradient(130deg,#224375,#121e37);border-radius:12px}
+.sponsor18 small{font-size:11px}
+.sums18>div{background:#0f151e;border-radius:10px;flex:1;padding:10px 7px;font-size:11px;color:#98adc5}
+.sums18 b{display:block;margin:5px 0;color:white;font-size:14px}
+.sums18 div:first-child b{color:var(--lime)}
+.sums18 div:nth-child(2) b{color:#ff8892}
+.countryRow{width:100%;display:grid;align-items:center;grid-template-columns:1.6fr .7fr 1.15fr .7fr;text-align:center;font-size:12px;padding:11px 2px}
+.countryRow[hidden]{display:none}
+.countryRow b{text-align:left;overflow-wrap:anywhere}
+.countryList>div{color:#8ca1bb;font-size:11px}
+.countryFlag{font-size:21px;line-height:1}
+.countryRow .flag,.rank18 .flag{flex:none}
+.rank18{width:100%;text-align:left;padding:10px 12px;background:#ffffff01;gap:8px}
+.rank18 b{margin-left:auto;font-size:12px;white-space:nowrap}
+.nation18{padding:10px 16px}
+.nation18 .row{font-size:12px;padding:12px 0;text-align:right;gap:8px}
+.nation18 h3{padding:12px 0 6px}
+.nation18 .tools{padding:10px 0}
+.nation18 select{max-width:100%;min-width:0;flex:1}
+.nation18 table{border-collapse:collapse;width:100%}
+.nation18 th,.nation18 td{text-align:right;padding:10px;border-bottom:1px solid var(--line);font-size:12px}
+.nation18 th:first-child,.nation18 td:first-child{text-align:left}
+.filters18{background:linear-gradient(145deg,#1a283a,#121921);font-size:13px;padding:18px}
+.filters18>div{width:100%}
+.filters18 button{display:flex;align-items:center;gap:6px;margin-top:6px}
+.filters18 button:hover{background:#e0ffbd;color:#162311}
+.filters18 button[type=button]{margin-left:auto;background:transparent;color:#a8bada}
+.filters18 button .icon{color:inherit}
+.skills18 label{border:1px solid #304055;background:#121b28;border-radius:10px;flex-wrap:wrap;font-size:12px;padding:10px;gap:6px}
+.skills18 label:last-child{grid-column:1/-1}
+.skills18 output{margin-left:auto;color:var(--lime);font-weight:800}
+.skills18 input{flex:1 1 100%;cursor:pointer;accent-color:var(--lime);height:14px;padding:0}
+.price18{margin-top:6px}
+.price18 label{flex-direction:column;align-items:start;flex:1;min-width:0}
+.price18 label span{display:flex;align-items:center;gap:4px;width:100%}
+.price18 input{flex:auto;padding:9px}
+.listing18{padding:10px 13px;gap:7px}
+.listing18>b{margin-left:auto;white-space:nowrap}
+.marketName{text-align:left;font-size:13px;padding:0}
+.marketName .face,.rank18 .face{width:36px}
+.marketName small,.rank18 small{font-size:11px;margin:3px 0}
+.bid18{background:#2a3a50;color:#cde3fc}
+.rank18:hover,.countryRow:hover{background:#ffffff09}
+@media(max-width:560px),(min-width:721px) and (max-width:1020px){
+ .box18,.filters18{padding:10px}
+ .listing18,.stand18,.sums18{flex-wrap:wrap}
+ .listing18 .marketName{flex:1 1 52%}
+ .countryRow,.countryList>div{font-size:10px;grid-template-columns:1.4fr .6fr 1fr .85fr}
+ .countryRow b{gap:4px}
+ .staffGrid{gap:6px}
+ .person18{font-size:12px}
+ .person18 .blockMeter{flex-wrap:wrap;padding:0;gap:3px}
+ .person18 .blockMeter span{width:100%}
+ .broadcaster{flex-direction:column}
+ .studio18{width:90%}
+ .sums18 b{font-size:11px}
+}
+.nation18 summary{cursor:pointer;color:var(--green);padding:14px 0;font-weight:700}

@@ -1,0 +1,71 @@
+.playerCard{grid-template-columns:37% minmax(0,1fr);margin:10px 14px;width:calc(100% - 28px);border-radius:15px}
+.playerCard .photo{min-height:224px}
+.playerCard .photo .portrait{height:97%;width:100%;left:0}
+.playerCard .skills{display:flex;align-items:stretch;flex-direction:column;justify-content:space-between;gap:7px;grid-column:2;padding:12px 17px;background:linear-gradient(140deg,#162439,#101924);border:0}
+.playerCard .meter>div{font-size:12px}
+.playerCard .meter>span{height:4px;margin-top:4px}
+.playerCard .bio{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid #33455e;padding:12px 17px 15px;gap:9px 30px;background:#101720}
+.playerCard .bio .signature{text-align:left;border:0;font-size:19px;padding:0;align-self:center}
+.playerCard .bio .role{justify-content:flex-end}
+.playerCard .bio .sum{border:none;padding:0}
+.playerCard .sum b{font-size:15px}
+.playerCard .bio .meter{padding-top:3px}
+.openPlayer{padding:9px;font-size:12px}
+.actions{gap:7px;margin:12px 14px 16px}
+.actions button{font-size:12px;flex-direction:row;border-radius:24px;border:1px solid #364353;background:#222c38;padding:9px 6px;gap:6px}
+.actions .icon{width:16px;height:16px}
+.actions button:first-child{color:var(--lime);background:#b2fa4910;border-color:#b2fa4936}
+.actions button:last-child{background:#ff758008;border-color:#fc797a38}
+.actions button:hover{border-color:currentColor;color:white;background:#334153}
+.clubIdentity .crestEdit{position:relative;width:46%;max-width:114px;padding:0}
+.clubIdentity .crestEdit .crest{width:100%;filter:drop-shadow(0 6px 10px #00102777)}
+.crestEdit span{position:absolute;right:-6px;bottom:4px;background:#182841;border:1px solid #607797;border-radius:50%;font-size:16px;width:28px;line-height:26px}
+.editLink{font-size:12px;color:var(--lime);margin-top:8px;padding:5px}
+.customDialog{background:#151c25;color:white;border:1px solid #374351;border-radius:18px;width:min(94vw,460px);padding:0;box-shadow:0 20px 80px #0008}
+.customDialog::backdrop{background:#01060caa;backdrop-filter:blur(5px)}
+.customDialog h2{justify-content:space-between;padding:14px 20px}
+.customDialog h2 button{font-size:24px;line-height:1}
+.dialogContent{max-height:70dvh;overflow:auto;scrollbar-width:thin}
+.crestBuilder,.kitEdit,.uniform{padding:15px 20px 20px;text-align:center}
+.crestSample{background:radial-gradient(ellipse,#324461,#192538);padding:16px;border-radius:12px}
+.crestSample .crest{width:82px}
+.crestBuilder fieldset{border:0;display:flex;justify-content:space-around;margin:16px 0 0;padding:8px 0}
+.crestBuilder legend{font-weight:bold;font-size:13px;text-align:left}
+.crestBuilder fieldset button{height:32px;width:32px;border-radius:50%;background:var(--swatch);border:1px solid #ffffff40}
+.crestBuilder [aria-pressed=true]{outline:2px solid var(--lime);outline-offset:3px}
+.seasonReport{padding:17px 19px 9px;display:grid;gap:12px}
+.seasonReport+.seasonReport{border-top:1px solid var(--line);padding-bottom:18px}
+.seasonReport strong,.seasonReport div{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.seasonReport strong span{color:var(--lime);background:#bcff4e10;border-radius:6px;padding:5px 8px;font-size:12px}
+.seasonReport div{color:#aab7c6;font-size:13px}
+.seasonReport b{color:#f5f7fb;text-align:right}
+.deal{display:flex;align-items:center;gap:9px;font-size:13px;padding:11px 14px}
+.deal+.deal{border-top:1px solid #2a313b}
+.deal small{display:block;font-size:11px;margin-top:4px}
+.deal div:last-child{margin-left:auto;text-align:right;font-size:12px;color:#c3ee99;white-space:nowrap}
+.deal .crest{width:21px;flex:none}
+.recentDeals{max-height:296px;overflow:auto;scrollbar-width:thin;scrollbar-color:#47556a transparent}
+.awards{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;padding:12px}
+.award{position:relative;background:radial-gradient(ellipse at 50% 35%,#57402b57,#0e141f 78%);padding:12px 2px;border-radius:12px;border:1px solid #363943}
+.award svg{width:min(97px,95%);filter:drop-shadow(0 4px 6px #030506aa);transition:transform .25s}
+.award small{justify-content:center;font-size:12px}
+.award span{display:none;position:absolute;inset:auto 4px 6px;background:#111925f7;border:1px solid #715d34;border-radius:8px;padding:7px 4px;font-size:11px;color:#ffdf91}
+.award:is(:hover,:focus) span{display:block}
+.award:is(:hover,:focus) svg{transform:translateY(-5px)}
+.shirt{width:120px;filter:drop-shadow(0 8px 14px #04081080)}
+.uniform small{display:block;line-height:1.5}
+.uniform{display:grid;justify-items:center}
+.kitEdit input{height:48px;padding:4px;margin-top:12px}
+@media(max-width:570px){
+ .playerCard{grid-template-columns:40% 60%;margin:9px;width:calc(100% - 18px)}
+ .playerCard .skills{padding:10px;gap:6px}
+ .playerCard .photo .portrait{width:123%;left:-11.5%}
+ .playerCard .meter>div{font-size:11px;gap:5px}
+ .playerCard .bio{padding:10px;gap:9px 13px}
+ .playerCard .bio .signature{font-size:17px}
+ .playerCard .bio>div:not(.meter){font-size:11px}
+ .playerCard .bio .signature:not(.meter){font-size:17px}
+ .actions{margin:10px 8px;gap:4px}
+ .actions button{font-size:11px;gap:4px;border-radius:11px}
+ .clubIdentity .crestEdit{width:60%}
+}

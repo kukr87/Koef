@@ -1,0 +1,106 @@
+:root{--lime:#b2fa49;--line:#292c31;--muted:#999fa9;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#090a0c;color:#f6f7fa;font:14px Arial,sans-serif}
+button,input{font:inherit;color:inherit;border:none;background:none;cursor:pointer;font-weight:600}
+button:hover{color:var(--lime);background:#ffffff06}
+.top,nav,main{width:min(94%,1280px);margin:auto}
+header{background:#101114}
+.top,.team,.status,.logo,nav,nav button,h2,.option,.row,.row span,.line div,.profile,.ground,.form,form{display:flex;align-items:center}
+.top{height:96px;gap:42px}
+.logo{padding:0;gap:9px;font:bold italic 47px/.92 Arial;letter-spacing:-3px}
+.logo span,.more,.manager b{color:var(--lime)}
+.logo svg{width:49px;transform:rotate(10deg)}
+small{display:flex;align-items:center;gap:6px;font:normal 13px Arial;color:var(--muted);margin-top:6px}
+.logo small{font:700 9px Arial;letter-spacing:.55px;text-transform:uppercase;color:#eee;justify-content:center}
+.team{gap:12px;font-size:18px;font-weight:700;border-left:1px solid var(--line);padding-left:36px}
+.crest{width:23px;vertical-align:middle}
+.team .crest{width:42px}
+.flag{display:inline-block;background:linear-gradient(transparent 40%,#d20d29 40% 60%,transparent 60%),linear-gradient(90deg,white 43%,#d20d29 43% 57%,white 57%);width:18px;height:12px;border-radius:2px}
+i{height:14px;border-left:1px solid #414247;margin:0 5px}
+.status{margin-left:auto;gap:8px;color:#b5bac1}
+.status b{color:white}
+.status i{margin:0 14px;height:20px}
+u{background:var(--lime);width:8px;height:8px;border-radius:50%;box-shadow:0 0 10px #adff4270}
+.icon{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.bar{background:#191b20;border-block:1px solid #303239}
+nav{overflow:auto;scrollbar-width:none;position:relative}
+nav button{flex:1;flex-direction:column;gap:9px;height:84px;justify-content:center;min-width:86px;color:#ced1d8;position:relative}
+nav .icon{width:25px;height:25px}
+nav button[data-section="7"] svg{color:#ff5766}
+nav .selected{color:var(--lime);background:linear-gradient(transparent,#afff4715);box-shadow:inset 0 -3px var(--lime)}
+.face{width:28px;border-radius:50%}
+nav button:last-child{max-width:144px;overflow-wrap:anywhere}
+main{display:grid;grid-template-columns:21fr 54fr 25fr;gap:20px;padding:26px 0}
+aside,.center{display:flex;flex-direction:column;gap:20px;min-width:0}
+article,.hero{border-radius:16px;overflow:hidden;background:#16181c;border:1px solid var(--line)}
+.hero{width:100%;aspect-ratio:2.7;object-fit:cover}
+h3{font-size:12px;letter-spacing:1.45px;text-transform:uppercase;color:var(--muted);margin:22px 23px 15px}
+.option{width:calc(100% - 20px);margin:3px 10px;padding:0 14px;gap:14px;height:48px;border-radius:9px;text-align:left;font-size:15px;color:#d6d8de}
+.option:last-child{margin-bottom:12px}
+em{margin-left:auto;font:22px Arial;color:#676e77}
+.option.active{background:var(--lime);color:#111508}
+.active em{color:inherit}
+h2{margin:0;padding:18px 20px;gap:10px;font-size:17px;letter-spacing:-.35px;border-bottom:1px solid var(--line)}
+h2 .icon,.ground .icon{color:var(--lime)}
+.line{display:grid;grid-template-columns:22px auto 26px 26px;align-items:center;height:46px;margin:0 12px;padding:0 8px;font-weight:600}
+.line span,.ground{color:var(--muted);font-weight:400}
+.line div,.row span{gap:9px}
+.line :nth-child(n+3){text-align:center}
+.head{height:36px;font-size:12px;color:var(--muted)}
+.mine{background:#b2fa4914;border-radius:7px}
+.mine,.mine span{color:var(--lime)}
+.more,.ground{border-top:1px solid var(--line);width:100%;height:48px;margin-top:8px}
+.form{padding:20px;width:100%;justify-content:space-between}
+.result{display:inline-grid;place-items:center;width:34px;height:34px;background:#19372e;color:#54e797;border:1px solid #275640;border-radius:8px;font-weight:bold}
+.r1{color:#ffc65d;background:#3b301d;border-color:#674c21}
+.r2{color:#ff7379;background:#401f25;border-color:#6b3338}
+.match{display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center;padding:22px 8px 12px;font-size:17px;font-weight:bold;align-items:center;background:radial-gradient(ellipse at bottom,#262c35,transparent 75%)}
+.match .crest{display:block;width:74px;margin:0 auto 10px}
+.match strong{font-size:34px;display:block;margin:9px 0}
+.match small,.ground{justify-content:center;margin:0;gap:8px}
+.ground .icon{width:17px}
+.row{justify-content:space-between;padding:13px 19px;gap:6px}
+.row+.row,.manager .row{border-top:1px solid var(--line)}
+.profile{padding:18px;gap:12px;overflow-wrap:anywhere}
+.profile .face{width:54px}
+.profile .crest{width:15px}
+.profile strong{font-size:17px}
+.manager{cursor:pointer}
+.manager small{font-size:11px;flex-wrap:wrap}
+.manager .row{font-size:13px;padding:16px}
+section,form{padding:16px;overflow-wrap:anywhere}
+section{border-top:1px solid var(--line)}
+form{gap:9px;flex-wrap:wrap}
+input{background:#090a0c;border-radius:7px;padding:12px;cursor:text;min-width:0;flex:1 1 140px;width:100%}
+form button,.copy{background:var(--lime);color:black;border-radius:7px;padding:12px}
+.login{max-width:370px;margin:12vh auto;padding:24px;text-align:center}
+.login .logo{margin:auto auto 20px}
+.login form{flex-direction:column}
+.login input{flex:auto}
+@media(max-width:1100px){main{grid-template-columns:215px 1fr 250px;gap:12px}.manager .profile{padding:12px}.profile .face{width:42px}.line{font-size:13px}.team{padding-left:16px}.top{gap:14px}}
+@media(max-width:930px){main{grid-template-columns:210px 1fr}aside:last-child{grid-column:2}.status{font-size:12px}.status i{margin:0 2px}.team{font-size:15px}}
+@media(max-width:720px){main{display:flex;flex-direction:column;padding-top:12px}.manager{order:2;display:none}aside:first-child article:first-child{display:flex;overflow:auto;scrollbar-width:none;padding:6px}h3,em{display:none}.option,.option:last-child{height:38px;margin:0;gap:6px;width:auto;white-space:nowrap;font-size:13px}.top{height:auto;padding:14px 0;flex-wrap:wrap;justify-content:space-between}.logo{font-size:34px}.logo svg{width:32px}.logo small{font-size:6px}.team{border:0;padding:0;gap:6px;font-size:14px}.team .crest{width:26px}.team small{font-size:10px}.status{width:100%;justify-content:center}.status svg{height:15px}nav button{height:67px;min-width:81px;font-size:12px}nav .icon{width:22px;height:22px}.match{font-size:14px}.match small{font-size:11px}.match strong{font-size:25px}.match .crest{width:55px}.center,aside{gap:12px}.hero{aspect-ratio:2.2}}
+
+/* Triumph */
+:root{--lime:#b2f65b;--line:#2a303a;--muted:#a3aeba}
+body{background:radial-gradient(ellipse 75% 590px at 52% 0,#152233,transparent),#090b0e;font-family:Inter,Arial,sans-serif}
+header{background:linear-gradient(112deg,#121923,#101318 62%,#141a21)}
+.logo{font:italic 1000 32px/.96 Arial;letter-spacing:-1.7px;gap:10px}
+.logo img{width:54px;filter:drop-shadow(0 3px 9px #ffbe3924)}
+.logo small{font-size:9px;letter-spacing:1.1px;color:#c3ccd7}
+.team{padding-left:26px}
+.bar{background:#171c23;border-color:var(--line);box-shadow:0 8px 28px #0003}
+nav button{height:78px;color:#c3ccd7;transition:background .2s,color .2s}
+nav button:hover{background:#ffffff06}
+nav button.selected{background:linear-gradient(0deg,#aaff4f1a,transparent);box-shadow:none}
+nav button.selected:after{content:"";position:absolute;bottom:0;width:68%;height:3px;background:var(--lime);border-radius:6px;box-shadow:0 -2px 12px #b2f65b59}
+article,.hero{background:linear-gradient(125deg,#191f27,#14181e 65%);box-shadow:0 8px 28px #0003}
+h2{background:linear-gradient(100deg,#ffffff04,transparent);font-size:18px}
+h3{color:#b1bccb}
+.option.active{background:linear-gradient(115deg,#c2ff71,#9ce44b);box-shadow:0 4px 16px #a5eb5014}
+.option:not(.active):hover,.roster button:hover{background:#ffffff08}
+.manager .face,nav .face{outline:2px solid #607aa5;outline-offset:1px}
+.row,.line,.match strong{font-variant-numeric:tabular-nums}
+.match{background:radial-gradient(ellipse at center,#233448,transparent 76%)}
+@media(max-width:980px){.top{gap:10px}.team{padding-left:10px}.logo{font-size:26px}.logo img{width:44px}.logo small{font-size:8px;letter-spacing:.4px}}
+@media(max-width:720px){.logo{font-size:22px;gap:4px}.logo img{width:34px}.logo small{font-size:6px}.team{padding:0}nav button{height:65px}}

@@ -1,0 +1,69 @@
+.range20{position:relative;min-width:0;background:#111b26;border:1px solid #2c3c50;padding:10px 13px 6px;font-size:12px;border-radius:11px}
+.range20 output{float:right;color:#b2fa49;font-variant-numeric:tabular-nums}
+.range20>div{position:relative;height:26px;margin:4px 0}
+.range20>div:before{content:"";position:absolute;inset:11px 7px;background:linear-gradient(to right,#38475b var(--from),#45ceee var(--from),#b2fa49 var(--to),#38475b var(--to));border-radius:5px}
+.skills18 .range20 input{position:absolute;inset:0;width:100%;height:26px;background:transparent;border:none;appearance:none;pointer-events:none;margin:0;box-shadow:none}
+.range20 input::-webkit-slider-thumb{appearance:none;width:15px;height:15px;border-radius:50%;border:2px solid #122335;background:#4bdcff;pointer-events:auto;cursor:grab;box-shadow:0 0 0 1px #87d7ff66}
+.range20 input+input::-webkit-slider-thumb{background:var(--lime)}
+.range20 input::-moz-range-thumb{pointer-events:auto;cursor:grab;background:#45ceee;border:2px solid #122335}
+.range20 input+input::-moz-range-thumb{background:var(--lime)}
+.sectorLetter{display:inline-grid;place-items:center;background:#223548;color:var(--lime);width:23px;height:23px;border-radius:8px}
+.round h2{padding:10px 7px;min-height:56px;gap:6px;flex-wrap:wrap}
+.round h2 b{margin-right:auto}
+.round .plan{font-size:10px;gap:5px;padding:6px}
+.round .fixture{grid-template-columns:1fr 31px 1fr 30px;min-height:43px}
+.round .fixture span{overflow-wrap:anywhere;min-width:0}
+.round .fixture .crest{flex:none}
+.fixture>.icon{margin:auto;width:16px;color:#829ab7}
+.watch20{display:inline-grid;place-items:center;flex:none;width:28px;height:28px;border-radius:8px;background:#223b49;color:#75deff;border:1px solid #355565;padding:4px}
+.watch20 svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7}
+.fixture .watch20:hover,.watch20:hover{background:#6adcfb;color:#0e2139}
+.tie:has(.watch20){padding-right:34px}
+.tie .watch20{position:absolute;right:6px;top:50%;transform:translateY(-50%)}
+.tie>div{overflow-wrap:anywhere}
+.drill20,.pick20{display:flex;align-items:center;justify-content:center;gap:10px;background:#132030;color:#aabfd9;font-size:12px;padding:10px}
+.drill20{border-radius:10px;margin:0 auto 8px;width:100%}
+.drill20[aria-pressed=true]{color:var(--lime);background:#294235}
+.gets20 .face{outline:3px solid var(--lime);box-shadow:0 0 14px #bbff52}
+.rests20 .face{opacity:.62;outline:2px solid #fb687b}
+.pick20 select{max-width:90%;width:100%;font:inherit;padding:10px;border-radius:8px;background:#192738;color:white;border:1px solid #35485f}
+.waiting20{display:grid;justify-items:center;gap:10px;padding:54px 10px;background:radial-gradient(ellipse at top,#203b49,transparent 75%),linear-gradient(130deg,#121a26,#0d141f)}
+.waiting20>.icon{width:58px;height:58px;stroke-width:1.35;color:var(--lime)}
+.waiting20 strong{font-size:23px}
+.words20 span{animation:speak20 .16s linear both}
+@keyframes speak20{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.words20 span{animation:none}}
+.broadcaster{min-height:165px}
+.broadcaster>div{flex:1}
+.changes20{padding:0 12px}
+.changes20 h2{padding:14px 0;font-size:15px}
+.change20,.end20 span,.change20 span{display:flex;align-items:center;gap:9px;font-size:12px}
+.change20{padding:8px 0;border-bottom:1px solid #ffffff13}
+.change20 span{flex:1}
+.change20 .crest{width:22px}
+.change20 span:first-of-type{color:#ffa7ac}
+.change20 strong,.change20 span:last-of-type{color:var(--lime)}
+.changes20 .face{width:32px;border-radius:50%}
+.end20{display:grid;grid-template-columns:1fr 1fr;margin:12px 0}
+.end20 span{margin:7px 0}
+@media(max-width:780px){
+.rounds{grid-template-columns:minmax(0,1fr)}
+.range20{padding:9px 6px;font-size:11px}
+.range20 output{display:block;float:none}
+.broadcaster{flex-direction:column;gap:8px;min-height:285px}
+.broadcaster .studio18{width:min(68%,245px)}
+.broadcaster>div{width:96%}
+.change20,.change20 span{gap:4px;font-size:11px}
+}
+.change20>span{flex:1;min-width:0}
+.change20 .face,.end20 .face{flex:none;width:32px;height:32px;overflow:hidden}
+.change20 span.face{display:inline-flex}
+.archivedGame>.tools{flex-wrap:wrap}
+.archivedGame>.tools select{min-width:0}
+#demo16 .broadcaster{border-top:1px solid #446079;padding:9px 14px;min-height:138px}
+#demo16 .studio18{width:min(36%,216px);flex-shrink:0}
+@media(max-width:780px){
+ #demo16 .broadcaster{flex-direction:row;gap:8px;padding:8px;min-height:126px}
+ #demo16 .studio18{width:32%}
+ #demo16 .broadcaster p{font-size:12px;line-height:1.35}
+}

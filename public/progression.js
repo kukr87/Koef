@@ -1,0 +1,65 @@
+// Shared by the browser and server so the initial ratings and training times agree.
+function randomFor(seed){
+  let n=seed
+  return max=>{
+    n=(Math.imul(n,1664525)+1013904223)>>>0
+    return Math.floor(n/4294967296*max)
+  }
+}
+const names=`Aaron Cole|Theo Banks|Milan Costa|Luca Ferri|Oscar Young|Jules Leroy|Ivan Torres|Ruben Cruz|Oliver Park|Leo Watson|Jack Green|Max Hill|Alex King|Dan Lake|Ivan White|Evan Ford|Adam Bell|Rico Silva|Phil Stone|Tomas Alves|Daniel Frost|Alan Scott|Ethan Clark|Ryan Hunt|Marc Vidal|Kevin Walsh|Sam Rivers|Lucas Grey|Noah James|Hugo Martin|Felix Wolf|John Hale|Luis Vega|Jonas Berg|James Reid`.split('|')
+function playerName(id){
+ if(id<=35)return names[id-1]
+ if(id>=2000000)return junior(id).name
+ if(id>1000000){
+  const i=id-1000001
+  const first=['Liam','Victor','Joe','Sandro','Phil','Toni','Ivan','Gabriel','Marc','Kyle']
+  const last=['Kelly','Cruz','Reed','Davis','Morgan','Barros','King','Lopez','Doyle','Hall','Scott']
+  return first[i%10]+' '+last[i%11]
+ }
+ const index=id-35
+  const first=['Liam','Marco','Julian','Oliver','Sandro','Gabriel','Diego','Victor','Rafael','Alex','Mateo','Lucas']
+  const last=['Costa','Vega','Hughes','Silva','Rossi','Navarro','Brooks','Torres','Walker','Moretti','Cruz','Santos','Duarte']
+ return first[index%first.length]+' '+last[index%last.length]
+}
+const boostCap=20
+const roles='01111222332411221342341122234100343'
+function junior(id){
+ const rnd=randomFor(id*11939),tier=(id-2000000)%3
+ const role=rnd(5),age=15+rnd(4)
+ const skills=Array.from({length:7},(_,i)=>i===role?7+tier+rnd(4-tier):1+tier+rnd(9-tier))
+ const name=['Leo','Ivan','Mark','Niko','Alex','Chris','Oscar','Pavel','Adam','Max'][rnd(10)]+' '+['Hughes','Rossi','Doyle','Volkov','Silva','Lee','Cruz','Petrov','Reyes','Ward','Hill'][rnd(11)]
+ return {id,name,academy:true,age,role,skills,days:rnd(102),temper:rnd(6),fitness:10,stamina:14+rnd(12),total:skills.reduce((a,b)=>a+b,0)}
+}
+function basePlayer(id){
+  if(id>=2000000)return junior(id)
+  const market=id>1000000
+  const gift=id>roles.length&&!market
+  const role=market?id%5:gift?1:Number(roles[id-1])
+  const rand=randomFor(id*(gift?19237:26117))
+  const skills=gift?[2+rand(4),20,10+rand(6),6+rand(5),9+rand(7),11+rand(6),7+rand(7)]:
+    Array.from({length:7},(_,i)=>i===role?20+rand(6):i===0?1+rand(4):6+rand(14))
+  const age=gift?18+rand(4):19+rand(6)
+  const days=rand(102),temper=gift?rand(6):(id-1)%6
+  return {id,role,age,days,temper,skills,total:skills.reduce((a,b)=>a+b,0),fitness:10,stamina:gift?18+rand(8):16+rand(10)}
+}
+function playerSalary(age,gains){
+ const growingYears=Math.max(0,Math.min(age,30)-15)
+ const decliningYears=Math.max(0,age-30)
+ return Math.round(70000*1.15**growingYears*.90**decliningYears*1.02**gains)
+}
+function trainingHours(age,skill,intensity){
+  return Math.ceil((48+skill*8+(age-18)*3)*100/intensity)
+}
+// Keep the introductory ten offers fixed. The remaining clubs price their
+// players by skill total, position-specific ability and age.
+function marketPrice(id){
+  if(id<=10)return id*1000000
+  const p=basePlayer(id+1000000)
+  const rating=p.total+3*p.skills[p.role]-2*p.age
+  return Math.max(20,(rating-85)*3+randomFor(id*9871)(8))*50000
+}
+function specialtyFor(id,role){
+  const pool=[[4,5,8,10],[1,4,5,0,6,8,9],[2,3,4,0,7,8,9,10],[0,1,3,5,6,7,8],[0,2,3,6,7,8,10]][role]
+  return pool[randomFor(id*7919)(pool.length)]
+}
+if(typeof module!=='undefined')module.exports={specialtyFor,playerName,playerSalary,basePlayer,trainingHours,boostCap,randomFor,marketPrice}

@@ -1,0 +1,153 @@
+const countries=require('./public/countries')
+const {randomFor,marketPrice}=require('./public/progression')
+const day=86400000,week=7*day
+function setup(db){
+ db.exec(`CREATE TABLE IF NOT EXISTS ledger(owner TEXT,kind TEXT,at INTEGER,amount INTEGER,PRIMARY KEY(owner,kind,at));
+ CREATE TABLE IF NOT EXISTS offices(owner TEXT PRIMARY KEY, country TEXT,region TEXT,guest INTEGER,joined INTEGER,division INTEGER DEFAULT 1,place INTEGER DEFAULT 2,cup INTEGER DEFAULT 2);
+ CREATE TABLE IF NOT EXISTS scouting(id INTEGER PRIMARY KEY,owner TEXT,scout INTEGER,country TEXT,region TEXT,started INTEGER,cost INTEGER,chosen INTEGER);
+ CREATE TABLE IF NOT EXISTS grades(owner TEXT PRIMARY KEY,levels TEXT);
+ CREATE TABLE IF NOT EXISTS staff(owner TEXT PRIMARY KEY,members TEXT);
+ CREATE TABLE IF NOT EXISTS builds(owner TEXT,stand INTEGER,cost INTEGER,started INTEGER,finish INTEGER,PRIMARY KEY(owner,started));
+ UPDATE builds SET finish=started WHERE finish>unixepoch()*1000;
+ CREATE TABLE IF NOT EXISTS grants(owner TEXT,paid INTEGER,amount INTEGER,brand TEXT,PRIMARY KEY(owner,paid));
+ CREATE TABLE IF NOT EXISTS bids(owner TEXT,id INTEGER,amount INTEGER,PRIMARY KEY(owner,id));
+ CREATE TABLE IF NOT EXISTS receipts(owner TEXT,id INTEGER,paid INTEGER,PRIMARY KEY(owner,id));
+ INSERT OR IGNORE INTO offices(owner,country,guest,joined)
+ SELECT name,'GB',CASE WHEN name='AlexPro' OR name GLOB 'Alex[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]' THEN 1 ELSE 0 END,unixepoch()*1000 FROM users;`)
+}
+function staffLevels(db,user){
+ const members=JSON.parse(db.prepare('SELECT members FROM staff WHERE owner=?').get(user)?.members||'[]')
+ const grades=JSON.parse(db.prepare('SELECT levels FROM grades WHERE owner=?').get(user)?.levels||'[1,1,1,1]')
+ return grades.map((value,i)=>members.includes(i)?value:0)
+}
+function contract({country,division,place,cup}){
+ const brands=countries[country].brands
+ const brand=brands[(division-1)%brands.length]
+ const base=Math.round(160000*.72**(division-1))
+ const leagueBonus=Math.round(base*(17-place)/32)
+ const cupBonus=Math.round(base*[.6,.44,.3,.2,.1,0][cup])
+ const weekly=base+leagueBonus+cupBonus
+ return {brand,base,leagueBonus,cupBonus,weekly,place,cup,division}
+}
+function office(db,user,request,now,bot=false,account={net:0,held:0,trades:[]}){
+ const {action,stand,members,id,amount,country,region}=request
+ const run=(sql,...args)=>db.prepare(sql).run(user,...args)
+ const get=(sql,...args)=>db.prepare(sql).get(user,...args)
+ const all=(sql,...args)=>db.prepare(sql).all(user,...args)
+ const invalid={error:1}
+ if(bot&&['build','hire','bid','location','scout','signYouth'].includes(action))return invalid
+ const profile=get('SELECT * FROM offices WHERE owner=?')
+ const grants=all('SELECT * FROM grants WHERE owner=? ORDER BY paid')
+ const sponsor=contract(profile)
+ let next=(grants.at(-1)?.paid||profile.joined)+week
+ while(next<=now){
+   run('INSERT INTO grants VALUES(?,?,?,?)',next,sponsor.weekly,sponsor.brand)
+   grants.push({paid:next,amount:sponsor.weekly,brand:sponsor.brand})
+   next+=week
+ }
+ if(action==='location'){
+   if(!Object.hasOwn(countries,country)||!Object.hasOwn(countries[country].regions,region))return invalid
+   db.prepare('UPDATE offices SET country=?,region=? WHERE owner=?').run(country,region,user)
+   profile.country=country;profile.region=region
+ }
+ const grades=request.grades??JSON.parse(get('SELECT levels FROM grades WHERE owner=?')?.levels||'[1,1,1,1]')
+ if(Array.isArray(grades)&&grades.length===4)grades.push(1)
+ if(action==='hire'){
+   if(!Array.isArray(grades)||![4,5].includes(grades.length)||grades.some(v=>!Number.isInteger(v)||v<1||v>5))return invalid
+   if(!Array.isArray(members)||members.length>3||new Set(members).size!==members.length||members.some(n=>![0,1,2,3,4].includes(n)))return invalid
+   run('INSERT OR REPLACE INTO grades VALUES(?,?)',JSON.stringify(grades))
+   run('INSERT OR REPLACE INTO staff VALUES(?,?)',JSON.stringify(members))
+ }
+ const builds=all('SELECT * FROM builds WHERE owner=? ORDER BY started')
+ const levels=[0,0,0,0]
+ for(const b of builds)levels[b.stand]++
+ const costs=levels.map((n,i)=>(i%2?2400000:1500000)+n*300000)
+ const missions=all('SELECT * FROM scouting WHERE owner=? ORDER BY started DESC')
+ const trial=missions.some(m=>m.scout===-1||m.started+week<=now)?[]:[2000008,2000001]
+ const scoutFees=[50000,50000,50000]
+ const history=all('SELECT * FROM ledger WHERE owner=? ORDER BY at')
+ const roof=history.some(r=>r.kind==='roof')
+ const adjustment=()=>account.net+history.reduce((sum,r)=>sum+r.amount,0)-missions.reduce((n,m)=>n+m.cost,0)+grants.reduce((n,g)=>n+g.amount,0)-builds.reduce((n,b)=>n+b.cost,0)
+ let available=12450000+adjustment()-get('SELECT coalesce(sum(price),0) n FROM purchases WHERE owner=?').n
+ const released=history.findLast(r=>r.kind==='reserve'&&r.amount>0&&now-r.at<week)
+ const excess=available-1e9-(released?.amount||0)
+ if(excess>0){
+   run("INSERT INTO ledger VALUES(?,'reserve',?,?)",now,-excess)
+   history.push({kind:'reserve',at:now,amount:-excess})
+   available-=excess
+ }
+ const reserve=-history.filter(r=>r.kind==='reserve').reduce((sum,r)=>sum+r.amount,0)
+ if(action==='scout'){
+   const {scout}=request
+   if(![0,1,2].includes(scout)||!Object.hasOwn(countries[profile.country].regions,region)||missions.some(m=>m.scout===scout&&!m.chosen))return invalid
+   const cost=scoutFees[scout]
+   if(cost>available)return {error:6}
+   const result=run('INSERT INTO scouting(owner,scout,country,region,started,cost) VALUES(?,?,?,?,?,?)',scout,profile.country,region,now,cost)
+   missions.unshift({id:result.lastInsertRowid,scout,country:profile.country,region,started:now,cost})
+ }
+ for(const m of missions){
+   m.finish=m.started+(m.scout===-1?0:week)
+   if(!m.chosen&&m.finish<=now)m.candidates=[0,1].map(i=>2000000+9*m.id+3*i+m.scout)
+ }
+ if(action==='signYouth'){
+   const m=missions.find(m=>m.candidates?.includes(id))||(trial.includes(id)?{scout:-1,country:profile.country,region:profile.region||Object.keys(countries[profile.country].regions)[0],started:now,finish:now,cost:0}:null)
+   if(!m)return invalid
+   const rows=all('SELECT * FROM squad WHERE owner=?')
+   const used=new Set(Array.from({length:35},(_,i)=>i+1))
+   rows.forEach(r=>used.delete(r.id))
+   rows.forEach(r=>{if(!r.removed)used.add(r.num)})
+   let num=1
+   while(used.has(num))num++
+   if(num>99)return {error:3}
+   db.exec('BEGIN IMMEDIATE')
+   try{
+     run('INSERT INTO squad(owner,id,num) VALUES(?,?,?)',id,num)
+     if(m.scout===-1){
+       m.id=run('INSERT INTO scouting(owner,scout,country,region,started,cost,chosen) VALUES(?,-1,?,?,?,0,?)',m.country,m.region,now,id).lastInsertRowid
+       missions.unshift(m)
+       trial.length=0
+     }else db.prepare('UPDATE scouting SET chosen=? WHERE owner=? AND id=?').run(id,user,m.id)
+     db.exec('COMMIT')
+   }catch(e){db.exec('ROLLBACK');throw e}
+   m.chosen=id
+   delete m.candidates
+ }
+ if(action==='build'){
+   if(![0,1,2,3].includes(stand)||levels[stand]>=(stand%2?16:20))return invalid
+   if(costs[stand]>available)return {error:6}
+   // The existing key is (owner, started). Two upgrades can share one clock tick.
+   const started=Math.max(now,(builds.at(-1)?.started??0)+1)
+   const cost=costs[stand]
+   run('INSERT INTO builds VALUES(?,?,?,?,?)',stand,cost,started,started)
+   builds.push({stand,cost,started,finish:started})
+   levels[stand]++
+   costs[stand]+=300000
+ }
+ const capacity=10000+(levels[0]+levels[2])*1500+(levels[1]+levels[3])*2500
+ if(action==='roof'){
+   if(roof||capacity!==150000||available<12000000||bot)return invalid
+   run("INSERT INTO ledger VALUES(?,'roof',?,-12000000)",now)
+   return office(db,user,{},now,bot,account)
+ }
+ if(action==='withdraw'){
+   const level=staffLevels(db,user)[4]||0
+   if(!level||reserve<=0||bot||released)return invalid
+   run("INSERT INTO ledger VALUES(?,'reserve',?,?)",now+1,Math.min(reserve,level*10000000))
+   return office(db,user,{},now,bot,account)
+ }
+ if(action==='bid'){
+   if(!Number.isInteger(id)||id<1||id>60||get('SELECT id FROM purchases WHERE owner=? AND id=?',id))return invalid
+   if(!Number.isSafeInteger(amount)||amount<0||amount>marketPrice(id))return invalid
+   if(amount>available)return {error:6}
+   if(amount)run('INSERT OR REPLACE INTO bids VALUES(?,?,?)',id,amount)
+   else run('DELETE FROM bids WHERE owner=? AND id=?',id)
+ }
+ const state=db.prepare("SELECT 1 FROM sqlite_master WHERE name='coaching'").get()?JSON.parse(get('SELECT state FROM coaching WHERE owner=?')?.state||'{}'):{}
+ const count=state.fans??300
+ const fans=state.growth||[]
+ const regions=db.prepare('SELECT country,region,count(*) n FROM offices LEFT JOIN clubControl ON offices.owner=clubControl.owner WHERE guest=0 AND coalesce(bot,0)=0 GROUP BY country,region').all()
+ const activity=db.prepare(`SELECT country,division,count(*) n FROM offices JOIN users ON owner=name
+ LEFT JOIN clubControl USING(owner) WHERE guest=0 AND coalesce(bot,0)=0 AND seen>? GROUP BY country,division ORDER BY n DESC,country LIMIT 10`).all(now-45000)
+ return {reserve,canWithdraw:!released,history,roof,trial,account,available,activity,grades,missions,scoutFees,country:profile.country,region:profile.region,joined:profile.joined,guest:!!profile.guest,regions,sponsor:contract(profile),next,grants,builds,levels,capacity,costs,adjustment:adjustment(),fans,count,members:JSON.parse(get('SELECT members FROM staff WHERE owner=?')?.members||'[]'),bids:all('SELECT id,amount FROM bids WHERE owner=?')}
+}
+module.exports={setup,office,contract,week,staffLevels}

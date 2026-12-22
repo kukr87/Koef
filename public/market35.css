@@ -1,0 +1,82 @@
+.trade35{display:flex;align-items:center;gap:6px}
+.market35{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;padding:0;container-type:inline-size}
+.profile35{display:block;width:100%;text-align:left;color:#f8fafc;padding:0}
+.attributes35{padding:9px 11px;display:grid;gap:4px}
+.stat35{display:grid;grid-template-columns:1fr auto;align-items:center;font-size:10.5px;line-height:1.25;color:#d4dce9;gap:2px 4px;min-width:0}
+.stat35 b{color:white;font-variant-numeric:tabular-nums}
+.stat35 i{display:block;height:4px;grid-column:1/-1;background:linear-gradient(90deg,#398aff,#82caff var(--value),#303c4d var(--value));mask:repeating-linear-gradient(90deg,#000 0 calc(4% - 1px),transparent calc(4% - 1px) 4%)}
+.condition35{display:grid;grid-template-columns:1fr 1fr;padding:8px 12px;gap:14px;background:#1d2530}
+.condition35 i{background:linear-gradient(90deg,#77c738,#bdff7a var(--value),#394451 var(--value))}
+.trade35{padding:9px 10px;background:#191919;flex-wrap:wrap}
+.trade35>div{margin-right:auto;white-space:nowrap}
+.trade35 small{font-size:9px;letter-spacing:.8px;margin:0}
+.trade35 b{font-size:13px}
+.trade35 button{border-radius:7px;background:linear-gradient(110deg,#fce68c,#edbd3b);padding:8px;font-size:11px;font-weight:800;color:#221b0b}
+.trade35 .bid35{background:#303030;color:#fafafa}
+.trade35 .star35{font-size:18px;background:none;color:#ffda70;padding:2px}
+.trade35 button:hover{filter:brightness(1.18)}
+@container (max-width:280px){.trade35{gap:4px;padding:8px}.trade35 button{padding:7px 5px}.stat35{font-size:10px}}
+.profile35{background:transparent}
+.attributes35{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;padding:10px 12px;border:none;background:none}
+.age36{align-self:center;text-align:center;font-size:11px;color:#ffe496}
+.condition35{background:#ffffff08}
+.trade35{padding:9px 13px 23px;background:none}
+.trade35 small{display:block;color:#b2bac6}
+main :is(div,section,article):has(>table){max-width:100%;overflow-x:auto}
+main table{max-width:100%;font-variant-numeric:tabular-nums}
+main :is(td,th){vertical-align:middle}
+main :is(.row,.tools,h2,.trade35,.bio)>*{min-width:0;overflow-wrap:anywhere}
+main :is(.tools,h2){flex-wrap:wrap}
+@media(max-width:720px){
+ main .leagueTable table{min-width:365px}
+ main aside:first-child article:first-child{scrollbar-width:thin}
+}
+main .leagueTable .standings36{overflow-x:auto;scrollbar-width:thin}
+main .leagueTable td:not(:nth-child(2)),.statistics td{white-space:nowrap}
+main .leagueTable td .crest{flex:none}
+main .leagueTable td div{overflow-wrap:normal}
+main .row>b{flex-shrink:0;max-width:100%}
+main .row{flex-wrap:wrap}
+main .row>span:first-child{flex:1 1 min-content}
+@media(max-width:440px){
+ main .leagueTable table{min-width:0;font-size:10px}
+ main .leagueTable :is(th,td){padding-inline:2px;width:auto}
+ main .leagueTable td div{gap:3px}
+ main .leagueTable .rankMark{width:17px;height:17px}
+ main .leagueTable .crest{width:13px}
+}
+
+/* Two columns of players, with shared dividers instead of individual frames. */
+.market35:has(.listing37){display:grid}
+.listing37{min-width:0;display:flex;flex-direction:column;justify-content:space-between;border-top:1px solid var(--line);padding:5px 3px;container-type:inline-size}
+.listing37:nth-child(even){border-left:1px solid var(--line)}
+.listing37:hover{background:#ffda7010}
+.identity37{display:flex;align-items:center;gap:8px;padding:5px 10px}
+.identity37 .face{display:flex;width:38px;height:38px;flex:none;border-radius:50%;overflow:hidden;background:#273b59}
+.identity37 .face svg{width:100%;height:100%}
+.identity37 strong{display:block;font-size:14px;overflow-wrap:anywhere}
+.identity37 small{display:block;font-size:10px;color:#b7becb}
+.identity37>b{margin-left:auto;font-size:14px;white-space:nowrap;color:#ffdf79}
+.listing37 .attributes35{padding-block:5px 8px}
+.listing37 .trade35{padding:7px 10px 4px}
+.listing37 .age36 .specialty{display:flex;justify-content:center;align-items:center;gap:4px;font-size:10px;overflow-wrap:anywhere}
+.listing37 .specialty .icon{width:14px;height:14px;flex:none}
+.center:has(.market35){container-type:inline-size}
+@container (max-width:435px){
+ article .market35:has(.listing37){grid-template-columns:minmax(0,1fr)}
+ .listing37:nth-child(even){border-left:0}
+}
+.fixture37{border-bottom:1px solid #ffffff12;text-align:center;padding-bottom:4px}
+.round .fixture37 .fixture{width:100%;border:0;min-height:34px}
+.fixture37 .id34,.tie37 .id34,.managerNext .id34,.game34 .id34,.row .id34{padding:3px 6px;gap:4px;font-size:10px;white-space:nowrap;flex:none}
+.id34 .icon{width:12px;height:12px}
+.game34 .id34{margin:2px 6px}
+.tie37{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px}
+.tie37 .cup34{position:static;display:flex;gap:4px}
+.managerNext .id34{margin-top:4px}
+.row>span:has(.id34){flex-wrap:wrap;min-width:min(100%,135px)}
+#demo16>.id34,.archivedGame>.id34{display:flex;margin:6px auto}
+.detail37{padding:18px 10px;display:grid;justify-items:center;gap:14px}
+.detail37>div{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;width:100%;gap:10px;text-align:center;overflow-wrap:anywhere}
+.detail37 b{color:#ffdf79;white-space:nowrap}
+.detail37 small{color:#b7becb;text-align:center}

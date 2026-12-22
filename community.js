@@ -1,0 +1,73 @@
+const engine=require('./public/engine')
+const {formations}=require('./public/drills')
+function setup(db){
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS releases(id INTEGER PRIMARY KEY,author TEXT,body TEXT,created INTEGER);
+    CREATE TABLE IF NOT EXISTS replies(id INTEGER PRIMARY KEY,release INTEGER,author TEXT,body TEXT,created INTEGER);
+    CREATE TABLE IF NOT EXISTS votes(release INTEGER,author TEXT,value INTEGER,PRIMARY KEY(release,author));
+    CREATE TABLE IF NOT EXISTS orders(owner TEXT,fixture TEXT,plan TEXT,PRIMARY KEY(owner,fixture));
+    CREATE TABLE IF NOT EXISTS calendar(season INTEGER PRIMARY KEY,kickoff INTEGER);
+  `)
+  if(!db.prepare('PRAGMA table_info(releases)').all().some(c=>c.name==='subject'))db.exec("ALTER TABLE releases ADD COLUMN subject TEXT DEFAULT ''")
+  const tomorrow=new Date()
+  tomorrow.setUTCDate(tomorrow.getUTCDate()+1)
+  tomorrow.setUTCHours(20,0,0,0)
+  db.prepare('INSERT OR IGNORE INTO calendar VALUES(8,?)').run(tomorrow.getTime())
+}
+function community(db,user,premium,bot,request,now){
+  const get=(sql,...p)=>db.prepare(sql).get(...p)
+  const all=(sql,...p)=>db.prepare(sql).all(...p)
+  const run=(sql,...p)=>db.prepare(sql).run(...p)
+  const {action,id,msg,value,formation,lineup}=request
+  const invalid={error:1}
+  const kickoff=get('SELECT kickoff FROM calendar WHERE season=8').kickoff
+  const fixture=request.fixture||(request.cup?'cup-8-64':'league-8-13')
+  if(action==='order'&&request.fixture){
+    const f=require('./fixtures'),cal=f.calendar(kickoff,now,f.zoneOf(db,user))
+    const g=[...cal.rounds,...cal.tuesdays.filter(g=>g.cup)].find(g=>g.fixture===fixture)
+    if(!g||g.at<=now){
+      if(!/^friendly-\d+$/.test(fixture)||!get('SELECT 1 FROM friendlies WHERE at=? AND at>? AND status=1 AND (host=? OR guest=?)',Number(fixture.slice(9)),now,user,user))return invalid
+    }
+  }
+  if(action==='order'){
+    if(bot||!formations.includes(formation)||!Array.isArray(lineup)||lineup.length!==11||new Set(lineup).size!==11)return invalid
+    const squad=all('SELECT id,removed FROM squad WHERE owner=?',user)
+    const {captain,taker}=request
+    if(!lineup.includes(captain)||!lineup.includes(taker))return {error:8}
+    const plan={formation,lineup,captain,taker}
+    if(request.bench!==undefined){
+      const {bench,moves,effort,tactic,subs}=request
+      Object.assign(plan,{bench,moves,effort,tactic,subs})
+      if(!engine.valid(plan)||bench.some(id=>id!==null&&(!Number.isSafeInteger(id)||id<1)))return invalid
+    }
+    if([...lineup,...(plan.bench||[]).filter(Boolean)].some(n=>!Number.isSafeInteger(n)||n<1||(n>35&&!squad.some(r=>r.id===n))||squad.some(r=>r.id===n&&r.removed)))return invalid
+    run('INSERT OR REPLACE INTO orders VALUES(?,?,?)',user,fixture,JSON.stringify(plan))
+  }
+  if(action==='publish'||action==='reply'){
+    if(typeof msg!=='string'||!msg.trim()||msg.length>(action==='publish'?900:400))return invalid
+    if(action==='publish'){
+      if(!premium||bot||typeof request.subject!=='string'||!request.subject.trim()||request.subject.length>100)return invalid
+      run('INSERT INTO releases(author,body,created,subject) VALUES(?,?,?,?)',user,msg.trim(),now,request.subject.trim())
+    }else{
+      if(!get('SELECT id FROM releases WHERE id=?',id))return invalid
+      run('INSERT INTO replies(release,author,body,created) VALUES(?,?,?,?)',id,user,msg.trim(),now)
+    }
+  }
+  if(action==='vote'){
+    if(![-1,1].includes(value)||!get('SELECT id FROM releases WHERE id=?',id))return invalid
+    if(!run('DELETE FROM votes WHERE release=? AND author=? AND value=?',id,user,value).changes)
+      run('INSERT OR REPLACE INTO votes VALUES(?,?,?)',id,user,value)
+  }
+  const releases=all(`SELECT r.*,coalesce(sum(v.value),0) AS score,
+    coalesce(max(CASE WHEN v.author=? THEN v.value END),0) AS mine
+    FROM releases r LEFT JOIN votes v ON v.release=r.id GROUP BY r.id ORDER BY r.id DESC LIMIT 40`,user)
+  const replies=all('SELECT * FROM replies WHERE release IN (SELECT id FROM releases ORDER BY id DESC LIMIT 40) ORDER BY id')
+  for(const r of releases)r.replies=replies.filter(c=>c.release===r.id)
+  const readOrder=fixture=>JSON.parse(get('SELECT plan FROM orders WHERE owner=? AND fixture=?',user,fixture)?.plan||'null')
+  const participants=all('SELECT owner FROM identity WHERE premiumUntil>? ORDER BY owner',now).map(r=>r.owner)
+  const leagueChat=all("SELECT id,author,msg,time FROM posts WHERE target='#league' ORDER BY id DESC LIMIT 80")
+  const authors=new Set([...leagueChat,...releases,...replies].map(r=>r.author))
+  const faces=Object.fromEntries([...authors].map(name=>[name,JSON.parse(get('SELECT appearance FROM clubs WHERE owner=?',name)?.appearance||'null')]))
+  return {orders:Object.fromEntries(all('SELECT * FROM orders WHERE owner=?',user).map(o=>[o.fixture,JSON.parse(o.plan)])),releases,order:readOrder('league-8-13'),cupOrder:readOrder('cup-8-64'),kickoff,participants,leagueChat,faces}
+}
+module.exports={setup,community}

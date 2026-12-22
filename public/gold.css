@@ -1,0 +1,77 @@
+:root{--lime:#f5da61;--line:#35312a;--muted:#b8b3a9;--ink22:#141414;--metal:linear-gradient(110deg,#d3af30,#f6da60 26%,#fff3a1 51%,#ecd14d 74%,#d8b735);--surface:#1b1a19;accent-color:var(--lime);scrollbar-color:#886935 #131210}
+body{color:#f7f4ee;background:radial-gradient(ellipse at 50% 0,#31261166,transparent 750px),#090909}
+body>div>header{background:radial-gradient(ellipse at 13% 0,#382d1b75,transparent 52%),#101010;border-bottom:1px solid #46401e}
+header .bar{background:#171614;border-color:#383125}
+.logo{filter:drop-shadow(0 2px 8px #ffdf421f)}
+.logo div{color:#f9e170;line-height:1.05;padding-right:.16em}
+.logo small,.team small{color:#d9cba9}
+nav button.selected{background:linear-gradient(0deg,#ffdc451c,transparent);color:var(--lime)}
+nav button.selected:after{box-shadow:0 -2px 14px #ffe45366}
+nav button:hover,.option:hover,.rank18:hover,.listing18:hover,.topic29:hover{background-color:#ffc44c0c;color:var(--lime)}
+article,dialog.customDialog,.orderTitle22,.lotHero22,.lotHead22{background:linear-gradient(135deg,#1e1d1b,#141414 78%);border-color:#36322c;box-shadow:0 10px 28px #0003,inset 0 1px #fff1}
+article>h2,dialog.customDialog h2{background:linear-gradient(105deg,#daa6430c,transparent);border-color:var(--line)}
+article>h3,.manager .profile strong,.clubIdentity strong{color:#f1d9a4}
+.option.active,.new29,form button:not(.tools29 button),.action18:not(:disabled),.plan[aria-pressed=true]{background:var(--metal);color:#231904;box-shadow:inset 0 1px #fff6b7aa,0 3px 14px #0002}
+button:focus-visible,a:focus-visible{outline:2px solid var(--lime);outline-offset:-2px}
+body :is(input:not([type=range],[type=color],[type=checkbox],[type=radio]),select,textarea){background-color:#100f0e;border-color:#494131;color:#f6f1e7}
+body :is(input,select,textarea):focus{outline-color:#ddb55c;border-color:#ddb55c}
+.clubIdentity,.coachImage,.starter27,.private22>.portrait,.hero19{background:repeating-linear-gradient(-50deg,#ffdb7a07 0 1px,transparent 1px 17px),radial-gradient(ellipse at center,#483822,#171511 85%)}
+.rating22,.scout19,.young27>div,.post29 .author29,.actions button,.staffSlot,.report19,.box18,.lot22{background:linear-gradient(125deg,#24221e,#141414);border-color:#443c2f}
+.young27 .portrait,.profile .face,.author29 .face{background:radial-gradient(ellipse at bottom,#695726,#252019 78%)}
+.playerNav button,.role strong,.specialty,.rating22 header,.leagueTable th,.editor29,.topic29,.post29{border-color:var(--line)}
+.managerNext strong span{overflow-wrap:anywhere;min-width:0}
+.managerNext time{white-space:nowrap;font-variant-numeric:tabular-nums}
+.managerNext .icon{color:var(--lime);width:19px;flex:none}
+.manager .count29,.topic29>b{display:inline-grid;place-items:center;width:29px;height:29px;border:1px solid #998338;border-radius:50%;background:#e9db590d;color:var(--lime);font-size:12px}
+.manager .row{padding-block:10px}
+.id29,.ref29 small{display:inline-block;font:700 11px Manrope,Arial,sans-serif;color:var(--lime);letter-spacing:.35px;white-space:nowrap;margin:0}
+.clubIdentity .id29{margin-top:5px}
+.heading29,.index29,.body29 header,.topic29,.tools29{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.heading29{padding:15px 18px;flex-wrap:wrap}
+.heading29 h2{width:100%;overflow-wrap:anywhere;padding:0;border:0;font-size:20px}
+.heading29 button{color:var(--lime);font-size:13px}
+.heading29 .new29{color:#221608;padding:10px 15px;border-radius:9px}
+.index29{background:#0a0a0a6e;padding:12px 19px;color:#d6c39c;font-size:12px}
+.topic29{text-align:left;width:100%;padding:17px 19px;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.topic29 span{flex:1;min-width:0}
+.topic29 .icon{color:var(--lime)}
+.topic29 small{font-size:12px}
+.empty29{padding:24px 16px 40px;text-align:center;color:var(--muted)}
+.post29{display:grid;grid-template-columns:164px minmax(0,1fr);padding:0;border-top:1px solid var(--line)}
+.author29{padding:18px 8px;text-align:center;border-right:1px solid var(--line);font-size:13px}
+.author29 a,.ref29{color:var(--lime);text-decoration:none}
+.author29 a:hover,.ref29:hover{text-decoration:underline}
+.author29 small{justify-content:center;font-size:11px;gap:5px}
+.author29 .crest,.author29 .flag19{width:15px;height:auto}
+.author29 .face{display:block;width:72px;border-radius:50%;border:1px solid #a87f40;margin:0 auto 9px}
+.body29{padding:16px 20px;line-height:1.75;overflow-wrap:anywhere}
+.body29 header{font-size:11px;color:var(--muted);border-bottom:1px solid #ffffff0e;padding-bottom:10px;margin-bottom:13px}
+.body29>div,.preview29{white-space:pre-wrap;overflow-wrap:anywhere}
+.editor29{display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:18px;border-top:1px solid var(--line)}
+.editor29 textarea,.editor29 input{width:100%;font:inherit;line-height:1.6;flex:auto;resize:vertical;padding:12px;border:1px solid var(--line);border-radius:9px}
+.editor29>button{align-self:flex-end;padding:10px 20px}
+.tools29{justify-content:flex-start;flex-wrap:wrap;gap:8px}
+.tools29 button,.ref29{display:inline-flex;align-items:center;gap:6px;color:var(--lime);border:1px solid #605627;background:#332e1575;border-radius:7px;padding:6px 9px;font-size:12px;vertical-align:middle}
+.tools29 button:hover,.ref29:hover{background:#474018}
+.ref29{padding:1px 7px;max-width:100%;flex-wrap:wrap}
+.tools29 .icon,.ref29 .icon{width:16px;height:16px}
+.preview29{padding:10px 12px;border-left:2px solid var(--lime);background:#0002}
+.preview29>small{margin:0 0 8px}
+@media(max-width:620px){
+.post29{display:block}
+.post29 .author29{display:flex;align-items:center;flex-wrap:wrap;text-align:left;gap:4px 10px;padding:10px 14px}
+.author29 a{display:grid;grid-template-columns:auto 1fr;column-gap:9px;align-items:center}
+.author29 .face{grid-row:span 2;width:42px;margin:0}
+.author29 small{margin:0;justify-content:flex-start}
+.body29,.editor29,.heading29{padding:12px}
+}
+.body29 header{background:none}
+.ours,.line.mine{background:#f0b9410b}
+.rankMark.promoted,.line .rankMark.promoted{background:#eaba510c;border-color:#dfa53e99}
+.clubLine .icon{background:#eabb5314;color:var(--lime)}
+.insert30 [hidden]{display:none}
+.entry30{display:inline-flex;gap:5px;align-items:center;border-radius:8px;border:1px solid var(--lime);padding:2px 4px 2px 9px;color:var(--lime);background:#1e1c11}
+.editor29 .entry30 input[inputmode]{font:600 13px Manrope,Arial,sans-serif;width:85px;padding:3px 4px;border:none;outline:none;background:transparent;color:#fff;cursor:text}
+.entry30 button{border:0;padding:2px 6px;font-size:16px;line-height:20px}
+.entry30 button:first-of-type{background:var(--metal);color:#191609}
+.tools29 [role=alert]{font-size:12px;color:#ffa99d}

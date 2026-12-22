@@ -1,0 +1,270 @@
+const fixtures=require('./fixtures')
+const engine=require('./public/engine')
+const {basePlayer,specialtyFor,playerName}=require('./public/progression')
+const {spiritGain,earnedShare,trainingPoints,formations,trainingMinutes,autoEleven,nextSession,dayMS,workload,ageAt}=require('./public/drills')
+function setup(db){
+ require("./reports").setup(db)
+ db.exec(`CREATE TABLE IF NOT EXISTS coaching(owner TEXT PRIMARY KEY,state TEXT);
+ CREATE TABLE IF NOT EXISTS weekly(owner TEXT,week INTEGER,report TEXT,PRIMARY KEY(owner,week));
+ CREATE TABLE IF NOT EXISTS uniforms(owner TEXT PRIMARY KEY,colors TEXT);`)
+}
+function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
+ const resolve=id=>incoming[id]||basePlayer(id)
+ const get=(sql,...args)=>db.prepare(sql).get(user,...args)
+ const all=(sql,...args)=>db.prepare(sql).all(user,...args)
+ const run=(sql,...args)=>db.prepare(sql).run(user,...args)
+ const {action,skill,intensity}=request
+ if(action==='schedule'&&(bot||!Number.isInteger(skill)||skill<0||skill>6||!Number.isInteger(intensity)||intensity<0||intensity>100))return {error:1}
+ const zone=fixtures.zoneOf(db,user)
+ const stored=get('SELECT state FROM coaching WHERE owner=?')
+ const state=stored?JSON.parse(stored.state):{skill:1,intensity:80,next:nextSession(now,zone),progress:{},stamina:{},week:{},played:{},experience:{}}
+ if(state.zone!==zone)state.next=nextSession(Math.min(state.next-1,now),zone)
+ state.zone=zone
+ state.level??=1
+ state.leadership??=1
+ state.spirit??=5
+ state.xp??={}
+ const profile=zone==='UTC'?null:get('SELECT division,joined FROM offices WHERE owner=?')
+ const division=profile?.division||1
+ state.fans??=300
+ state.growth??=[]
+ if(state.division&&state.division!==division){
+   const add=Math.round(state.fans*(division<state.division?.05:-.05))
+   state.fans+=add
+   state.growth.unshift({date:now,add,count:state.fans})
+ }
+ state.division=division
+ state.start??={}
+ state.targets??={}
+ state.maintenance??={}
+ state.loss??={}
+ state.formCredit??={}
+ state.form??={}
+ delete state.source
+ const kickoff=db.prepare('SELECT kickoff FROM calendar WHERE season=8').get().kickoff
+ const scheduled=!!db.prepare('SELECT 1 FROM calendar WHERE season=9').get()
+ const friendly=scheduled?all('SELECT * FROM friendlies WHERE (host=? OR guest=?) AND status=1 AND result IS NOT NULL AND at>=?',user,Math.min(now,state.next)-8*dayMS).map(g=>JSON.parse(g.result)[g.host===user?0:1]).filter(Boolean):[]
+ const squad=all('SELECT * FROM squad WHERE owner=?')
+ const ids=[...Array.from({length:35},(_,i)=>i+1),...squad.filter(r=>r.id>35).map(r=>r.id)].filter(id=>!squad.some(r=>r.id===id&&r.removed))
+ function plan(type,fixture){
+   fixture??=type==='cup'?'cup-8-64':'league-8-13'
+   const order=JSON.parse(get('SELECT plan FROM orders WHERE owner=? AND fixture=?',fixture)?.plan||'null')
+   const formation=order?.formation||'4-4-2'
+   const lineup=order?.lineup.every(id=>ids.includes(id))?order.lineup:autoEleven(ids,formation,resolve)
+   const subs=lineup===order?.lineup?order.subs?.filter(s=>ids.includes(s.in))||[]:[]
+   return {formation,lineup,subs,order:lineup===order?.lineup?order:null}
+ }
+
+ function played(key,formation){
+   if(state.played[key])return
+   state.played[key]=formation
+   state.experience[formation]=Math.min(8,(state.experience[formation]||0)+1)
+ }
+
+ for(const id of ids)state.start[id]??=now
+ const plans=[plan('league'),plan('cup')]
+ const skillValue=(p,k)=>p.skills[k]+get('SELECT count(*) n FROM upgrades WHERE owner=? AND id=? AND skill=?',p.id,k).n-(state.loss[p.id+'-'+k]||0)
+ // Freeze the actual substitution log once per scheduled fixture. Replaying
+ // a local exhibition or editing next week's orders cannot change it.
+ if(!state.appearances||Array.isArray(state.appearances))state.appearances={}
+ state.eliminated??={}
+ function finishMatch(index,at,key,opponent,number,live=false){
+   if(state.played[key]&&!state.live)return
+   const {formation,lineup,subs,order}=state.live?.key===key?state.live:scheduled?plan(index?'cup':'league',key.replace(/^(\d+)-(league|cup)(\d+)$/,'$2-$1-$3')):plans[index]
+   if(!lineup.every(Boolean))return
+   let summary={},publicView,attendanceInfo
+   let changes=subs.filter(s=>!s.when),score=null,crew
+   if(order?.bench||scheduled){
+     const bench=order?.bench?.map(id=>ids.includes(id)?id:null)||ids.filter(id=>!lineup.includes(id)).slice(0,6)
+     const players={}
+     for(const id of [...lineup,...bench.filter(Boolean)]){
+       const p=resolve(id)
+       players[id]={...p,name:p.name||playerName(id),num:squad.find(q=>q.id===id)?.num||id,...ageAt(p,state.start[id],at),xp:state.xp[id]??p.xp??0,fitness:Math.min(25,p.fitness+(state.form[id]||0)),skills:p.skills.map((_,k)=>skillValue(p,k)),stamina:state.stamina[id]??p.stamina,specialty:specialtyFor(p.face||id,p.role)}
+     }
+     const side={formation,lineup,moves:Array(11).fill(0),effort:0,tactic:0,...order,players,bench,subs,experience:state.experience[formation]||0,doctor:staff[1],assistant:staff[2],spirit:Math.min(10,state.spirit+spiritGain[staff[0]])}
+     const weather=(at/dayMS|0)%4
+     const serial=Number(key.match(/\d+$/)[0])+(index?30:0)
+     if(scheduled)crew=require('./officials').assign(db,user,user+':'+key,number,serial)
+     side.weekMinutes={}
+     for(const game of [...Object.values(state.appearances),...friendly]){
+       if(game.at>=at||game.at<at-7*dayMS)continue
+       for(const [id,n] of trainingMinutes([game],6))side.weekMinutes[id]=(side.weekMinutes[id]||0)+n
+     }
+     const sides=state.live?.key===key?state.live.sides:[{...side,weather},{...engine.rival(opponent),weather}]
+     if(state.live?.key===key)crew=state.live.crew
+     if(live){
+       state.live={key,formation,lineup,subs,order,sides,crew,weather,at}
+       return
+     }
+     delete state.live
+     const events=engine.simulate(sides,at,crew)
+     const end=engine.atMinute(sides,events,90)
+     const goals=events.filter(e=>e.goal&&e.side===0)
+     summary={minutes:engine.playedMinutes({sides,events},0),goals:goals.map(e=>e.id),
+       assists:goals.map(e=>e.setPiece===1?e.taker:e.provider).filter((id,i)=>id&&goals[i].id!==id),
+       saves:events.filter(e=>e.type==='shot'&&e.side===1&&!e.goal&&!e.offside&&!e.variant).length,
+       stars:Object.fromEntries(end.sides[0].lineup.map((id,i)=>[id,end.stats[0].stars[i]]))}
+
+     if(scheduled)publicView=end
+     if(scheduled)require('./officials').record(db,user,user+':'+key,number,serial,events,crew,at)
+     score=events.at(-1).score.slice()
+     if(index&&number){
+       if(score[0]===score[1])score[(at/dayMS|0)%2]++
+       if(score[0]<score[1])state.eliminated[number]=true
+     }
+     changes=events.filter(e=>e.side===0&&(e.dismissed||['injury','sub'].includes(e.type))).map(e=>({minute:e.minute,out:e.dismissed?e.id:e.out,in:e.dismissed?null:e.id}))
+   }
+   played(key,formation)
+   if(order?.effort===1)state.spirit=Math.min(10,state.spirit+1)
+   if(score){
+     const bonus=index?0:Math.max(0,4-division)
+     const add=score[0]>score[1]?3+bonus:score[0]===score[1]?1+Math.floor(bonus/2):-2
+     state.fans=Math.max(0,state.fans+add)
+     state.growth.unshift({date:at,add,count:state.fans,key})
+     const round=Number(key.match(/\d+$/)[0])
+     const home=index?round%2===0:((round-1)%15%2===0)!==(round>15)
+     if(home&&profile){
+       const capacity=10000+get('SELECT coalesce(sum(CASE WHEN stand%2=0 THEN 1500 ELSE 2500 END),0) n FROM builds WHERE owner=? AND started<=?',at).n
+       const attendance=Math.min(capacity,Math.round(state.fans*2.5+capacity*.25))
+       run("INSERT OR IGNORE INTO ledger VALUES(?,'tickets',?,?)",at,attendance*25)
+       summary.attendance=attendance
+       attendanceInfo={capacity,crowd:attendance}
+     }
+   }
+   if(publicView)require("./reports").save(db,JSON.stringify([user,key]),crew,publicView,attendanceInfo)
+   const game={at,formation,lineup,changes,score,index,crew,opponent,...summary}
+   for(const [id,minutes] of trainingMinutes([game],6))state.xp[id]=Math.min(25,(state.xp[id]??resolve(id).xp??0)+(index?.25:.2/division)*minutes/90)
+   state.appearances[key]=game
+ }
+ const firstGame=fixtures.calendar(kickoff,kickoff,zone).tuesdays[5].at
+ let processed=state.lastFixture??Math.max(firstGame-1,(profile?.joined||0)-1,Math.min(now,state.next)-7*dayMS)
+ function atTime(at){
+   if(scheduled){
+     const active=fixtures.calendar(kickoff,at,zone)
+     const games=[...active.rounds,...active.tuesdays.filter(g=>g.cup)].sort((a,b)=>a.at-b.at)
+     for(const g of games){
+       const end=g.at+fixtures.duration
+       if(end<=processed||g.at>at||g.at<firstGame)continue
+       if(g.cup&&state.eliminated[active.number])continue
+       const key=active.number+'-'+(g.cup?'cup'+g.cup:'league'+g.round)
+       finishMatch(g.cup?1:0,end,key,g.opponent||128+2*g.cup,active.number,end>at)
+       if(end>at){
+         if(state.live?.key===key&&at>=g.at+fixtures.duration/2)played(key,state.live.formation)
+         continue
+       }
+       state.lastFixture=processed=end
+     }
+     for(const game of friendly)if(game.at<=at&&!state.played['friendly'+game.at]){
+       played('friendly'+game.at,game.formation)
+       if(game.effort===1)state.spirit=Math.min(10,state.spirit+1)
+     }
+     const recent=[...Object.values(state.appearances),...friendly].filter(g=>g.at<=at&&g.at>at-fixtures.week)
+     if(recent.length)return recent
+     return []
+   }
+   const selected=plans.map((plan,index)=>{
+     const end=kickoff+(index?3*dayMS:0)+2*3600000
+     if(at>=end)finishMatch(index,end,index?'cup64':'league13',index?256:1)
+     const result=state.appearances[index?'cup64':'league13']
+     return result&&at>=result.at&&at<result.at+7*dayMS?result:plan
+   })
+   return selected
+ }
+ if(state.next<=now&&!bot){
+   db.exec('BEGIN')
+   try{
+     while(state.next<=now){
+       const at=state.next
+       state.next=nextSession(at,zone)
+       const matches=atTime(at)
+       const trainees=trainingMinutes(matches,state.skill)
+       trainees.forEach((minutes,id)=>{
+         if(!ids.includes(id))return
+         if(state.start[id]>at)return
+         const p=resolve(id),k=state.skill,key=id+'-'+k
+         const old=skillValue(p,k),{age}=ageAt(p,state.start[id],at)
+         const stamina=state.stamina[id]??p.stamina
+         const entry=state.week[key]??={id,skill:k,minutes:0,old,stamina}
+         entry.minutes+=minutes
+         const need=workload(age,old,state.level,state.leadership)
+         entry.level=old
+         if(age>35){
+           // Maintenance offsets part of the weekly decline, never all of it.
+           state.maintenance[id]=(state.maintenance[id]||0)+state.intensity/100*(minutes/90)
+         }else if(old<25&&state.intensity){
+           const earned=trainingPoints(state.intensity,staff[2],minutes)
+           state.progress[key]=earnedShare(state,key,age,old)*need+earned
+           state.targets[key]=need
+           if(state.progress[key]>=need-1e-8){
+             entry.level++
+             state.progress[key]=entry.level===25?0:Math.max(0,state.progress[key]-need)
+             state.targets[key]=entry.level===25?0:workload(age,entry.level,state.level,state.leadership)
+             run('INSERT INTO upgrades VALUES(?,?,?,?)','group-'+at+'-'+id,id,k)
+             run('INSERT OR REPLACE INTO alerts VALUES(?,?,?)',id,k)
+           }
+         }
+         entry.energy=stamina
+       })
+       {
+         state.spirit=Math.max(1,state.spirit*.97)
+         const played=matches.map(g=>trainingMinutes([g],6))
+         for(const id of ids){
+           if(state.start[id]>at)continue
+           const p=resolve(id),{age}=ageAt(p,state.start[id],at)
+           const games=played.reduce((sum,m)=>sum+(m.get(id)||0)/90,0)
+           const shock=require('./public/progression').randomFor(Math.imul(id,7919)+at/dayMS)(100)<5?2:0
+           const delta=games?.6*games*(1+.1*staff[3]):-.35
+           const credit=state.formCredit[id]??0
+           state.formCredit[id]=Math.max(1-p.fitness,Math.min(25-p.fitness,credit+delta-shock))
+           state.form[id]=Math.min(25-p.fitness,Math.floor(state.formCredit[id])+staff[3])
+           const ageLoss=Math.max(0,age-33)
+           const target=Math.max(1,Math.round(25*Math.min(1,(100-state.intensity)/30))-ageLoss)
+           const energy=state.stamina[id]??p.stamina
+           const step=target>energy?2/(1+ageLoss):-(1+.2*ageLoss)
+           const next=target>energy?Math.min(target,energy+step):Math.max(target,energy+step)
+           state.stamina[id]=next
+           const entry=state.week[id+'-'+state.skill]
+           if(entry){entry.energy=Math.round(next);entry.stamina=Math.round(energy)}
+         }
+         // Rotate losses over the seven skills, including players outside the XI.
+         for(const id of ids){
+           const p=resolve(id),{age}=ageAt(p,state.start[id],at)
+           if(age<=35||state.start[id]>at)continue
+           state.decay??={}
+           const rate=(1-.4*Math.min(1,state.maintenance[id]||0))/Math.max(1,5-(age-36))
+           state.decay[id]=(state.decay[id]||0)+rate
+           if(state.decay[id]<1-1e-10)continue
+           state.decay[id]=Math.max(0,state.decay[id]-1)
+           state.cursor??={}
+           const start=state.cursor[id]??id%7
+           const k=Array.from({length:7},(_,i)=>(start+i)%7).find(i=>skillValue(p,i)>1)
+           if(k===undefined)continue
+           state.cursor[id]=(k+1)%7
+           const key=id+'-'+k,old=skillValue(p,k)
+           state.loss[key]=(state.loss[key]||0)+1
+           const energy=state.stamina[id]??p.stamina
+           state.week[key]??={id,skill:k,old,minutes:0,stamina:energy,energy}
+           state.week[key].level=old-1
+         }
+         run('INSERT OR REPLACE INTO weekly VALUES(?,?,?)',at,JSON.stringify(Object.values(state.week)))
+         state.week={}
+         state.maintenance={}
+       }
+     }
+     run('INSERT OR REPLACE INTO coaching VALUES(?,?)',JSON.stringify(state))
+     db.exec('COMMIT')
+   }catch(e){db.exec('ROLLBACK');throw e}
+ }
+ const appearances=atTime(now).map(plan=>plan.changes?plan:null)
+ const seasonNumber=fixtures.calendar(kickoff,now).number
+ const scores=Object.fromEntries(Object.entries(state.appearances).filter(([key])=>key.startsWith(seasonNumber+'-')).map(([key,g])=>[key.split('-')[1],g.score]))
+ for(const [key,g] of Object.entries(state.appearances))if(g.at<now-fixtures.season)delete state.appearances[key]
+ if(bot)state.next=nextSession(now,zone)
+ if(action==='schedule')Object.assign(state,{skill,intensity})
+ const json=JSON.stringify(state)
+ if(json!==stored?.state)run('INSERT OR REPLACE INTO coaching VALUES(?,?)',json)
+ const reports=all('SELECT * FROM weekly WHERE owner=? ORDER BY week DESC LIMIT 52').map(r=>({date:r.week,rows:JSON.parse(r.report)}))
+ const assignments=Object.fromEntries(Object.entries(state.appearances).filter(([key,g])=>key.startsWith(seasonNumber+'-')&&g.crew).map(([key,g])=>[key.split('-')[1],g.crew]))
+ return {...state,spirit:Math.min(10,state.spirit+spiritGain[staff[0]]),records:state.appearances,appearances,scores,reports,assignments,ageTick:Object.fromEntries(ids.map(id=>[id,now-(now-state.start[id])%dayMS])),ages:Object.fromEntries(ids.map(id=>[id,ageAt(resolve(id),state.start[id],now)]))}
+}
+module.exports={setup,coach}

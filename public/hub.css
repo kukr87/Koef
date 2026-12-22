@@ -1,0 +1,73 @@
+.flag19{width:21px;height:15px;object-fit:cover;display:inline-block;flex:none;border-radius:3px;vertical-align:middle;box-shadow:0 1px 4px #0004}
+.hero19,.friend19,.level19,.level19 div{display:flex;align-items:center;gap:10px}
+.hero19{background:radial-gradient(ellipse at 25% 0%,#254466,#101b29);padding:26px 16px;border-radius:14px;font-size:21px;overflow-wrap:anywhere}
+.hero19 button{margin-left:auto;font-size:13px;color:var(--lime)}
+.hero19 .flag19{width:56px;height:40px;border-radius:6px}
+.nation18 .rank18 i{color:var(--muted);width:22px;text-align:center}
+.nation18 .rank18 .face,.candidate19 .face,.friend19 .face,.chatPost .face,.topic19 .face{width:40px;border-radius:50%}
+.nation18 h3{margin:15px 0 6px}
+.nation18 summary{color:var(--lime)}
+.sponsor18 svg{background:none}
+.staffSlot{border-radius:14px;overflow:hidden;background:#111922;min-width:0}
+.staffSlot .person18{width:100%}
+.level19{padding:12px 4px;justify-content:center;flex-wrap:wrap;font-size:11px}
+.level19 div{gap:4px}
+.level19 button{width:26px;height:25px;border-radius:5px;background:#273744}
+.level19 .lit,.level19 button:hover{background:var(--lime);color:#152008}
+.academy19{padding:0 16px 20px}
+.scoutGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.scout19{background:linear-gradient(155deg,#213147,#131921);border-radius:14px;border:1px solid #314051;overflow:hidden;text-align:center;padding-bottom:12px}
+.scout19 small{margin:6px 0}
+.look19{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 90%,#8cb1af,#1d4853 55%,#102636);margin-bottom:12px}
+.scout19:nth-child(2) .look19{background:radial-gradient(ellipse at 50% 90%,#adc4f9,#254d81 55%,#152539)}
+.scout19:last-child .look19{background:radial-gradient(ellipse at 50% 90%,#c09563,#6b4234 55%,#35232b)}
+.look19 span{position:absolute;left:12px;top:12px;color:#ffffffad}
+.look19 .portrait{width:100%;height:166px;display:block}
+.scout19 form{padding:10px 9px 0}
+.scout19 select,.scout19 form button{width:100%;min-width:0;font-size:12px;padding:10px 5px}
+.scout19 form button:disabled{opacity:.5}
+.scout19 form button:hover,.compose19 button:hover{background:#d0ff8d;color:#142309}
+.candidate19{background:#111922;border:1px solid #283b4f;border-radius:14px;margin-top:12px;padding:0 15px 14px}
+.candidate19 .tools,.report19 .tools{padding:14px 0;gap:10px;flex-wrap:wrap}
+.candidate19 strong{margin-left:auto;color:var(--lime)}
+.youthSkills{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px}
+.report19{border-bottom:1px solid var(--line)}
+.alert19{color:white;background:#f0455a;font-weight:800;font-size:10px;position:absolute;right:0;top:2px;padding:2px 5px;border-radius:20px;min-width:17px;box-shadow:0 0 0 2px #161c23}
+.compose19{background:#111923;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.compose19 textarea{background:#0c1116;color:white;border:1px solid #283545;padding:12px;font:inherit;border-radius:9px;min-height:75px;resize:vertical}
+.compose19 button{justify-self:end}
+.topic19,.friend19{width:100%;padding:15px 18px;text-align:left;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.topic19>small{float:right}
+.topic19 .byline{margin-top:10px}
+.topic19 strong{font-size:16px;color:var(--lime)}
+.chatPost .byline,.topic19 .byline,.friend19{flex-wrap:wrap}
+.chatPost p{white-space:pre-wrap;overflow-wrap:anywhere}
+.friend19 span:nth-child(2){margin-right:auto}
+.dot19{width:7px;height:7px;background:var(--lime);border-radius:50%}
+@media(max-width:720px){
+ .scoutGrid{grid-template-columns:1fr}
+ .scout19{display:grid;grid-template-columns:34% minmax(0,1fr);padding:0;align-items:center}
+ .scout19 strong{margin-top:10px}
+ .scout19 form{padding:4px 9px 9px}
+ .look19{margin:0;grid-row:1/6;height:100%}
+ .look19 .portrait{position:absolute;bottom:0}
+ .look19 span{top:5px;left:4px}
+ .youthSkills{grid-template-columns:1fr}
+ .hero19{font-size:17px}
+ .nation18 td{overflow-wrap:anywhere}
+ .nation18 table{table-layout:fixed}
+ .nation18 th{overflow-wrap:anywhere}
+ .level19 button{width:22px;padding:0}
+ .chatPost .byline time,.topic19 .byline time{font-size:10px}
+}
+.tools button.action18:not(.plan){color:#102012}
+.youthSkills .meter .segments{display:grid;grid-template-columns:repeat(25,minmax(0,1fr));gap:2px;background:none;height:8px;border-radius:0}
+.youthSkills .segments>span{border-radius:1px;background:#2a394b}
+.youthSkills .segments>.lit{background:linear-gradient(#7cd8ff,#3886ff)}
+.scout19 small{display:block;padding:0 5px}
+.scout19 .action18{margin:6px 0}
+.newBoard19{padding:12px;display:flex;gap:6px}
+.newBoard19 input{width:0;min-width:80px;flex:1}
+.newBoard19 button{padding:7px 10px}
+.rank18 span,.option,.topic19,.nation18 .row{overflow-wrap:anywhere}
+@media(max-width:720px){.nation18 h3{display:block}.staffSlot .person18 em{display:block}.staffSlot .person18{padding-inline:3px}.staffSlot .person18 small{min-height:34px}.newBoard19{width:100%}}

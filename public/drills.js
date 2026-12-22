@@ -1,0 +1,122 @@
+if(typeof module!=="undefined"){var {basePlayer}=require("./progression")}
+const formations=['5-4-1','5-3-2','5-2-3','4-5-1','4-4-2','4-3-3','3-5-2','3-4-3','2-5-3']
+function slotsFor(formation){
+ return [1,...formation.split('-').map(Number)].flatMap((count,line)=>
+   Array.from({length:count},(_,i)=>({line,pass:line>=2,wide:(line===1||line===2)&&(i===0||i===count-1)})))
+}
+// Substitutes inherit the slot. A completed event log takes precedence over
+// planned changes, including conditional substitutions and injury cover.
+function trainingMinutes(plans,skill){
+ const totals=new Map()
+ for(const {formation,lineup,subs=[],changes} of plans){
+   const slots=slotsFor(formation)
+   const replacements=changes??subs.filter(s=>!s.when)
+   function add(id,minutes){
+     if(id&&minutes>0)totals.set(id,Math.min(90,(totals.get(id)||0)+minutes))
+   }
+   lineup.forEach((id,i)=>{
+     if(!id||!trains(slots[i],skill))return
+     let start=0
+     for(const s of replacements){
+       if(s.out!==id)continue
+       add(id,s.minute-start)
+       id=s.in
+       start=s.minute
+     }
+     add(id,90-start)
+   })
+ }
+ for(const [id,n] of totals)totals.set(id,creditedMinutes(n))
+ return totals
+}
+function trainingIds(plans,skill){
+ return [...trainingMinutes(plans,skill).keys()]
+}
+function trains(slot,skill){
+ return skill===6||slot.line===skill||skill===4&&slot.wide||skill===5&&slot.pass
+}
+function autoEleven(ids,formation,resolve=basePlayer){
+ const pool=ids.map(resolve).sort((a,b)=>b.total-a.total||a.id-b.id)
+ return slotsFor(formation).map(({line})=>{
+   const index=pool.findIndex(p=>(p.role===4?2:p.role)===line)
+   return pool.splice(Math.max(0,index),1)[0]?.id||null
+ })
+}
+const dayMS=86400000
+function nextSession(after,zone="UTC"){
+ if(!Number.isFinite(after))throw new RangeError('Invalid session time')
+ let at=Math.floor(after/dayMS)*dayMS+17*3600000
+ at-=dayMS
+ while(new Date(at).getUTCDay()!==0)at+=dayMS
+ const next=localInstant(at,zone)
+ return next>after?next:localInstant(at+7*dayMS,zone)
+}
+const zoneFormats=new Map()
+function localInstant(wall,zone='UTC'){
+ if(zone==='UTC')return wall
+ if(!zoneFormats.has(zone))zoneFormats.set(zone,new Intl.DateTimeFormat('en-GB',{timeZone:zone,timeZoneName:'longOffset'}))
+ const fmt=zoneFormats.get(zone)
+ function convert(at){
+   const offset=fmt.formatToParts(at).find(p=>p.type==='timeZoneName').value.slice(3)
+   return offset?Date.parse(new Date(wall).toISOString().slice(0,-1)+offset):wall
+ }
+ return convert(convert(wall))
+}
+const spiritGain=[0,.25,.5,1,2,3]
+const formLimit=[0,1,2,3,4,5]
+function creditedMinutes(n){return n>0?Math.min(90,Math.max(5,n)):0}
+function trainingPoints(intensity,assistant=0,minutes=90){
+ return Math.min(70,intensity)*(100+5*assistant)/100*(creditedMinutes(minutes)/90)
+}
+// Weekly units. The best staff at 70% and 90 minutes earn 87.5 points.
+const sessionsNeeded=[1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,6,6,7,8,9]
+function trainingDays(level){return 7*sessionsNeeded[level]}
+function workload(age,level,trainer=4,leadership=7){
+ if(age>35||level>=25)return Infinity
+ const coachSpeed=(120+15*trainer+5*leadership)/245
+ return trainingPoints(70,5)*sessionsNeeded[level]*(1+.01*(age-15))/coachSpeed
+}
+function earnedShare(state,key,age,level){
+ const points=state.progress[key]||0
+ if(!points)return 0
+ const n=level-1
+ const legacy=Math.round((200+35*n+4*n*n)*(1+Math.max(0,age-20)**2/52)/(.6+.075*state.level+.025*state.leadership))
+ return Math.min(1,points/(state.targets?.[key]||legacy))
+}
+function projectGrowth({age,days,level,target,minutes,trainer,leader,assistant,intensity,next,tick,zone="UTC",progress=0}){
+ const points=trainingPoints(intensity,assistant,minutes)
+ const gains=[]
+ if(!points||age>=36)return gains
+ const cutoff=tick+((36-age)*102-days)*dayMS
+ let sessions=0
+ for(let at=next;at<cutoff&&level<target;at=nextSession(at,zone)){
+   const current=ageAt({age,days},tick,at)
+   const need=workload(current.age,level,trainer,leader)
+   sessions++
+   progress+=points/need
+   if(progress<1-1e-10)continue
+   level++
+   gains.push({level,at,sessions,...current})
+   progress=level<25?Math.max(0,progress-1)*need/workload(current.age,level,trainer,leader):0
+ }
+ return gains
+}
+function forecastTraining(p,skill,state,points){
+ const level=p.skills[skill]
+ if(!points||level>=25||p.age>35)return null
+ let fraction=earnedShare(state,p.id+'-'+skill,p.age,level)
+ const tick=state.ageTick?.[p.id]??Date.now()
+ const cutoff=tick+((36-p.age)*102-p.days)*dayMS
+ for(let at=state.next;at<cutoff;at=nextSession(at,state.zone)){
+   const {age}=ageAt(p,tick,at)
+   const earned=typeof points==='function'?points(at):points
+   fraction+=earned/workload(age,level,state.level,state.leadership)
+   if(fraction>=1-1e-10)return at
+ }
+ return null
+}
+function ageAt(p,born,at){
+ const days=p.days+Math.max(0,Math.floor((at-born)/dayMS))
+ return {age:p.age+Math.floor(days/102),days:days%102}
+}
+if(typeof module!=='undefined')module.exports={localInstant,projectGrowth,creditedMinutes,trainingDays,earnedShare,forecastTraining,spiritGain,formLimit,trainingPoints,formations,slotsFor,trains,autoEleven,nextSession,dayMS,workload,trainingMinutes,trainingIds,ageAt}

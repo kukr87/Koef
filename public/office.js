@@ -1,0 +1,256 @@
+Object.assign(dictionary,Object.fromEntries(`ordered|Указание уже отдано|Orders submitted|Consignes envoyées|Instrucciones enviadas|Anweisungen erteilt|Instruções enviadas
+stands|Левый сектор,Верхний сектор,Правый сектор,Нижний сектор|Left sector,Upper sector,Right sector,Lower sector|Gauche,Haut,Droite,Bas|Izquierda,Arriba,Derecha,Abajo|Links,Oben,Rechts,Unten|Esquerda,Superior,Direita,Inferior
+buildStand|Расширить|Expand|Agrandir|Ampliar|Ausbauen|Ampliar
+construction|Строительство|Construction|Construction|Construcción|Bau|Construção
+duration18|Новый ярус доступен сразу после оплаты|New tiers open immediately after payment|Ouverture immédiate après paiement|Disponible al pagar|Sofort nach Zahlung verfügbar|Disponível após o pagamento
+places18|мест|seats|places|asientos|Plätze|lugares
+jobs18|Спортивный психолог,Врач,Помощник тренера,Тренер по физподготовке|Sports psychologist,Doctor,Assistant coach,Fitness coach|Psychologue sportif,Médecin,Entraîneur adjoint,Préparateur physique|Psicólogo deportivo,Médico,Segundo entrenador,Preparador físico|Sportpsychologe,Arzt,Co-Trainer,Athletiktrainer|Psicólogo esportivo,Médico,Auxiliar técnico,Preparador físico
+staffLimit|До трёх специалистов помимо тренера|Up to three specialists plus the coach|Trois spécialistes en plus du coach|Tres especialistas más el entrenador|Drei Fachkräfte neben dem Trainer|Três especialistas além do treinador
+outcomes18|Победа,Ничья,Поражение|Win,Draw,Loss|Victoire,Nul,Défaite|Victoria,Empate,Derrota|Sieg,Unentschieden,Niederlage|Vitória,Empate,Derrota
+expect18|Ожидания болельщиков|Fans’ expectations|Attentes des supporters|Expectativas|Fanerwartung|Expectativas
+fanHistory|Рост фан-клуба|Fan club growth|Adhésions|Crecimiento|Fanclub-Wachstum|Crescimento
+sponsor18|Спонсор|Sponsor|Sponsor|Patrocinador|Sponsor|Patrocinador
+weekly18|Выплата за неделю|Weekly payment|Versement hebdomadaire|Pago semanal|Wochenzahlung|Pagamento semanal
+payment18|Следующая выплата|Next payment|Prochain versement|Próximo pago|Nächste Zahlung|Próximo pagamento
+base18|Ставка дивизиона|Division rate|Base de division|Base de división|Ligabasis|Base da divisão
+balance18|Начальный баланс|Opening balance|Solde initial|Saldo inicial|Anfangssaldo|Saldo inicial
+money18|Поступления,Расходы,Итого|Income,Expenses,Net|Recettes,Dépenses,Net|Ingresos,Gastos,Neto|Einnahmen,Ausgaben,Saldo|Receitas,Despesas,Líquido
+period18|Эта неделя,Весь сезон,Вся история|This week,Full season,All time|Semaine,Saison,Historique|Semana,Temporada,Historial|Woche,Saison,Gesamt|Semana,Temporada,Histórico
+fiction18|Игровой контракт|Simulated contract|Contrat simulé|Contrato simulado|Simulierter Vertrag|Contrato simulado
+continents|Европа,Южная Америка,Северная Америка,Африка,Азия,Океания|Europe,South America,North America,Africa,Asia,Oceania|Europe,Amérique du Sud,Amérique du Nord,Afrique,Asie,Océanie|Europa,Sudamérica,Norteamérica,África,Asia,Oceanía|Europa,Südamerika,Nordamerika,Afrika,Asien,Ozeanien|Europa,América do Sul,América do Norte,África,Ásia,Oceania
+continent18|Континент|Continent|Continent|Continente|Kontinent|Continente
+regions18|Регионы|Regions|Régions|Regiones|Regionen|Regiões
+real18|Команды менеджеров|Managed teams|Équipes gérées|Equipos gestionados|Geführte Teams|Equipes geridas
+current18|Действующие чемпионы|Reigning champions|Champions en titre|Campeones actuales|Titelverteidiger|Campeões atuais
+best18|Лучший менеджер|Best manager|Meilleur manager|Mejor entrenador|Bester Manager|Melhor treinador
+region18|Регион клуба|Club region|Région du club|Región del club|Vereinsregion|Região do clube
+noRegion|Регион не указан|Unspecified region|Région inconnue|Sin región|Ohne Region|Sem região
+guest18|Гостевые команды не учитываются|Guest teams excluded|Hors invités|Sin invitados|Ohne Gastteams|Sem visitantes
+search18|Поиск|Search|Rechercher|Buscar|Suchen|Pesquisar
+clear18|Сбросить|Reset|Réinitialiser|Restablecer|Zurücksetzen|Redefinir
+price18|Максимальная цена|Maximum price|Prix maximum|Precio máximo|Höchstpreis|Preço máximo
+minSkills|Минимальные навыки|Minimum skills|Compétences minimales|Habilidades mínimas|Mindestfähigkeiten|Habilidades mínimas
+priceTop|Самые дорогие игроки|Most expensive players|Joueurs les plus chers|Más caros|Teuerste Spieler|Mais caros
+listed18|На рынке|On market|Sur le marché|En el mercado|Auf dem Markt|No mercado
+found18|Найдено|Results|Résultats|Resultados|Treffer|Resultados
+offer18|Ставка|Bid|Enchère|Oferta|Gebot|Lance
+cancelBid|Отозвать ставку|Withdraw bid|Retirer|Retirar|Zurückziehen|Retirar
+bidHint|Списание только при покупке по указанной цене|Charged only on purchase at list price|Débit uniquement à l’achat au prix affiché|Solo se cobra al comprar al precio indicado|Zahlung erst beim Kauf zum Listenpreis|Cobrança apenas na compra pelo preço anunciado`.split('\n').map(line=>{const [key,...words]=line.split('|');return [key,words]})))
+const date18=(ms,time=false)=>new Date(ms).toLocaleString(locale(),{day:'numeric',month:'short',year:'numeric',...(time?{hour:'2-digit',minute:'2-digit'}:{})})
+const face18=(id,look,slot)=>`<span class="face">${portrait(id,0,true,look,slot)}</span>`
+const progress18=(n,max)=>`<div class="progress18"><div style="width:${100*n/max}%"></div></div>`
+function stadiumPage(){
+ const o=data.office
+ return stadiumArt(o)+row(money(o.capacity)+' / 150 000',`<button class="action18" ${o.roof||o.capacity<150000?'disabled':''} onclick="api('roof')">${tr('roof34')} · ${o.roof?'✓':money(12000000)}</button>`)+clubField('stadium')+`<div class="box18"><strong>${tr('duration18')}</strong>
+ ${[0,1,2,3].map(i=>`<div class="stand18"><div><b class="sectorLetter">${"ABCD"[i]}</b> ${tr('sector34')} ${"ABCD"[i]}<small>${tr('coachLvl')} ${o.levels[i]+1}/${i%2?17:21} · +${money(i%2?2500:1500)} ${tr('places18')}</small></div><strong>${money(o.costs[i])}</strong><button class="action18" ${o.levels[i]>=(i%2?16:20)?'disabled':''} onclick="buildStand(${i})">${o.levels[i]>=(i%2?16:20)?'MAX':tr('buildStand')}</button></div>`).join('')}</div>`
+}
+function buildStand(stand){
+ if(confirm(tr('sector34')+' '+'ABCD'[stand]+' · '+money(data.office.costs[stand])+'\n'+tr('duration18')))api('build',{stand})
+}
+const staff18=['James Miller','Lucas Bell','Daniel Hughes','Tom Lucas','Marcus Hill']
+const looks18=[[3,1,2,2,1,1,0,1,1,0,1],[2,2,1,0,1,1,3,0,0,1,0],[0,3,4,1,2,1,1,1,1,2,2],[4,2,3,2,0,1,1,0,0,2,0],[5,1,0,2,1,1,0,2,0,0,2]]
+function toggleStaff(i){
+ const list=data.office.members
+ api('hire',{members:list.includes(i)?list.filter(n=>n!==i):[...list,i]})
+}
+function fanPage(){
+ const o=data.office
+ return fanArt()+clubField('fans')+`<div class="box18">${progress18(o.count,5000)}<small>${money(o.count)} / 5 000</small></div><h2>${icon(15)}${tr('fanHistory')}</h2><div class="history18">${o.fans.map(f=>row(date18(f.date)+' · '+money(f.count),(f.add>0?'+':'')+f.add)).join('')}</div>`
+}
+function expectations(){
+ const team=mySheet()
+ if(team.lineup.some(id=>!id))return row(t(11)+' < 11')
+ const [a,b]=[team,rivalSheet(nextOpponent26())].map(s=>MatchEngine.rate(s).total)
+ const fraction=a*a/(a*a+b*b),draw=Math.round(26-20*Math.abs(fraction-.5)),win=Math.round((100-draw)*fraction)
+ return card(tr('expect18'),`<div class="box18"><small>${matchDate(Math.min(30,currentRound26()+1))} · ${t(12)}</small><div class="vs18">${badge(0)} ${teams[0]} – ${teams[nextOpponent26()]} ${badge(nextOpponent26())}</div>${[win,draw,100-win-draw].map((n,i)=>`<div class="metric18"><span>${tr('outcomes18').split(',')[i]}</span><b>${n}%</b></div>${progress18(n,100)}`).join('')}</div>`,18)
+}
+function sponsorMark(x,y,width,color){
+ if(!data.office)return ''
+ const brand=esc(data.office.sponsor.brand)
+ return `<g stroke="none" transform="translate(${x} ${y}) scale(${width/100})" fill="${color}"><path d="M-49 0l7-11h6l-7 11zm8 0 7-11h5l-7 11z"/><text x="-28" y="0" font-family="Arial" font-size="15" font-weight="900" textLength="77" lengthAdjust="spacingAndGlyphs">${brand}</text></g>`
+}
+function sponsorPanel(){
+ const o=data.office,s=o.sponsor
+ return card(tr('sponsor18'),`<div class="sponsor18"><svg viewBox="0 0 220 72">${sponsorMark(110,46,164,'#f4f8ff')}</svg><small>${nationFlag(o.country)} ${division(s.division)} · ${tr('fiction18')}</small></div>`+
+ row(tr('base18'),money(s.base))+row(t(12)+' · #'+s.place,'+'+money(s.leagueBonus))+row(t(13)+' · '+terms('stages')[s.cup],'+'+money(s.cupBonus))+row(tr('weekly18'),money(s.weekly))+row(tr('payment18'),date18(o.next)),20)
+}
+function ledger(period=1){
+ const o=data.office
+ const entries=[{time:o.joined,amount:12450000,label:tr('balance18'),opening:true},
+ ...o.history.map(h=>({time:h.at||o.joined,amount:h.amount,label:h.kind==="preview"?"TRIUMPH · DEMO":h.kind==='tickets'?t(16):tr(h.kind+"34")})),
+ ...o.missions.filter(m=>m.cost).map(m=>({time:m.started,amount:-m.cost,label:tr('trip19')+' · '+scoutNames[m.scout]})),
+ ...o.account.trades.map(r=>({time:r.ends,amount:r.price*(r.seller===data.user?1:-1),label:t(3)+' · '+r.playerName+' · '+esc(r.seller)+' → '+esc(r.leader)})),
+ ...o.grants.map(g=>({time:g.paid,amount:g.amount,label:tr('sponsor18')+' · '+esc(g.brand)})),
+ ...o.builds.map(b=>({time:b.started,amount:-b.cost,label:tr('sector34')+' '+'ABCD'[b.stand]})),
+ ...data.perks.purchases.map(p=>({time:o.receipts.find(r=>r.id===p.id)?.paid||o.joined,amount:-p.price,label:t(3)+' · '+purchasedPlayer(p).name}))]
+ const start=period===0?Date.now()-604800000:period===1?data.schedule.start:0
+ const rows=entries.filter(e=>e.time>=start).reverse().sort((a,b)=>b.time-a.time)
+ const sum=sign=>rows.reduce((n,e)=>n+(!e.opening&&sign*e.amount>0?e.amount:0),0)
+ const income=sum(1),expense=sum(-1)
+ return `<div class="sums18">${[income,expense,income+expense].map((v,i)=>`<div>${terms('money18')[i]}<b>${money(v)}</b></div>`).join('')}</div><div class="history18">${rows.map(e=>`<div class="stand18"><div>${e.label}<small>${date18(e.time,true)}</small></div><b class="${e.amount<0?'decrease':'increase'}">${e.amount>0?'+':''}${money(e.amount)}</b></div>`).join('')||row(t(52))}</div>`
+}
+function financePage(){
+ return officeArt()+(data.office.reserve?`<button class="more" ${activeGrade(4)&&data.office.canWithdraw?'':'disabled'} onclick="api('withdraw')">${tr("reserve34")} · ${money(data.office.reserve)} →</button>`:"")+`<div class="box18">${row(tr('held22'),money(data.office.account.held))}<div class="metric18">${t(43)}<b class="balance18">${money(data.perks.balance)}</b></div><div class="tools"><b>${tr('history')}</b><select onchange="document.getElementById('ledger18').innerHTML=ledger(+this.value)">${terms('period18').map((label,i)=>option16(i,label,1)).join('')}</select></div><div id="ledger18">${ledger()}</div></div>`
+}
+const nationName=code=>code==='GB'?labels[27][lang]:new Intl.DisplayNames([locale()],{type:'region'}).of(code)
+const nationFlag=code=>`<img class="flag19" src="/flags/${code}.svg" alt="${nationName(code)}">`
+function nationData(code){
+ const index=Object.keys(countries).indexOf(code)
+ const registered=data.office.regions.filter(g=>g.country===code)
+ const total=registered.reduce((n,r)=>n+r.n,0)
+ return {code,name:nationName(code),continent:terms('continents')[countries[code].continent],divisions:Math.max(2,8-Math.floor(index/17)),registered,total}
+}
+let nationCode=location.hash.startsWith('#world/')?location.hash.slice(7):''
+if(!Object.hasOwn(countries,nationCode))nationCode=''
+function openNation(code){
+ nationCode=code
+ go(2,77)
+ window.scrollTo(0,0)
+}
+function worldPage(){
+ return `<div class="box18"><div class="tools"><b>100 · ${t(2)}</b><input type="search" placeholder="${tr('search18')}" oninput="filterNations(this.value)"></div><div class="countryList"><div class="countryRow"><b>${t(21)}</b><span>${t(30)}</span><span>${tr('continent18')}</span><span>${tr('division')}</span></div>
+ ${Object.keys(countries).map(nationData).map(n=>`<button class="countryRow" onclick="openNation('${n.code}')"><b>${nationFlag(n.code)} ${n.name}</b><span>8</span><span>${n.continent}</span><strong>${n.divisions} ›</strong></button>`).join('')}</div></div>`
+}
+function filterNations(value){
+ document.querySelectorAll('button.countryRow').forEach(b=>b.hidden=!b.querySelector('b').textContent.toLocaleLowerCase().includes(value.trim().toLocaleLowerCase()))
+}
+function worldAside(){
+ const list=Object.keys(countries).map(nationData).sort((a,b)=>b.total-a.total).slice(0,10)
+ return card(tr('real18')+' · TOP 10',list.map(n=>`<button class="rank18" onclick="openNation('${n.code}')">${nationFlag(n.code)} ${n.name}<b>${n.total}</b></button>`).join('')+`<small class="box18">${tr('guest18')}</small>`,2)+card(tr('active19')+' · '+t(29),data.office.activity.map(a=>`<button class="rank18" onclick="openNation('${a.country}')">${nationFlag(a.country)}<span>${nationName(a.country)}<small>${division(a.division)}</small></span><b>● ${a.n}</b></button>`).join('')||row(t(52)),7)
+}
+function nationPage(code){
+ const n=nationData(code),c=countries[code]
+ const names=Object.entries(c.regions).map(([id,words])=>({id,name:words[lang]})).sort((a,b)=>a.name.localeCompare(b.name,locale()))
+ const rnd=randomFor(code.charCodeAt(0)*812+code.charCodeAt(1)),ranked=leagueData(7).table
+ const clubs=Array.from({length:4},(_,i)=>code==='GB'?teams[ranked[i].id]:'FC '+names[(i*3+code.charCodeAt(1))%names.length].name)
+ const nick=()=>['Falcon','Max','Orion','Diego','Atlas','Lynx','King','Victor'][rnd(8)]+(10+rnd(90))
+ const managers=clubs.map(nick)
+ const cupTeam=code==='GB'?teams[1]:clubs[3]
+ const regionCount=id=>n.registered.find(r=>r.region===id)?.n||0
+ const pool=Array.from({length:60},(_,i)=>{
+   const p=basePlayer(1000001+i+60*(Object.keys(countries).indexOf(code)+1))
+   return {...p,name:listings[i].name,club:clubs[i%4]}
+ })
+ const top=pool.sort((a,b)=>b.total-a.total).slice(0,10)
+ return `<div class="nation18">
+ <div class="hero19">${nationFlag(code)}<strong>${n.name}</strong><button onclick="go(2)">← ${t(21)}</button></div>
+ <div class="tools">${t(30)} 8 · ${n.continent}<b>${tr('real18')} · ${n.total}</b></div>
+ <h3>${tr('current18')} · ${t(30)} 7</h3><small>${tr('sample')}</small>
+ ${row(icon(13)+t(28),clubs[0]+' · '+managers[0])}${row(icon(10)+tr('best18'),managers[0])}${row(icon(13)+t(13),cupTeam+' · '+managers[3])}
+ <h3>${tr('teamRanks')}</h3>${clubs.slice(0,3).map((name,i)=>row('#'+(i+1)+' '+name,managers[i])).join('')}
+ <h3>${tr('talent19')} · TOP 10</h3>
+ ${top.map((p,i)=>`<div class="rank18"><i>${i+1}</i>${miniPlayer(p,'topCountry')}<span>${p.name}<small>${position(p)} · ${p.club}</small></span><b>Σ ${p.total}</b></div>`).join('')}
+ <details><summary>${tr('sponsor18')} · ${tr('base18')}</summary>
+ ${Array.from({length:n.divisions},(_,i)=>row(division(i+1),esc(c.brands[i%c.brands.length])+' · '+money(Math.round(160000*.72**i)))).join('')}
+ </details>
+ <h3>${tr('regions18')} · ${names.length}</h3>
+ <div class="tools"><select aria-label="${tr('region18')}"><option value="">${tr('region18')}</option>${names.map(r=>option16(r.id,r.name,code===data.office.country?data.office.region:null)).join('')}</select><button class="action18" onclick="saveNation()">${tr('save')}</button></div>
+ <table><thead><tr><th>${tr('regions18')}</th><th>${tr('real18')}</th></tr></thead><tbody>${[...names,{id:null,name:tr('noRegion')}].map(r=>`<tr><td>${r.name}</td><td>${regionCount(r.id)}</td></tr>`).join('')}</tbody></table></div>`
+}
+function saveNation(){
+   const code=nationCode,n=nationData(code)
+   const select=document.querySelector('.nation18 select')
+   if(!select.value)return select.focus()
+   if(confirm(tr('region18')+' · '+n.name+' · '+select.selectedOptions[0].textContent+'?'))api('location',{country:code,region:select.value})
+}
+let query18=null
+function available18(){
+ return data.marketplace.lots.map(l=>({...l,lot:true,name:l.player.name})).concat(listings.filter(p=>!data.perks.purchases.some(v=>v.id===p.id)).map(p=>({...p,player:purchasedPlayer(p)})))
+}
+function marketRow(p,compact=false,slot='market'){
+ if(p.lot)return auctionRow22(p,compact)
+ const q=p.player,bid=data.office.bids.find(b=>b.id===p.id),watched=data.perks.watched.includes(p.id)
+ if(compact)return `<button class="rank18" onclick="viewMarket(${p.id})">${miniPlayer(q,slot)}<span>${p.name}<small>${position(q)} · DEMO</small></span><b>${money(p.price)}</b></button>`
+ return `<div class="listing18"><button class="marketName" onclick="viewMarket(${p.id})">${miniPlayer(q,slot)}<span>${p.name}<small>${position(q)} · ${ageText(q.age)} · DEMO</small></span></button>
+ <b>${money(p.price)}</b>
+ <button class="bid18" onclick="offerPlayer(${p.id})">${bid?money(bid.amount):tr('offer18')}</button>
+ <button class="action18" onclick="buyPlayer(${p.id})">${tr('buy')}</button>
+ ${data.club.premium?`<button title="${tr('watch')}" class="watchStar" onclick="api('watch',{id:${p.id}})">${watched?'★':'☆'}</button>`:''}</div>`
+}
+function viewMarket(id){
+ openProfile38('market-player',id)
+}
+function offerPlayer(id){
+ const old=data.office.bids.find(b=>b.id===id)
+ const price=listings[id-1].price
+ const box=popup(tr('offer18')+' · '+listings[id-1].name,`<form><input required type="number" min="1" max="${price}" value="${old?.amount||price}"><button>${tr('offer18')}</button><small>${tr('bidHint')}</small></form>${old?`<button class="more" onclick="api('bid',{id:${id},amount:0})">${tr('cancelBid')}</button>`:''}`)
+ box.querySelector('form').onsubmit=e=>{e.preventDefault();api('bid',{id,amount:+box.querySelector('input').value})}
+}
+function matches18(p){
+ if(!query18)return true
+ const {ranges,max}=query18
+ return (!max||p.price<=max)&&[...p.player.skills,p.player.age].every((v,i)=>v>=ranges[i][0]&&v<=ranges[i][1])
+}
+function updateRange20(field,handle){
+ const [a,b]=field.querySelectorAll('input')
+ const span=field.dataset.age?10:25
+ if(handle===a)b.value=Math.min(+a.value+span,Math.max(+a.value,+b.value))
+ else a.value=Math.max(+b.value-span,Math.min(+a.value,+b.value))
+ field.querySelector('output').textContent=a.value+' – '+b.value
+ for(const [key,input] of [['from',a],['to',b]])field.style.setProperty('--'+key,100*(input.value-input.min)/(input.max-input.min)+'%')
+ a.style.zIndex=+a.value===+a.max?3:1
+}
+function range20(k,i,q){
+ const age=i===7,min=age?15:1,max=age?45:25
+ const [a,b]=q.ranges[i]
+ const pct=n=>100*(n-min)/(max-min)+'%'
+ return `<div class="range20" data-age="${age?'age':''}" style="--from:${pct(a)};--to:${pct(b)}"><b>${tr(k)}</b><output>${a} – ${b}</output>
+ <div>${[a,b].map((v,j)=>`<input aria-label="${tr(k)} ${j?'max':'min'}" type="range" min="${min}" max="${max}" value="${v}" style="z-index:${!j&&a===max?3:j+1}" oninput="updateRange20(this.closest('.range20'),this)">`).join('')}</div></div>`
+}
+function exchange(watched){
+ const q=query18||{ranges:[...skillKeys.map(()=>[1,25]),[18,28]],max:''}
+ const list=available18().filter(p=>watched?(p.lot?p.myBid||p.seller===data.user:data.perks.watched.includes(p.id)||data.office.bids.some(b=>b.id===p.id)):matches18(p))
+ const live=list.filter(p=>p.lot),demo=list.filter(p=>!p.lot)
+ const pages=Math.ceil(list.length/15)
+ marketPage34=Math.max(0,Math.min(marketPage34,pages-1))
+ const results=list.length?'<div class="market35">'+[...live,...demo].slice(marketPage34*15,marketPage34*15+15).map(marketCard35).join('')+'</div>'+(pages>1?pager34('marketPage34',pages,(marketPage34+1)+' / '+pages):''):''
+ const filters=`<form class="filters18" onsubmit="searchMarket(event)">
+ <div class="skills18">${[...skillKeys,'age'].map((k,i)=>range20(k,i,q)).join('')}</div>
+ <div class="price18">
+ <label>${tr('price18')}<input name="price" min="1" type="number" value="${q.max||''}" placeholder="∞"></label></div>
+ <button type="button" onclick="query18=null;render()">${tr('clear18')}</button><button>${icon(2)} ${tr('search18')}</button></form>`
+ return (watched?'':filters)+`<div class="tools"><strong>${watched?t(19):tr('found18')} · ${list.length}</strong><button onclick="${watched?'go(3)':'go(0,19)'}">${watched?t(3):t(19)} →</button></div>${results||row(t(52))}`
+}
+function searchMarket(e){
+ marketPage34=0
+ e.preventDefault()
+ const form=e.target
+ query18={max:+form.price.value,ranges:[...form.querySelectorAll('.range20')].map(field=>[...field.querySelectorAll('input')].map(input=>+input.value))}
+ render()
+}
+function marketAside(){
+ const all=available18(),limit=data.club.premium?10:5
+ return  card(tr('priceTop')+' · '+limit,all.sort((a,b)=>b.price-a.price).slice(0,limit).map(p=>marketRow(p,true,'top')).join(''),13)+
+ card(tr('stats'),row(tr('listed18'),all.length)+row(tr('watch'),data.perks.watched.length)+row(tr('offer18'),data.office.bids.length+data.marketplace.lots.filter(l=>l.myBid).length)+row(tr('held22'),money(data.office.account.held)),12)
+}
+function officeAside(){
+ switch(page){
+ case 16:return card(tr('construction'),row(t(67),money(data.office.capacity))+row(t(43),money(data.perks.balance))+data.office.builds.slice().reverse().map(b=>row(tr('sector34')+' '+'ABCD'[b.stand],date18(b.finish))).join(''),16)
+ case 17:return coachCard()
+ case 18:return expectations()
+ case 20:return sponsorPanel()
+ case 84:case 77:case 21:return worldAside()
+ default:return marketAside()
+ }
+}
+
+function marketCard35(item){
+ const p=item.player
+ const specialty=specialtyFor(p.face||p.id,p.role)
+ const open=(item.lot?'showLot22':'viewMarket')+'('+item.id+')'
+ const watched=data.perks.watched.includes(item.id)
+ const bid=data.office.bids.find(b=>b.id===item.id)
+ const action=item.lot?item.seller===data.user?tr('open'):tr('offer18'):tr('buy')
+ const stat=(key,value)=>`<div class="stat35"><span>${tr(key)}</span><b>${Math.round(value)}</b><i style="--value:${Math.round(value)*4}%"></i></div>`
+ return `<section class="listing37">
+ <button class="profile35" onclick="${open}">
+ <span class="identity37"><span class="face">${portrait(p.face||p.id,p.num,true,null,'market'+item.id)}</span>
+ <span><strong>${p.name}</strong><small>${position(p)} · ${ageText(p.age)}</small></span><b title="${tr('total')}">Σ ${p.total}</b></span>
+ <div class="attributes35">${skillKeys.map((k,i)=>stat(k,p.skills[i])).join('')}<div class="age36">${specialtyBadge({specialty})}</div></div>
+ <div class="condition35">${stat('fitness',p.fitness)}${stat('stamina',p.stamina)}</div>
+ </button>
+ <div class="trade35"><div><small>${item.lot?clock22(item.ends):'DEMO'}</small><b>${money(item.price)}</b></div>
+ ${!item.lot&&data.club.premium?`<button class="star35" title="${tr('watch')}" onclick="api('watch',{id:${item.id}})">${watched?'★':'☆'}</button>`:''}
+ ${item.lot?'':`<button class="bid35" onclick="offerPlayer(${item.id})" title="${bid?money(bid.amount):tr('offer18')}">${bid?'✓ ':''}${tr('offer18')}</button>`}
+ <button onclick="${item.lot?open:'buyPlayer('+item.id+')'}">${action}</button></div></section>`
+}

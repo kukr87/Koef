@@ -1,0 +1,69 @@
+.tools,.pairKits label,.coachInfo,.trainee,.reportLine,.splitLoad,.blockMeter,.plan{display:flex;align-items:center;gap:9px}
+.tools,.splitLoad{justify-content:space-between;padding:12px 16px;flex-wrap:wrap;font-size:13px}
+.tools select{border-radius:8px;padding:8px;background:#101821;color:white;border:1px solid #394556;font:inherit}
+.tools button:not(.plan){color:var(--lime)}
+.tools .saveLook{width:auto;margin:0;padding:9px 22px;color:#0a1017!important}
+.tools .plan{padding:8px 12px}
+.archiveRows .seasonReport{grid-template-columns:1fr 1fr;padding:18px}
+.archiveRows .seasonReport strong,.archiveRows .seasonReport div:last-child{grid-column:1/-1}
+.archiveRows .deal{padding:14px 18px}
+.press #subjectDraft{flex:1 0 100%;width:100%}
+.press .chatPost h3{font-size:17px;color:white;text-transform:none;letter-spacing:0;padding:12px 0 0;margin:0}
+.honourShelf .awards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:12px 8px;gap:4px}
+.awards .award{background:radial-gradient(ellipse at 50% 25%,#40506b66,#101722);border-color:#364050}
+.awards .award span{bottom:1px;pointer-events:none}
+.pairKits{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.pairKits>div{padding:10px 4px;border-radius:10px;background:linear-gradient(145deg,#293443,#10161f);font-size:12px}
+.garment{margin:8px auto 0;max-width:106px}
+.garment svg{display:block;width:100%}
+.kitEdit .pairKits input{width:42px;height:31px;margin:0;flex:none}
+.pairKits label{justify-content:space-between;margin:8px 3px;flex-wrap:wrap}
+.uniform{padding:12px}
+button.fixture{width:100%;padding:0}
+.fixture .plan{margin:auto}
+.fixture button:hover{color:#101a20}
+.summaryScore{position:sticky;top:0;background:#202c38;text-align:center;font-weight:800;padding:15px}
+.summaryScore b{color:var(--lime);margin:0 10px}
+.summaryScore small{justify-content:center;margin-top:6px}
+.event{display:grid;grid-template-columns:32px 1fr;gap:8px;line-height:1.55;font-size:13px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.event>b{color:#9ab0c6}
+.event.goal,.increase,.splitLoad b:first-child,.trainee.active strong,.planStatus{color:var(--lime)}
+.event.goal{background:#adff4210}
+.drill{padding:4px 16px 16px}
+.drill .tools,.splitLoad{padding:12px 0}
+.drillTabs{display:flex;flex-wrap:wrap;gap:6px}
+.drillTabs button{background:#293442;font-size:12px;border-radius:8px;flex-grow:1;padding:10px 8px}
+.drillTabs button[aria-pressed=true]{color:#111922;background:var(--lime)}
+.splitLoad b:last-child{color:#85c8ff}
+.drill input{accent-color:var(--lime);width:100%;padding:0;margin:0}
+.drill small{margin:6px 0}
+.drill h3{margin:0;padding:16px 0 9px;color:#b5c4d8}
+.coachInfo,.reportLine,.trainee{padding:10px 14px;border-bottom:1px solid var(--line);font-weight:700;font-size:13px}
+.coachInfo .face{width:50px}
+.trainee{padding:8px 0}
+.trainee b{margin-left:auto}
+.trainee strong{min-width:51px;text-align:right;color:#8d9bad}
+.trainee small,.reportLine small{margin:2px 0;font-size:11px}
+.blockMeter{font-size:12px;padding:9px 14px}
+.blockMeter span{min-width:58px}
+.blockMeter div{display:flex;flex:1;gap:3px}
+.blockMeter i{margin:0;height:11px;border:none;flex:1;background:#323e4c;border-radius:2px}
+.blockMeter i.filled{background:linear-gradient(#bcff69,#82cf3b)}
+.blockMeter:has(i:nth-child(7):last-child):not(:has(.filled:nth-child(4))) i.filled{background:#ecaa50}
+.danger{color:#ffbf72;display:block;padding:10px 14px;font-size:12px}
+.decrease{color:#ff7883}
+.practiceField{isolation:isolate;position:relative;display:grid;grid-template-rows:repeat(4,1fr);margin:6px 0 14px;padding:10px 0;border-radius:12px;outline:2px solid #fff7;outline-offset:-6px;background:linear-gradient(transparent 49.7%,#fff6 49.7% 50.3%,transparent 50.3%),repeating-linear-gradient(#18593d 0 10%,#216847 10% 20%)}
+.practiceField:before,.practiceField:after{content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:86px;aspect-ratio:1;border:2px solid #fff6;border-radius:50%;z-index:-1}
+.practiceField:after{top:auto;bottom:4px;transform:translateX(-50%);width:39%;height:18%;border-radius:0}
+.practiceField div{display:flex;justify-content:space-evenly}
+.practiceField span{width:19%;text-align:center;font-weight:800;font-size:11px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;padding:8px 0;text-shadow:0 1px 3px black}
+.practiceField b{display:grid;place-items:center;background:#1d2f46;border-radius:50%;border:2px solid #fff9;width:31px;height:31px;margin:0 auto 3px;text-shadow:none}
+.practiceField .receives b,.pitch button.receives{background:var(--lime);color:#10151c}
+.pitch .picked{outline-color:#ffb33b}
+.planStatus{font-size:12px;padding:6px 0}
+@media(max-width:500px){
+.drill{padding:2px 10px 10px}
+.trainee,.splitLoad{font-size:11px}
+.practiceField span{font-size:9px}
+.archiveRows .seasonReport{display:flex;flex-direction:column}
+}

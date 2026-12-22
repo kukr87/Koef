@@ -1,0 +1,129 @@
+const {test}=require('node:test')
+const assert=require('node:assert/strict')
+const {DatabaseSync}=require('node:sqlite')
+const {setup,office,contract,week}=require('../office')
+const premium=require('../premium')
+const countries=require('../public/countries')
+const start=Date.UTC(2026,0,1)
+function fixture(){
+ const db=new DatabaseSync(':memory:')
+ db.exec("CREATE TABLE users(name TEXT,seen INTEGER);INSERT INTO users VALUES ('Max',1),('AlexPro',1),('Old',1);CREATE TABLE squad(owner TEXT,id INTEGER,num INTEGER,removed INTEGER DEFAULT 0)")
+ premium.setup(db)
+ setup(db)
+ db.exec("UPDATE clubControl SET bot=1 WHERE owner='Old';UPDATE offices SET joined="+start)
+ return {db,read:(request={},elapsed=0)=>office(db,'Max',request,start+elapsed)}
+}
+test('stadium upgrades are immediate, sponsorship still pays weekly',()=>{
+ const {read}=fixture()
+ const order={action:'build',stand:1}
+ const o=read(order)
+ assert.equal(o.capacity,12500)
+ assert.equal(o.adjustment,-2400000)
+ assert.equal(o.costs[1],2700000)
+ const again=read(order)
+ assert.equal(again.capacity,15000)
+ assert.equal(again.adjustment,-5100000)
+ assert.equal(read({},week-1).grants.length,0)
+ assert.equal(read({},week).adjustment,o.sponsor.weekly-5100000)
+ assert.equal(read({},week).grants.length,1)
+ assert.equal(read({},4*week).grants.length,4)
+ assert.equal(read({},4*week).capacity,15000)
+ assert.equal(read({},80*week).count,300)
+})
+test('staff and region constraints exclude guests and bots from rankings',()=>{
+ const {read}=fixture()
+ const hire=members=>read({action:'hire',members})
+ assert.equal(hire([0,1,2,3]).error,1)
+ assert.equal(hire([0,0]).error,1)
+ assert.deepEqual(hire([3,1,2]).members,[3,1,2])
+ assert.equal(Object.keys(countries).length,100)
+ assert.equal(Object.keys(countries)[0],'RU')
+ for(const c of Object.values(countries))assert.ok(Object.keys(c.regions).length&&c.brands.length>=2)
+ const region=Object.keys(countries.RU.regions)[0]
+ assert.equal(read({action:'location',country:'RU',region:'invalid'}).error,1)
+ const o=read({action:'location',country:'RU',region})
+ assert.deepEqual(o.regions.map(r=>[r.country,r.region,r.n]),[['RU',region,1]])
+ const s=o.sponsor
+ for(const change of [{division:2},{cup:4},{place:10}])assert.ok(contract({...s,country:'RU',...change}).weekly<s.weekly)
+})
+test('purchase clears bid and uses the same budget as the stadium',()=>{
+ const {db,read}=fixture()
+ const order={action:'buy',id:10}
+ const o=read({...order,action:'bid',amount:500000})
+ assert.equal(o.bids.length,1)
+ assert.equal(premium.benefits(db,'Max',false,order,start,{},o).balance,2450000)
+ assert.deepEqual(read().bids,[])
+ assert.equal(read({action:'build',stand:1}).adjustment,-2400000)
+ assert.equal(read({action:'bid',id:1,amount:100000}).error,6)
+})
+test('scouting charges once, reveals two after a week and only signs one',()=>{
+ const {read,db}=fixture()
+ const region=Object.keys(countries.GB.regions)[0]
+ const send={action:'scout',scout:2,region}
+ assert.equal(read(send).adjustment,-50000)
+ assert.equal(read(send).error,1)
+ assert.equal(read({},week-1).missions[0].candidates,undefined)
+ const {candidates}=read({},week).missions[0]
+ assert.equal(candidates.length,2)
+ for(const id of candidates){
+   const p=require('../public/progression').basePlayer(id)
+   assert.ok(p.age>=15&&p.age<=18&&p.skills.every(v=>v>0&&v<=10))
+   assert.ok(p.skills.filter(v=>v===10).length<=1)
+ }
+ const sign=id=>read({action:'signYouth',id},week)
+ assert.equal(sign(candidates[1]).missions[0].chosen,candidates[1])
+ assert.equal(sign(candidates[0]).error,1)
+ assert.equal(db.prepare('SELECT num FROM squad').get().num,36)
+ assert.equal(read(send,week).missions.length,2)
+})
+test('online leagues, new staff and level selection',()=>{
+ const {read,db}=fixture()
+ db.prepare("UPDATE users SET seen=?").run(start)
+ assert.equal(read().activity[0].n,1)
+ assert.equal(read({},45000).activity.length,0)
+ assert.deepEqual(read().members,[])
+ const hire={action:'hire',members:[1],grades:[1,5,1,1]}
+ assert.equal(read(hire).grades[1],5)
+ assert.equal(read({...hire,grades:[1,6,1,1]}).error,1)
+ assert.equal(read().grades[1],5)
+})
+test('all four sectors expand independently without waiting',()=>{
+ const {read}=fixture()
+ let capacity=10000
+ assert.equal(read({action:'build',stand:4}).error,1)
+ for(const stand of [0,1,2,3]){
+   const o=read({action:'build',stand})
+   assert.equal(o.levels[stand],1)
+   capacity+=stand%2?2500:1500
+   assert.equal(o.capacity,capacity)
+ }
+ const o=read({},4*week)
+ assert.deepEqual(o.levels,[1,1,1,1])
+ assert.equal(o.capacity,18000)
+})
+test('Academy offers two immediate prospects and allows one signing',()=>{
+ const {read}=fixture()
+ const {trial}=read()
+ assert.equal(new Set(trial).size,2)
+ assert.deepEqual(read({action:'signYouth',id:trial[0]}).trial,[])
+ assert.deepEqual(read().trial,[])
+ assert.equal(read({action:'signYouth',id:trial[1]}).error,1)
+})
+test('Each of one to three scouts offers a separate pair and a single signing',()=>{
+ for(const n of [1,2,3]){
+   const {read,db}=fixture()
+   const region=Object.keys(countries.GB.regions)[0]
+   for(let scout=0;scout<n;scout++)read({action:'scout',scout,region})
+   const {missions,trial}=read({},week)
+   assert.deepEqual(trial,[])
+   assert.equal(new Set(missions.flatMap(m=>m.candidates)).size,2*n)
+   const sign=id=>read({action:'signYouth',id},week)
+   for(const {candidates:[a,b],id,scout} of missions){
+     assert.equal(sign(2000000+9*id+6+scout).error,1)
+     assert.equal(sign(b).missions.find(m=>m.id===id).chosen,b)
+     assert.equal(sign(a).error,1)
+   }
+   assert.equal(db.prepare('SELECT COUNT(*) n FROM squad').get().n,n)
+   db.close()
+ }
+})

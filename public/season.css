@@ -1,0 +1,86 @@
+.benefitGrid{gap:9px}
+.benefitGrid .perk{padding:10px 12px;border-radius:13px;gap:5px;line-height:1.35}
+.benefitGrid .perkTitle{font-size:14px;gap:9px;padding-bottom:6px;margin-bottom:2px}
+.benefitGrid .perkArt,.extra .icon{width:40px;height:40px;border-radius:10px;flex:none}
+.extra .icon{padding:8px;background:#ffc45a15;color:#ffd277}
+.benefitGrid .freePlan,.benefitGrid .paidPlan{grid-template-columns:minmax(76px,34%) 1fr;overflow-wrap:anywhere}
+.perk:nth-child(9){background:linear-gradient(125deg,#392b1d,#191d25);border-color:#836035}
+.perk:nth-child(10){border-color:#345180}
+.extra:last-child{border-color:#816538;background:linear-gradient(135deg,#322718,#151a25)}
+.awards{display:flex;gap:4px;justify-content:center;padding:12px 6px 4px;position:relative}
+.award{padding:6px 0;flex:0 1 44px;min-width:0;border-radius:8px}
+.award svg{width:min(100%,33px)}
+.awards .award{position:static}
+.awards .award span{inset:auto 7px 0;z-index:1}
+.award small{font-size:10px}
+.dialogContent .award span{display:none}
+.scorer>span,.teamRating>span{border-radius:50%;width:24px;height:24px;flex:none;display:grid;place-items:center;border:1px solid #465366}
+.scorer:nth-of-type(-n+3)>span,.teamRating:nth-of-type(-n+3)>span{color:#ffcf72;background:#ffbd3610;border-color:#c5934866}
+.byline,.votes,.lineControls,.roundTabs,.tie>div{display:flex;align-items:center;gap:9px}
+.byline time{margin-left:auto}
+.chatPost p{white-space:pre-wrap;margin:8px 0;line-height:1.55}
+.press textarea,.planDialog select{background:#0e131b;color:white;padding:10px;font:inherit;border-radius:9px;border:1px solid #384658;min-width:0}
+.press textarea{resize:vertical;min-height:68px;flex:1 1 230px}
+.press form{justify-content:flex-end}
+.press .chatPost form{padding:12px 0 0}
+.press input{min-width:100px}
+.comment{margin:12px 0 0 12px;border-left:2px solid #37475a;padding-left:12px}
+.votes button,.plan,.roundTabs button{background:#273344;padding:5px 10px;border-radius:8px}
+.votes button{font-size:17px}
+.votes .icon{margin-left:10px}
+.votes button[aria-pressed=true],.roundTabs button[aria-pressed=true],.plan{background:var(--lime);color:#111820}
+.plan{padding:5px 7px;display:inline-flex;align-items:center}
+.plan .icon{width:17px;height:17px;color:inherit}
+.matchDate{text-align:center;padding:8px;background:#0a101855;color:#b5c6db;font-size:12px}
+.planDialog{width:min(94vw,730px)}
+.lineControls{margin:10px 0;font-size:13px}
+.lineControls b{margin-left:auto}
+.lineControls:first-child b{margin:0 auto 0 0}
+.lineControls .saveLook{width:auto;margin:0 0 0 auto}
+.pitch{aspect-ratio:1.75;min-height:235px;position:relative;display:flex;border-radius:8px;border:4px solid #267450;outline:2px solid #fff8;outline-offset:-6px;background:repeating-linear-gradient(90deg,#175f43 0 8.333%,#1c6949 8.333% 16.667%)}
+.pitch:before,.pitch>div:before{content:'';position:absolute;top:50%;border:2px solid #fff7}
+.pitch:before{left:50%;width:18%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%)}
+.pitch>div{position:relative;width:50%;display:flex}
+.pitch>div:before{left:0;width:26%;height:54%;transform:translateY(-50%)}
+.pitch>div+div{transform:rotate(180deg);border-right:2px solid #fff8}
+.pitch>div>div{width:25%;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly}
+.pitch button,.pitch i{display:grid;place-items:center;position:relative;border:2px solid #eee;border-radius:50%;width:clamp(25px,4vw,34px);aspect-ratio:1;font:bold 12px Arial;background:#1959de;color:white;box-shadow:0 3px 6px #0005;padding:0}
+.pitch i{transform:rotate(180deg);background:#aa2040}
+.pitch .picked{outline:3px solid var(--lime);outline-offset:2px}
+.cupIntro{padding:14px 18px;color:var(--lime)}
+.cupIntro p{margin:6px 0 0;color:#b5c5d6;font-size:13px}
+.roundTabs{padding:0 14px 14px;flex-wrap:wrap;gap:5px;font-size:12px}
+.drawGroup{display:grid;grid-template-columns:1fr 1fr;gap:12px 36px;align-items:center;font-size:13px}
+.drawGroup strong{grid-column:1/-1;color:var(--lime)}
+.onPath{background:linear-gradient(115deg,#baff5410,transparent)}
+.tie{background:#10161e;border:1px solid #354152;border-radius:10px;padding:6px;position:relative}
+.tie+.tie{margin-top:14px}
+.tie>div{padding:6px;gap:6px;border-radius:5px;font-weight:700;min-height:35px}
+.tie>b{position:absolute;top:-8px;right:8px;font-size:10px;color:#aebacf;background:#263140;padding:1px 5px;border-radius:4px}
+.tie .crest,.tie i{width:18px;flex:none}
+.tie i{background:black;border:1px solid #fff9;border-radius:4px 4px 10px 10px;font:800 11px/18px Arial;text-align:center}
+.tie em{margin-left:auto;font-size:10px;color:#8d9eb4}
+.tie small{width:19px;font-size:10px}
+.unknown{color:#99aabd}
+.successor{position:relative}
+.successor>small{position:absolute;bottom:110%;color:#ffd47b}
+.successor:before,.successor:after{content:'';position:absolute;border:1px solid #647188;top:50%;right:100%;width:18px}
+.successor:before{right:calc(100% + 18px);height:98px;transform:translateY(-50%);border-left:none;border-radius:0 7px 7px 0}
+.cupPast summary{cursor:pointer;font-weight:700;padding:12px 16px;border-top:1px solid var(--line)}
+.cupPast .row{font-size:12px;padding:9px 14px}
+@media(max-width:580px),(min-width:721px) and (max-width:990px){
+.drawGroup{grid-template-columns:1fr;gap:12px}
+.successor{margin:16px 0 0 20px}
+.successor:before,.successor:after{display:none}
+.benefitGrid{grid-template-columns:1fr}
+}
+@media(max-width:520px){
+.planDialog .dialogContent{padding:9px}
+.lineControls{font-size:11px;gap:4px}
+.lineControls .saveLook{padding:10px 6px}
+.byline time{font-size:10px}
+}
+.pitch i,.tie i{height:auto;margin:0}
+.planDialog .dialogContent{padding:5px clamp(9px,2vw,18px)}
+.press form button:hover,.plan:hover,.roundTabs button[aria-pressed=true]:hover{color:#14190f;background:#caff8d}
+.pitch button:hover{color:white;outline:2px solid var(--lime)}
