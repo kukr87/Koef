@@ -64,13 +64,13 @@ function renameClub(button,field){
 }
 function clubPage(){
   return `<article class="clubHome"><div class="clubGrid">
-    <div class="clubIdentity"><div class="crestEdit">${badge(0)}</div><strong>Northbridge FC</strong>${copyId34(data.marketplace.clubId)}<small>${flag} ${t(27)} · ${t(28)}</small><button class="editLink" onclick="editCrest()">${tr('crest')}</button></div>
+    <div class="clubIdentity"><div class="crestEdit">${badge(0)}</div><strong>Northbridge FC</strong>${copyId34(data.marketplace.clubId)}<small>${flag} ${t(27)} · ${division(data.office.sponsor.division)}</small><button class="editLink" onclick="editCrest()">${tr('crest')}</button></div>
     <div class="clubInfo">
       <button class="clubLine" onclick="go(0,10)">${avatar('home')}<div><small>${t(10)}</small><strong>${esc(data.user)}</strong></div><em>›</em></button>
       ${clubField('fans')}${clubField('stadium')}
     </div></div>
     <div class="clubStats">
-      <div>${tr('spirit')}<b>${data.coach.spirit.toLocaleString(locale(),{maximumFractionDigits:2})} / 10${activeGrade(0)?'<small>+'+spiritGain[activeGrade(0)].toLocaleString(locale())+' · '+terms('jobs18')[0]+'</small>':''}</b></div>
+      <div>${tr('spirit')}<b>${data.coach.spirit.toLocaleString(locale(),{maximumFractionDigits:2})} / 10</b></div>
       <div>${tr('worldRank')}<b>#128</b></div>
       <div>${tr('countryRank')}<b>#${leagueData(8).table.findIndex(c=>!c.id)+1}</b></div>
     </div></article>`

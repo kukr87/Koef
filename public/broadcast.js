@@ -16,23 +16,27 @@ function currentDemo(){
  return game16
 }
 const clocks32=new WeakMap()
+function fullTime47(game){return game.events.at(-1).minute}
+function finished47(game){return minute16(game)>=fullTime47(game)}
+function afterWhistle47(game){return Date.now()-game.started-time32(game,fullTime47(game))}
+function clockLabel47(m){return m<90?m:'90+'+(m-89)}
 function time32(game,m){
- if(game.key)return m*80000
+ if(game.key)return MatchEngine.scheduledFraction(m,fullTime47(game))*7200000
  if(!clocks32.has(game))clocks32.set(game,Justice.clock(game))
  return clocks32.get(game)[m]
 }
 function minute16(game){
  const elapsed=Date.now()-game.started
  let minute=0
- while(minute<90&&time32(game,minute+1)<=elapsed)minute++
+ while(minute<fullTime47(game)&&time32(game,minute+1)<=elapsed)minute++
  return minute
 }
 function liveLink16(){
  const game=currentDemo()
- if(!game||minute16(game)===90)return ''
+ if(!game||finished47(game))return ''
  const minute=minute16(game)
  const score=game.events.filter(e=>e.minute<=minute).at(pending20(game,minute)?-2:-1).score
- return `<button class="liveLink16" onclick="go(7,22)">${icon(13)}<strong>LIVE · ${minute}′</strong> ${game.sides[0].name} <b>${score.join(' : ')}</b> ${game.sides[1].name}</button>`
+ return `<button class="liveLink16" onclick="go(7,22)">${icon(13)}<strong>LIVE · ${clockLabel47(minute)}′</strong> ${game.sides[0].name} <b>${score.join(' : ')}</b> ${game.sides[1].name}</button>`
 }
 function voice16(celebrate,look){
  const headphones=`<g stroke="#0c172a" stroke-width="7" fill="none"><path d="M-56 80V62C-56 -14 56 -14 56 62V80"/><rect x="-64" y="63" width="16" height="39" rx="7" fill="#4c6685"/><rect x="48" y="63" width="16" height="39" rx="7" fill="#4c6685"/></g>`
@@ -44,15 +48,43 @@ function shotText24(event,team){
  const word=terms('whistles'),player=team.players[event.id]
  const provider=team.players[event.provider]||player
  const setup=[team.name,event.setPiece!=null?terms('dead26')[event.setPiece]:terms('zoneLabels')[4+lane],counter?word[6]:'',creative?word[7]+' · '+terms('specialties')[provider.specialty]+(provider===player?'':' · '+provider.name):''].filter(Boolean)
- const intro=setup.join(' · ')+'. '+(event.setPiece==null?terms('buildUp')[variant]:event.setPiece===1?team.players[event.taker].name+' →':'')+' '+player.name+' '+terms('strike24')[variant]+'… '
+ const heading=creative&&player.specialty===4
+ const extra=event.blunder?tr('blunder48')+' ':heading?(event.minute%2?terms('dead26')[1]:terms('dead26')[0])+' · '+terms('special48')[4]:creative?terms('special48')[player.specialty]+' ':''
+ const intro=extra+(event.addedMinute===1?tr("added47")+" +"+event.addedTotal+"′. ":"")+setup.join(' · ')+'. '+(heading?'':event.setPiece==null?terms('buildUp')[variant]:event.setPiece===1?team.players[event.taker].name+' →':'')+' '+player.name+' '+(heading?terms('specialties')[4]:terms('strike24')[variant])+'… '
  const result=offside?terms('offside24')[0]:terms('endShot')[variant+(goal?4:0)]+(goal?' '+word[8]+' '+event.score.join(' : '):'')
  return [intro,result,offside?' '+terms('offside24')[1]:'']
 }
+dictionary.sentOff61=['Вторая жёлтая! Тренер покидает техническую зону','Second yellow! The coach leaves the technical area','Deuxième jaune ! Le coach quitte la zone technique','¡Segunda amarilla! El técnico abandona el área técnica','Zweite Gelbe! Der Trainer verlässt die Coachingzone','Segundo amarelo! O treinador deixa a área técnica']
+dictionary.conduct61=[
+ 'спорит с четвёртым судьёй,выбивает бутылку с водой на поле,оскорбляет арбитра',
+ 'argues with the fourth official,kicks a water bottle onto the pitch,insults the referee',
+ 'conteste auprès du quatrième arbitre,envoie une bouteille sur le terrain,insulte l’arbitre',
+ 'discute con el cuarto árbitro,patea una botella al campo,insulta al árbitro',
+ 'streitet mit dem vierten Offiziellen,tritt eine Flasche aufs Feld,beleidigt den Schiedsrichter',
+ 'discute com o quarto árbitro,chuta uma garrafa para o campo,insulta o árbitro']
+dictionary.loss61=['Все линии −10%','All lines −10%','Toutes les lignes −10%','Todas las líneas −10%','Alle Linien −10%','Todas as linhas −10%']
+dictionary.upset62=[
+ 'Финальный свисток! Какая сенсация! Как «{club}» умудрился проиграть этот матч? Фавориту сегодня отчаянно не везло!',
+ 'Full time! What an upset! How did {club} lose this one? Nothing went the favourites’ way today!',
+ 'Coup de sifflet final ! Quelle surprise ! Comment {club} a-t-il pu perdre ce match ? Le favori a joué de malchance !',
+ '¡Final del partido! ¡Qué sorpresa! ¿Cómo pudo perder {club}? ¡Hoy la suerte le dio la espalda al favorito!',
+ 'Abpfiff! Was für eine Sensation! Wie konnte {club} dieses Spiel verlieren? Dem Favoriten klebte heute das Pech an den Schuhen!',
+ 'Apito final! Que surpresa! Como o {club} perdeu este jogo? Hoje a sorte virou as costas ao favorito!'
+]
 function call16(event,sides){
+ if(event.type==='end'&&event.upset){
+   const favourite=event.score[0]<event.score[1]?0:1
+   return tr('upset62').replace('{club}',()=>sides[favourite].name)
+ }
  if(event.decision)return narrative32(event,sides).map(s=>s[1]).join(' ')
  const {type,side,id,out,variant,goal,counter,creative,lane}=event
  const word=terms('whistles')
  const team=sides[side]
+ if(type==='coachCard'){
+   const coach=headCoach45(team.name)
+   return team.name+' · '+tr('head45')+' '+coach.name+' '+terms('conduct61')[event.reason]+'. '+(event.second?tr('sentOff61')+'. '+tr('loss61'):tr('yellow32'))+'.'
+ }
+ if(type==='stoppage')return tr('added47')+' +'+event.added+'′.'
  if(type==='confusion')return team.name+' · '+tr('confusion34')+' −'+event.loss+'%'
  if(!team)return word[['kick','half','resume','end'].indexOf(type)]
  const player=team.players[id]
@@ -63,16 +95,16 @@ function call16(event,sides){
 function liveScore16(view,minute){
  const {score,sides,stats}=view
  const club=i=>`<div>${fixtureBadge20(sides[i])}${sides[i].name}<small>${sides[i].formation}${minute!==null||data.club.premium?' · '+stats[i].total.toFixed(1):''}</small></div>`
- return `<div class="liveScore16">${club(0)}<div><b>${score.join(' : ')}</b><small>${minute===90?tr('complete'):minute===null?tr('demoGame'):'LIVE · '+minute+'′'}</small></div>${club(1)}</div>`
+ return `<div class="liveScore16">${club(0)}<div><b>${score.join(' : ')}</b><small>${view.log.at(-1)?.type==='end'?tr('complete'):minute===null?tr('demoGame'):'LIVE · '+clockLabel47(minute)+'′'}</small></div>${club(1)}</div>`
 }
 function demoLaunch16(){
  const game=currentDemo()
- if(game&&minute16(game)<90)return `<div class="tools">${liveLink16()}</div>`
+ if(game&&!finished47(game))return `<div class="tools">${liveLink16()}</div>`
  return `<div class="demoLaunch16"><b>${icon(13)} ${tr('demoGame')}</b><p>${tr('demoNote')}</p><div class="tools">${planButton(false,true)}<button class="start16" onclick="launchDemo()">▶ ${tr(game?'restart16':'startGame')}</button></div></div>`
 }
 function liveView16(){
  const game=currentDemo()
- if(!game||minute16(game)===90)return {minute:null}
+ if(!game||afterWhistle47(game)>=13000)return {minute:null}
  const minute=minute16(game)
  const view=MatchEngine.atMinute(game.sides,game.events,minute)
  const pending=pending20(game,minute)
@@ -85,30 +117,30 @@ function liveView16(){
 function liveMain16(state=liveView16()){
  if(state.minute===null)return waiting20()
  const {minute,view}=state,{sides,stats,log}=view
- const tabs=[t(11),tr('liveSkills'),tr('comparison7')]
- let body=''
- if(liveTab16===0)body=sharedPitch(sides,stats)
- if(liveTab16===1){
-   const side=sides[liveTeam16]
-   body=`<div class="tabs16">${sides.map((s,i)=>`<button onclick="liveTeam16=${i};refresh16()" aria-pressed="${liveTeam16===i}">${s.name}</button>`).join('')}</div>
-   <div class="skillTable16"><table><thead><tr><th>${t(11)}</th>${skillKeys.map(k=>`<th title="${tr(k)}">${tr(k).slice(0,3)}</th>`).join('')}<th>★</th></tr></thead><tbody>${side.lineup.map((id,i)=>{
-     if(side.dismissed?.includes(id))return ''
-     const p=side.players[id]
-     return `<tr><td>${miniPlayer(p,'detail16')}${p.name}</td>${p.skills.map(v=>`<td>${v}</td>`).join('')}<td>${stats[liveTeam16].stars[i].toFixed(1)}</td></tr>`
-   }).join('')}</tbody></table></div>`
+ if(log.at(-1).type==='end'){
+   const elapsed=afterWhistle47(state.game)
+   return `<article id="demo16" data-minute="${minute}" data-intro="10" data-pending="false:0">${liveScore16(view,minute)}${awards47(view,elapsed)}${speech20(state.game,view,false)}${matchPicker20()}</article>`
  }
- if(liveTab16===2)body=lineReport(sides,view)
+ const tabs=[t(11),tr('comparison7')]
+ const intro=entrance41(state.game)
+ let body=''
+ if(liveTab16===0)body=!intro?sharedPitch(sides,stats,'live',stands51(state.game,sides)):intro.side?lineCards41(intro):intro.index===-2?weather47(state.game):refereeCards44(state.game)
+ if(liveTab16===1)body=timeline48(state.game,view,minute,state.pending)
+ if(!intro&&liveTab16===0){
+   const highlight=review48(state.game,log.at(-1))||highlight45(state.game,log)
+   if(highlight)body='<div class="field45">'+body+highlight+'</div>'
+ }
  const quiet=minute-log.at(-1).minute>=2
  const history=(quiet?log.slice():log.slice(0,-1)).reverse()
  const feed=history.length?`<div class="log16">${history.map(e=>event27(e,sides)).join('')}</div>`:'' 
- return `<article id="demo16" data-intro="${Date.now()<state.game.started}" data-minute="${minute}" data-pending="${state.pending}:${phase32(state.game,minute)}">${matchPicker20()}${liveScore16(view,minute)}
- <div class="tabs16">${tabs.map((label,i)=>`<button aria-pressed="${liveTab16===i}" onclick="liveTab16=${i};refresh16()">${label}</button>`).join('')}</div>${body}${speech20(state.game,view,quiet)}${feed}${changes20(view)}</article>`
+ return `<article id="demo16" data-intro="${intro?.index??10}" data-minute="${minute}" data-pending="${state.pending}:${phase32(state.game,minute)}">${matchPicker20()}${liveScore16(view,minute)}
+ <div class="tabs16">${tabs.map((label,i)=>`<button aria-pressed="${liveTab16===i}" onclick="liveTab16=${i};refresh16()">${label}</button>`).join('')}</div>${body}${speech20(state.game,view,quiet,intro)}${feed}${changes20(view)}</article>`
 }
 function liveAside16(state=liveView16()){
  if(state.minute===null)return '<div id="liveAside16"></div>'
  const {view}=state
- const pct=Math.round(100*view.possession)
- return `<div id="liveAside16">${card(tr("match37"),broadcastId37(state.game),15)}${reportAside(state.game,state.pending?{...view,log:view.log.slice(0,-1)}:view)}${card(tr('demoGame'),row(tr('chances7'),view.attempts.join(' : '))+(state.minute===null&&!data.club.premium?'':row(tr('mid'),pct+'% · '+(100-pct)+'%')+view.sides.map((s,i)=>row(s.name,view.stats[i].total.toFixed(1))).join('')),7)}
+
+ return `<div id="liveAside16">${matchFacts44(state.game)}${ratings48(view)}${reportAside(state.game,state.pending?{...view,log:view.log.slice(0,-1)}:view)}
  ${crew27(state.game,state.pending?view.log.slice(0,-1):view.log)}
 </div>`
 }
@@ -118,10 +150,10 @@ function refresh16(){
  const main=document.getElementById('demo16')
  if(!main)return
  const state=liveView16()
- const tableScroll=main.querySelector('.skillTable16')?.scrollLeft
+ if(main.querySelector('.timeline48 input:active')&&state.minute!==null&&!finished47(state.game))return
  const log=main.querySelector('.log16')?.scrollTop
  main.outerHTML=liveMain16(state)
- if(tableScroll&&document.querySelector('.skillTable16'))document.querySelector('.skillTable16').scrollLeft=tableScroll
+
  if(log&&document.querySelector('.log16'))document.querySelector('.log16').scrollTop=log
  const aside=document.getElementById('liveAside16')
  if(aside)aside.outerHTML=liveAside16(state)
@@ -137,8 +169,8 @@ setInterval(()=>{
    beacon.dataset.minute=tick
    beacon.innerHTML=liveLink16()
  }
- if(page===15&&minute===90&&document.querySelector('.demoLaunch16')===null&&document.querySelector('.center .liveLink16'))render()
+ if(page===15&&finished47(game)&&document.querySelector('.demoLaunch16')===null&&document.querySelector('.center .liveLink16'))render()
  const main=document.getElementById('demo16')
- if(page===22&&main&&minute===90&&main.dataset.minute!=='null')return render()
- if(page===22&&main&&main.dataset.minute!=='null'&&(minute===90||main.dataset.intro!==String(Date.now()<game.started)||(!document.activeElement.matches('.pick20 select')&&main.dataset.minute+':'+main.dataset.pending!==tick)))refresh16()
+ if(page===22&&main&&afterWhistle47(game)>=13000&&main.dataset.minute!=='null')return render()
+ if(page===22&&main&&main.dataset.minute!=='null'&&(main.dataset.intro!==String(entrance41(game)?.index??10)||(!document.activeElement.matches('.pick20 select')&&main.dataset.minute+':'+main.dataset.pending!==tick)))refresh16()
 },100)

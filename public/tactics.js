@@ -19,7 +19,7 @@ rating7|Общий рейтинг|Total rating|Note totale|Valoración total|Ges
 chances7|Атаки|Attacks|Attaques|Ataques|Angriffe|Ataques
 official|Судья|Referee|Arbitre|Árbitro|Schiedsrichter|Árbitro
 refSkills|Позиция,Внимание,Строгость|Positioning,Focus,Strictness|Placement,Attention,Sévérité|Posición,Atención,Rigor|Stellungsspiel,Aufmerksamkeit,Strenge|Posição,Atenção,Rigor
-comparison7|Перевес по зонам|Zone advantage|Avantage par zone|Ventaja por zona|Zonenvorteil|Vantagem por zona
+comparison7|Соотношение по зонам|Zone comparison|Avantage par zone|Ventaja por zona|Zonenvorteil|Vantagem por zona
 liveSkills|Навыки игроков|Player skills|Compétences|Habilidades|Fähigkeiten|Habilidades
 forecast7|Доля атак по полузащите|Midfield share of attacks|Part des attaques au milieu|Ataques por medio campo|Angriffsanteil nach Mittelfeld|Ataques pelo meio-campo
 subError|Проверьте замены. Выберите разных игроков и минуты от 1 до 90.|Use different players and minutes 1–90.|Joueurs distincts et minutes 1–90.|Jugadores distintos y minutos 1–90.|Verschiedene Spieler und Minuten 1–90.|Jogadores distintos e minutos 1–90.
@@ -38,34 +38,51 @@ function mySheet(cup=false,key){
  const order=(key?data.orders[key]:selectedPlan34(cup))||{}
  const selection=trainingSelection(cup,order)
  const players=Object.fromEntries(roster().map(p=>[p.id,p]))
- const side={name:teams[0],...selection,players,effort:order.effort??0,tactic:order.tactic??0,moves:order.moves||Array(11).fill(0),subs:structuredClone(order.subs||[]),experience:data.coach.experience[selection.formation]||0}
+ const side={coachTemper:MatchEngine.coachTemper(data.user),name:teams[0],...selection,players,effort:order.effort??0,tactic:order.tactic??0,moves:order.moves||Array(11).fill(0),subs:structuredClone(order.subs||[]),experience:data.coach.experience[selection.formation]||0}
  side.spirit=data.coach.spirit
  side.assistant=activeGrade(2)
  side.doctor=data.office.members.includes(1)?data.office.grades[1]:0
  for(const role of ['captain','taker'])side[role]=side.lineup.includes(order[role])?order[role]:null
  side.bench=order.bench||reserves16(side)
  if(!MatchEngine.valid(side)||side.bench.some(id=>id&&!players[id])){side.bench=reserves16(side);side.subs=[]}
- side.moves=MatchEngine.layout(side.formation).map((s,i)=>s.moves.includes(side.moves[i])?side.moves[i]:0)
+ side.moves=MatchEngine.layout(side.formation,side.zones).map((s,i)=>s.moves.includes(side.moves[i])?side.moves[i]:0)
  side.bench=side.bench.slice()
  side.lineup=side.lineup.slice()
  return side
 }
-function rivalSheet(n){
+function rivalSheet(n,country=data.office.country){
  const side=MatchEngine.rival(n)
  side.name=teams[n]||nationalSeeds().at(n-129)?.name||'United'
  Object.values(side.players).forEach((p,i)=>{
-   p.name=listings[(n*13+(i<11?i*3:1+(i-11)*3))%60].name
+   const [first,last]=pools31[country]||pools31.GB
+   p.name=first[i%first.length]+' '+last[(i*3+Math.floor(i/first.length))%last.length]
  })
  return side
 }
+dictionary.zone65=['Выберите полевого игрока и нажмите + или перетащите его в свободную зону.','Select an outfield player and press + or drag to an empty slot.','Sélectionnez un joueur de champ puis appuyez sur + ou faites-le glisser.','Selecciona un jugador de campo y pulsa + o arrástralo.','Feldspieler wählen und + drücken oder auf einen freien Platz ziehen.','Selecione um jogador de campo e clique em + ou arraste-o.']
+dictionary.tactic49=['Наигранность','Proficiency','Maîtrise','Dominio','Eingespieltheit','Domínio']
+function tacticBar49(team){
+ const tactic=team.tactic
+ if(![2,3,4].includes(tactic))return ''
+ const level=MatchEngine.tacticLevel(team)
+ const bonus=MatchEngine.directionBonus(level)
+ const amount=tactic===2?Math.floor(level/5):bonus
+ const effect=tactic===2?'+'+amount:'+'+amount+'%'
+ const skill=tr(skillKeys[tactic===2?5:tactic===3?3:4])
+ const detail=tactic===2?skill+' · '+tr('def')+' + '+tr('mid'):skill+' · '+(70+bonus)+'%'
+ return `<section class="tactic49" title="${esc(detail)}"><div><strong>${terms('styles')[tactic]}</strong><span>${tr('tactic49')} <b>${level}/25</b></span><em>${effect}</em></div><div class="ticks49">${Array.from({length:25},(_,i)=>`<i class="${i<level?'filled':''}"></i>`).join('')}</div></section>`
+}
 function field16(side,editable=false,selected=-1,stars=null,slot='home'){
- const layout=MatchEngine.layout(side.formation)
- return `<div class="teamPitch">${[3,2,1,0].map(line=>`<div>${layout.map((s,i)=>{
-   if(s.line!==line)return ''
+ const layout=MatchEngine.layout(side.formation,side.zones)
+ const rows=[[0],[-2,-1,0,1,2],[-2,-1,0,1,2],[-1,0,1]]
+ return `<div class="teamPitch">${[3,2,1,0].map(line=>`<div class="zones65" style="--cols:${rows[line].length}">${rows[line].map(x=>{
+   const i=layout.findIndex(s=>s.line===line&&s.x===x)
+   if(i<0)return editable?`<button type="button" class="free65" data-zone="${line}" data-x="${x}" title="${tr(skillKeys[line])} · ${rows[line].indexOf(x)+1}">＋</button>`:'<span></span>'
    const p=side.players[side.lineup[i]]
    if(!p)return ''
-   return `<button type="button" class="token16 ${selected===i?'chosen':''}" data-place="${i}" title="${p.name} · ${position(p)}" ${editable?'':'tabindex="-1"'}><span>${miniPlayer(p,slot)}${trait34(p)}<b>${p.num}</b>${side.moves[i]?'<em>'+arrows16[side.moves[i]]+'</em>':''}</span>${editable?p.name:p.name.split(' ').at(-1)}${stars?`<small>★ ${stars[i].toFixed(1)}</small>`:''}</button>`
- }).join('')}</div>`).join('')}</div>`
+   const token= `<button type="button" class="token16 ${selected===i?'chosen':''}" draggable="${editable}" data-place="${i}" title="${p.name} · ${position(p)}" ${editable?'':'tabindex="-1"'}><span>${miniPlayer(p,slot)}${trait34(p)}<b>${p.num}</b>${side.moves[i]?'<em>'+arrows16[side.moves[i]]+'</em>':''}</span>${editable?p.name:p.name.split(' ').at(-1)}${stars?`<small>★ ${stars[i].toFixed(1)}</small>`:''}</button>`
+   return token
+ }).join('')}</div>`).join('')}${editable?tacticBar49(side):''}</div>`
 }
 function planMatch(cup=false,key){
  selectedFixture34=key
@@ -86,7 +103,7 @@ function mountTactics(cup){
  const seeds=cup?nationalSeeds():[]
  const cupRival=cup?seeds[255-seeds.findIndex(s=>s.id===0)]:null
  const cupIndex=cup?128+seeds.indexOf(cupRival)+1:0
- let opponent=cup?cupIndex:fixture?.opponent??nextOpponent26(),tab=0,pick=0,highlight=false
+ let opponent=cup?cupIndex:fixture?.opponent??nextOpponent26(),tab=0,pick=1,highlight=false
  const player=i=>team.players[i<11?team.lineup[i]:team.bench[i-11]]
  const choices=(key,current)=>terms(key).map((label,i)=>option16(i,label,current)).join('')
  const selectPlayers=(ids,value)=>ids.filter(Boolean).map(id=>option16(id,team.players[id].name,value)).join('')
@@ -106,10 +123,10 @@ function mountTactics(cup){
  function settings(){
    return `<div class="settings16"><label>${tr('formationName')}<select id="shape16">${formations.map(f=>option16(f,f,team.formation)).join('')}</select></label>
    <label>${tr('energyPlan')}<select id="effort16">${choices('energyValues',team.effort)}</select></label>
-   <label>${tr('styleLabel')}<select id="style16">${choices('styles',team.tactic)}</select></label></div>${team.tactic===2?meter("counter34",MatchEngine.counterLevel(team)):""}${risk(team.formation)}`
+   <label>${tr('styleLabel')}<select id="style16">${choices('styles',team.tactic)}</select></label></div>${risk(team.formation)}`
  }
  function rosterPanel(){
-   const pos=MatchEngine.layout(team.formation)[pick]
+   const pos=MatchEngine.layout(team.formation,team.zones)[pick]
    const current=player(pick)
    const role=pos?.role??pick-11
    const skill=[0,1,1,2,4,3][role]
@@ -123,7 +140,8 @@ function mountTactics(cup){
    }).join('')
    const pool=Object.values(team.players).sort((a,b)=>b.skills[skill]-a.skills[skill]||a.num-b.num)
    return `<div class="selected16">${current?miniPlayer(current,'focus')+'<div><b>'+current.name+'</b><small>'+position(current)+'</small></div>':tr('reserve')}</div>
-   ${pos?`<div class="moves16"><small>${tr('chooseMove')}</small>${pos.moves.map(m=>`<button data-move="${m}" title="${terms('moveNames')[m]}" aria-pressed="${team.moves[pick]===m}">${arrows16[m]}</button>`).join('')}</div>`:''}
+
+   ${pos&&current?`<div class="moves61"><strong>${tr('chooseMove')}</strong>${[1,3,0,4,2].map(m=>`<button type="button" data-move="${m}" ${pos.moves.includes(m)?'':'disabled'} aria-pressed="${team.moves[pick]===m}" title="${terms('moveNames')[m]}"><b>${arrows16[m]}</b>${terms('moveNames')[m]}</button>`).join('')}</div>`:''}
    <div class="impact16">${contributions}</div>${ratings22(team,neutral)}<div class="choices16">${pool.map(p=>`<button draggable="true" data-player="${p.id}" class="${p===current?'chosen':''}">${miniPlayer(p,'picker')}<span>${p.name}<small>${p.num} · ${position(p)} · ${tr(skillKeys[skill])} ${p.skills[skill]}</small></span><b>${team.lineup.includes(p.id)?'XI':team.bench.includes(p.id)?'↔':'+'}</b></button>`).join('')}</div>`
  }
  function instructions(){
@@ -148,10 +166,11 @@ function mountTactics(cup){
    const railScroll=root.querySelector('.choices16')?.scrollTop||0
    const top=root.querySelector('.editorScroll')?.scrollTop||0
    body.innerHTML=`<div class="tabs16">${tabs.map((name,i)=>`<button data-tab="${i}" aria-pressed="${tab===i}">${icon([11,15,12][i])}${name}</button>`).join('')}</div>
-   ${duties()}<div class="editorScroll">${tab===2?overview():`<div class="editor16"><div><button class="drill20" aria-pressed="${highlight}" data-drill>${icon(14)} ${t(14)} · ${tr(skillKeys[data.coach.skill])} ${data.coach.intensity}%</button>${field16(team,true,pick)}${benchRow()}${settings()}</div></div>`}</div>
+   ${duties()}<div class="editorScroll">${tab===2?overview():`<div class="editor16"><div><button class="drill20" aria-pressed="${highlight}" data-drill>${icon(14)} ${t(14)} · ${tr(skillKeys[data.coach.skill])} ${data.coach.intensity}%</button>${tab===0?'<small class="hint65">'+tr('zone65')+'</small>':''}${field16(team,true,pick)}${benchRow()}${settings()}</div></div>`}</div>
    <div class="tools"><b>${fixture?date26(fixture.at)+" · "+gameName34(fixture):t(cup?13:12)} ${cup&&!fixture?.status?cupRival.name:""}</b><button class="saveLook">${tr('save')}</button></div>` 
    root.querySelector('.right27').innerHTML=`<article class="rail16"><h2>${icon(tab===1?15:11)}${tabs[tab]}</h2>${tab===2?ratings22(team):tab===1?instructions():rosterPanel()}</article>${tab?coachCard():''}`
-   if(highlight)root.querySelectorAll('.teamPitch [data-place]').forEach(el=>el.classList.add(trains(slotsFor(team.formation)[+el.dataset.place],data.coach.skill)?'gets20':'rests20'))
+   root.querySelectorAll('[data-zone]').forEach(el=>el.hidden=tab!==0)
+   if(highlight)root.querySelectorAll('.teamPitch [data-place]').forEach(el=>el.classList.add(trains(slotsFor(team.formation,team.zones)[+el.dataset.place],data.coach.skill)?'gets20':'rests20'))
    root.querySelector('.editorScroll').scrollTop=top
    if(root.querySelector('.choices16'))root.querySelector('.choices16').scrollTop=railScroll
  }
@@ -165,21 +184,40 @@ function mountTactics(cup){
    if(!team.players[id]||all[dest]===id)return
    const other=all.indexOf(id)
    if(other>=0&&other<11&&!all[dest])return
-   if(!resetChanges())return
+   if(!(other>=0&&other<11&&dest<11)&&!resetChanges())return
    if(other>=0)all[other]=all[dest]
    all[dest]=id
    team.lineup=all.slice(0,11);team.bench=all.slice(11)
    pick=dest;draw()
-   if(matchMedia('(max-width:780px)').matches)root.querySelector('.teamPitch').scrollIntoView({block:'nearest'})
+ }
+ function relocate(source,target){
+   if(tab!==0||source<=0||source>=11||!Number.isInteger(source))return
+   const rows=MatchEngine.layout(team.formation,team.zones).map(({line,x},i)=>({line,x,id:team.lineup[i],move:team.moves[i]}))
+   const selected=rows[source]
+   Object.assign(selected,{line:+target.dataset.zone,x:+target.dataset.x,move:0})
+   rows.sort((a,b)=>a.line-b.line||a.x-b.x)
+   team.formation=[1,2,3].map(line=>rows.filter(s=>s.line===line).length).join('-')
+   team.experience=data.coach.experience[team.formation]||0
+   team.lineup=rows.map(s=>s.id)
+   team.zones=rows.map(s=>s.x)
+   team.moves=rows.map(s=>s.move)
+   pick=rows.indexOf(selected)
+   draw()
  }
  root.ondragstart=e=>{
-   const el=e.target.closest('[data-player]')
-   if(el)e.dataTransfer.setData('text/plain',el.dataset.player)
+   const el=e.target.closest('[data-player],[data-place]')
+   if(!el||tab!==0)return
+   const id=el.dataset.player||player(+el.dataset.place)?.id
+   if(id)e.dataTransfer.setData('text/plain',String(id))
  }
- root.ondragover=e=>{if(e.target.closest('[data-place]'))e.preventDefault()}
+ root.ondragover=e=>{if(e.target.closest('[data-place],[data-zone]'))e.preventDefault()}
  root.ondrop=e=>{
-   const el=e.target.closest('[data-place]')
-   if(el){e.preventDefault();assign(+e.dataTransfer.getData('text/plain'),+el.dataset.place)}
+   const el=e.target.closest('[data-place],[data-zone]')
+   if(!el||tab!==0)return
+   e.preventDefault()
+   const id=+e.dataTransfer.getData('text/plain')
+   if(el.hasAttribute('data-zone'))relocate(team.lineup.indexOf(id),el)
+   else assign(id,+el.dataset.place)
  }
  root.onchange=e=>{
    const el=e.target
@@ -187,6 +225,7 @@ function mountTactics(cup){
    if(el.closest('[data-change]')){team.subs[el.closest('[data-change]').dataset.change][el.name]=Number(el.value);return}
    if(el.id==='shape16'&&resetChanges()){
      team.formation=el.value
+     delete team.zones
      team.experience=data.coach.experience[team.formation]||0
      team.lineup=autoEleven(team.lineup,team.formation,id=>team.players[id])
      team.moves.fill(0)
@@ -202,10 +241,10 @@ function mountTactics(cup){
    const d=b.dataset
    if('drill' in d)highlight=!highlight
    else if('tab' in d){tab=+d.tab;root.querySelector('.editorScroll').scrollTop=0}
+   else if('zone' in d)return relocate(pick,b)
    else if('place' in d&&tab===0){
      pick=+d.place
      draw()
-     if(matchMedia('(max-width:780px)').matches)root.querySelector('.rail16').scrollIntoView({block:'nearest'})
      return
    }
    else if('player' in d)return assign(+d.player,pick)
@@ -223,8 +262,8 @@ function mountTactics(cup){
        return
      }
      if(!MatchEngine.valid(team))return alert(tr('subError'))
-     const {formation,lineup,bench,effort,tactic,moves,subs,captain,taker}=team
-     return api('order',{fixture:selectedFixture34||nextKey34(cup),cup,formation,lineup,bench,effort,tactic,moves,subs,captain,taker})
+     const {formation,zones,lineup,bench,effort,tactic,moves,subs,captain,taker}=team
+     return api('order',{fixture:selectedFixture34||nextKey34(cup),cup,formation,zones,lineup,bench,effort,tactic,moves,subs,captain,taker})
    }else return
    draw()
  }

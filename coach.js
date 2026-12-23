@@ -15,6 +15,7 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
  const run=(sql,...args)=>db.prepare(sql).run(user,...args)
  const {action,skill,intensity}=request
  if(action==='schedule'&&(bot||!Number.isInteger(skill)||skill<0||skill>6||!Number.isInteger(intensity)||intensity<0||intensity>100))return {error:1}
+ const pyramid=require('./pyramid'),seat=pyramid.seat(db,user)
  const zone=fixtures.zoneOf(db,user)
  const stored=get('SELECT state FROM coaching WHERE owner=?')
  const state=stored?JSON.parse(stored.state):{skill:1,intensity:80,next:nextSession(now,zone),progress:{},stamina:{},week:{},played:{},experience:{}}
@@ -70,7 +71,7 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
  state.eliminated??={}
  function finishMatch(index,at,key,opponent,number,live=false){
    if(state.played[key]&&!state.live)return
-   const {formation,lineup,subs,order}=state.live?.key===key?state.live:scheduled?plan(index?'cup':'league',key.replace(/^(\d+)-(league|cup)(\d+)$/,'$2-$1-$3')):plans[index]
+   let {formation,lineup,subs,order}=state.live?.key===key?state.live:scheduled?plan(index?'cup':'league',key.replace(/^(\d+)-(league|cup)(\d+)$/,'$2-$1-$3')):plans[index]
    if(!lineup.every(Boolean))return
    let summary={},publicView,attendanceInfo
    let changes=subs.filter(s=>!s.when),score=null,crew
@@ -79,10 +80,10 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
      const players={}
      for(const id of [...lineup,...bench.filter(Boolean)]){
        const p=resolve(id)
-       players[id]={...p,name:p.name||playerName(id),num:squad.find(q=>q.id===id)?.num||id,...ageAt(p,state.start[id],at),xp:state.xp[id]??p.xp??0,fitness:Math.min(25,p.fitness+(state.form[id]||0)),skills:p.skills.map((_,k)=>skillValue(p,k)),stamina:state.stamina[id]??p.stamina,specialty:specialtyFor(p.face||id,p.role)}
+       players[id]={...p,name:p.name||playerName(id),num:squad.find(q=>q.id===id)?.num||id,...ageAt(p,state.start[id],at),xp:state.xp[id]??p.xp??0,fitness:Math.min(25,p.fitness+(state.form[id]||0)),skills:p.skills.map((_,k)=>skillValue(p,k)),stamina:state.stamina[id]??p.stamina,specialty:p.specialty===undefined?specialtyFor(p.face||id,p.role):p.specialty}
      }
-     const side={formation,lineup,moves:Array(11).fill(0),effort:0,tactic:0,...order,players,bench,subs,experience:state.experience[formation]||0,doctor:staff[1],assistant:staff[2],spirit:Math.min(10,state.spirit+spiritGain[staff[0]])}
-     const weather=(at/dayMS|0)%4
+     const side={coachTemper:engine.coachTemper(user),homeColor:fixtures.homeColor(db,user,at-fixtures.duration),formation,lineup,moves:Array(11).fill(0),effort:0,tactic:0,...order,players,bench,subs,experience:state.experience[formation]||0,doctor:staff[1],assistant:staff[2],spirit:Math.min(10,state.spirit+spiritGain[staff[0]])}
+     const weather=engine.weatherAt(at,opponent)
      const serial=Number(key.match(/\d+$/)[0])+(index?30:0)
      if(scheduled)crew=require('./officials').assign(db,user,user+':'+key,number,serial)
      side.weekMinutes={}
@@ -90,15 +91,21 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
        if(game.at>=at||game.at<at-7*dayMS)continue
        for(const [id,n] of trainingMinutes([game],6))side.weekMinutes[id]=(side.weekMinutes[id]||0)+n
      }
-     const sides=state.live?.key===key?state.live.sides:[{...side,weather},{...engine.rival(opponent),weather}]
-     if(state.live?.key===key)crew=state.live.crew
+     const shared=state.live?.key===key?state.live:!index&&seat&&seat.season===number&&scheduled?pyramid.match(db,seat,serial,at,side,crew,weather):null
+     const sides=shared?.sides||[{...side,weather},{...engine.rival(opponent),weather}]
+     if(shared){
+       crew=shared.crew
+       formation=sides[0].formation
+       lineup=sides[0].lineup
+       order={...order,zones:sides[0].zones,effort:sides[0].effort}
+     }
      if(live){
-       state.live={key,formation,lineup,subs,order,sides,crew,weather,at}
+       state.live={key,formation,lineup,subs,order,sides,crew,weather:shared?.sides[0].weather??weather,at,events:shared?.events}
        return
      }
      delete state.live
-     const events=engine.simulate(sides,at,crew)
-     const end=engine.atMinute(sides,events,90)
+     const events=shared?.events||engine.simulate(sides,at,crew)
+     const end=engine.atMinute(sides,events,events.at(-1).minute)
      const goals=events.filter(e=>e.goal&&e.side===0)
      summary={minutes:engine.playedMinutes({sides,events},0),goals:goals.map(e=>e.id),
        assists:goals.map(e=>e.setPiece===1?e.taker:e.provider).filter((id,i)=>id&&goals[i].id!==id),
@@ -115,14 +122,14 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
      changes=events.filter(e=>e.side===0&&(e.dismissed||['injury','sub'].includes(e.type))).map(e=>({minute:e.minute,out:e.dismissed?e.id:e.out,in:e.dismissed?null:e.id}))
    }
    played(key,formation)
-   if(order?.effort===1)state.spirit=Math.min(10,state.spirit+1)
+   state.spirit=engine.moodAfter(state.spirit,order?.effort)
    if(score){
      const bonus=index?0:Math.max(0,4-division)
      const add=score[0]>score[1]?3+bonus:score[0]===score[1]?1+Math.floor(bonus/2):-2
      state.fans=Math.max(0,state.fans+add)
      state.growth.unshift({date:at,add,count:state.fans,key})
      const round=Number(key.match(/\d+$/)[0])
-     const home=index?round%2===0:((round-1)%15%2===0)!==(round>15)
+     const home=index?round%2===0:seat&&seat.season===number?require('./public/competition').pairings48(round-1,seat.slot%16)[0].home===0:((round-1)%15%2===0)!==(round>15)
      if(home&&profile){
        const capacity=10000+get('SELECT coalesce(sum(CASE WHEN stand%2=0 THEN 1500 ELSE 2500 END),0) n FROM builds WHERE owner=? AND started<=?',at).n
        const attendance=Math.min(capacity,Math.round(state.fans*2.5+capacity*.25))
@@ -132,8 +139,8 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
      }
    }
    if(publicView)require("./reports").save(db,JSON.stringify([user,key]),crew,publicView,attendanceInfo)
-   const game={at,formation,lineup,changes,score,index,crew,opponent,...summary}
-   for(const [id,minutes] of trainingMinutes([game],6))state.xp[id]=Math.min(25,(state.xp[id]??resolve(id).xp??0)+(index?.25:.2/division)*minutes/90)
+   const game={at,formation,zones:order?.zones,lineup,changes,score,index,crew,opponent,...summary}
+   for(const [id,minutes] of trainingMinutes([game],6))state.xp[id]=Math.min(25,(state.xp[id]??resolve(id).xp??0)+engine.experienceGain(index?"cup":"league"))
    state.appearances[key]=game
  }
  const firstGame=fixtures.calendar(kickoff,kickoff,zone).tuesdays[5].at
@@ -141,6 +148,7 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
  function atTime(at){
    if(scheduled){
      const active=fixtures.calendar(kickoff,at,zone)
+     pyramid.attach(db,seat,active,at)
      const games=[...active.rounds,...active.tuesdays.filter(g=>g.cup)].sort((a,b)=>a.at-b.at)
      for(const g of games){
        const end=g.at+fixtures.duration
@@ -156,7 +164,7 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
      }
      for(const game of friendly)if(game.at<=at&&!state.played['friendly'+game.at]){
        played('friendly'+game.at,game.formation)
-       if(game.effort===1)state.spirit=Math.min(10,state.spirit+1)
+       state.spirit=engine.moodAfter(state.spirit,game.effort)
      }
      const recent=[...Object.values(state.appearances),...friendly].filter(g=>g.at<=at&&g.at>at-fixtures.week)
      if(recent.length)return recent
@@ -220,7 +228,7 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
            const ageLoss=Math.max(0,age-33)
            const target=Math.max(1,Math.round(25*Math.min(1,(100-state.intensity)/30))-ageLoss)
            const energy=state.stamina[id]??p.stamina
-           const step=target>energy?2/(1+ageLoss):-(1+.2*ageLoss)
+           const step=target>energy?(2.5-.4*games)/(1+ageLoss):-(.6+.2*games+.2*ageLoss)
            const next=target>energy?Math.min(target,energy+step):Math.max(target,energy+step)
            state.stamina[id]=next
            const entry=state.week[id+'-'+state.skill]

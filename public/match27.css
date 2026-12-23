@@ -33,19 +33,7 @@ main.orderPage22{display:grid;width:min(96%,1420px);grid-template-columns:minmax
 .young27 button:hover b,.young27 strong{color:var(--lime)}
 .young27 strong{display:block;text-align:center;margin:4px auto;font-size:13px}
 .young27 .action18{margin-top:9px}
-@media(max-width:1050px){
- main.orderPage22{display:block}
- main.orderPage22>aside{margin-bottom:12px}
- main.orderPage22>aside article:first-child{display:flex;overflow:auto;white-space:nowrap}
- main.orderPage22>aside .manager,main.orderPage22>aside h3{display:none}
- .work27{grid-template-columns:minmax(0,1fr) 285px;gap:10px}
-}
-@media(max-width:780px){
- .work27{grid-template-columns:minmax(0,1fr)}
- .right27 .choices16{max-height:280px}
- .young27{grid-template-columns:1fr}
- .starter27 .tools{flex-wrap:wrap}
-}
+
 .young27 .meter{margin:8px 0}
 .young27 .meter>div{font-size:11px}
 .count27{transform-origin:448px 267px;animation:bill27 1.3s ease-in-out infinite}

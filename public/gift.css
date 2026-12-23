@@ -34,6 +34,6 @@
  .sealed .giftBack:after{animation:shineGift 4s infinite}
  .giftCard.turn{animation:openGift .85s ease-in-out}
 }
-@media(max-width:540px){.adminGift,.giftArchive{padding:14px}.giftAuthor small{font-size:10px}}
+
 .giftArchive .giftStage{justify-content:center;cursor:default}
 .replay .giftFront{pointer-events:none}

@@ -1,0 +1,5 @@
+.stadium51 .fullPitch{border-radius:0 0 12px 12px;box-shadow:inset 0 6px 13px #08152670,inset 0 -5px 10px #06172166}
+.stadium51 .groundKeys{padding:9px 3px}
+stadium-stand{display:block;border-radius:12px 12px 0 0;position:relative;overflow:hidden;width:100%;aspect-ratio:10.5;background:#11151e;contain:paint}
+stadium-stand canvas{display:block;width:100%;height:100%}
+.field45 stadium-stand{z-index:4;pointer-events:none}

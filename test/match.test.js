@@ -24,19 +24,20 @@ test('Seven zones, keeper contributions, tactical moves and fatigue',()=>{
  team.moves[0]=1
  assert.equal(engine.valid(team),false)
 })
-test('Reproducible match, 90-minute clock, balanced midfield and 14-attack ceiling',()=>{
+test('Reproducible match, regulation and stoppage time, balanced midfield and 16-attack ceiling',()=>{
  for(let seed=0;seed<60;seed++){
    const teams=[sheet(),sheet()]
    const log=engine.simulate(teams,seed)
    assert.deepEqual(log,engine.simulate(teams,seed))
-   assert.equal(log.at(-1).minute,90)
-   const end=engine.atMinute(teams,log,90)
+   assert.equal(log.at(-1).minute,90+engine.stoppage(seed,teams).added)
+   const end=engine.atMinute(teams,log,log.at(-1).minute)
    const [a,b]=end.attempts
-   assert.ok(a+b<=14&&a+b>=12)
-   if(!log.some(e=>e.dismissed))assert.ok(Math.abs(a-b)<=1)
+   assert.ok(a+b<=16&&a+b>=12)
+   const open=log.filter(e=>e.type==='shot'&&!e.creative&&e.setPiece==null&&!e.blunder)
+   if(!log.some(e=>e.dismissed||e.blunder||e.type==='injury'))assert.ok(Math.abs(open.reduce((n,e)=>n+(e.side?1:-1),0))<=1)
    assert.equal(end.score[0]+end.score[1],log.filter(e=>e.goal).length)
    teams[0].tactic=teams[1].tactic=1
-   assert.ok(engine.simulate(teams,seed).filter(e=>e.type==='shot').length<=10)
+   assert.ok(engine.simulate(teams,seed).filter(e=>e.type==='shot').length<=a+b)
  }
 })
 test('Conditional changes, automatic injury cover and bench validation',()=>{
@@ -51,7 +52,7 @@ test('Conditional changes, automatic injury cover and bench validation',()=>{
    assert.equal(sides[0].lineup[10],17)
    assert.equal(sides[0].lineup[8],9)
    injuries+=events.filter(e=>e.type==='injury').length
-   for(const s of engine.atMinute(teams,events,90).sides)assert.equal(new Set(s.lineup).size,11)
+   for(const s of engine.atMinute(teams,events,events.at(-1).minute).sides)assert.equal(new Set(s.lineup).size,11)
  }
  assert.ok(injuries)
  t.subs[1].in=17
@@ -147,4 +148,38 @@ test('Direct reds and second yellows stop minutes and remove the player rating',
    }
  }
  assert.equal(seen.size,2)
+})
+test('Stoppage distribution, late scorer and match budget',()=>{
+ const bins=[0,0,0,0,0]
+ let goals=0
+ for(let seed=0;seed<100000;seed++){
+   const {added,goal}=engine.stoppage(seed)
+   bins[added]++
+   assert.ok(goal>=0&&goal<=added)
+   if(goal)goals++
+ }
+ bins.forEach((n,i)=>assert.ok(Math.abs(n/100000-[.1,.4,.3,.15,.05][i])<.003))
+ assert.ok(Math.abs(goals/100000-.05)<.002)
+ for(let seed=0;seed<100;seed++){
+   const sides=[sheet(),sheet()]
+   const events=engine.simulate(sides,seed)
+   const late=engine.stoppage(seed,sides)
+   const addedGoals=events.filter(e=>e.minute>=90&&e.goal)
+   assert.equal(addedGoals.length,Number(!!late.goal))
+   assert.equal(addedGoals[0]?.addedMinute||0,late.goal)
+   assert.ok(events.filter(e=>e.type==='shot').length<=16)
+   assert.equal(events.at(-1).minute,90+late.added)
+ }
+})
+
+test('Yellow cards follow the match-wide distribution, including dives and second bookings',()=>{
+ const bins=[0,0,0,0,0]
+ for(let seed=0;seed<100000;seed++)bins[engine.yellowTarget(seed)-1]++
+ for(const [i,expected] of [20,35,30,10,5].entries())assert.ok(Math.abs(bins[i]/1000-expected)<.5)
+ const teams=[sheet(),sheet()]
+ for(let seed=1;seed<=400;seed++){
+  const events=engine.simulate(teams,seed)
+  const warnings=events.filter(e=>e.type==='card'&&e.yellow)
+  assert.equal(warnings.length,engine.yellowTarget(seed),'seed '+seed)
+ }
 })

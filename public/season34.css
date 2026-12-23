@@ -43,13 +43,5 @@ div.playerCard[onclick]{cursor:pointer}
 .center .benefitGrid .perk>span{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:0;font-size:12px;margin:0;padding:0;background:none;border:0}
 .center .perk .perkTitle svg{width:30px;height:30px;position:static;flex-shrink:0}
 .center .perk .paidPlan{color:#f3d36b}
-@media(min-width:931px){
- main.orderPage22{width:min(94%,1280px);grid-template-columns:minmax(0,21fr) minmax(0,54fr) minmax(0,25fr);gap:20px;padding:26px 0}
+main.orderPage22{width:min(94%,1280px);grid-template-columns:minmax(0,21fr) minmax(0,54fr) minmax(0,25fr);gap:20px;padding:26px 0}
  main.orderPage22 .work27{display:contents}
-}
-@media(max-width:650px){
- .game34{grid-template-columns:1fr 44px 1fr 52px;gap:4px;font-size:11px}
- .staffSlot .person18{grid-template-columns:1fr}
- .center .benefitGrid button.perk{grid-template-columns:1fr 1fr}
- .center .benefitGrid .perkTitle{grid-column:1/-1}
-}

@@ -44,22 +44,7 @@
 .chatPost p{white-space:pre-wrap;overflow-wrap:anywhere}
 .friend19 span:nth-child(2){margin-right:auto}
 .dot19{width:7px;height:7px;background:var(--lime);border-radius:50%}
-@media(max-width:720px){
- .scoutGrid{grid-template-columns:1fr}
- .scout19{display:grid;grid-template-columns:34% minmax(0,1fr);padding:0;align-items:center}
- .scout19 strong{margin-top:10px}
- .scout19 form{padding:4px 9px 9px}
- .look19{margin:0;grid-row:1/6;height:100%}
- .look19 .portrait{position:absolute;bottom:0}
- .look19 span{top:5px;left:4px}
- .youthSkills{grid-template-columns:1fr}
- .hero19{font-size:17px}
- .nation18 td{overflow-wrap:anywhere}
- .nation18 table{table-layout:fixed}
- .nation18 th{overflow-wrap:anywhere}
- .level19 button{width:22px;padding:0}
- .chatPost .byline time,.topic19 .byline time{font-size:10px}
-}
+
 .tools button.action18:not(.plan){color:#102012}
 .youthSkills .meter .segments{display:grid;grid-template-columns:repeat(25,minmax(0,1fr));gap:2px;background:none;height:8px;border-radius:0}
 .youthSkills .segments>span{border-radius:1px;background:#2a394b}
@@ -70,4 +55,3 @@
 .newBoard19 input{width:0;min-width:80px;flex:1}
 .newBoard19 button{padding:7px 10px}
 .rank18 span,.option,.topic19,.nation18 .row{overflow-wrap:anywhere}
-@media(max-width:720px){.nation18 h3{display:block}.staffSlot .person18 em{display:block}.staffSlot .person18{padding-inline:3px}.staffSlot .person18 small{min-height:34px}.newBoard19{width:100%}}

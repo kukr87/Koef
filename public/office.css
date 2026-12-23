@@ -82,18 +82,26 @@ button.plan.ordered,.demoLaunch16 button.plan.ordered{background:#96ed58;color:#
 .marketName small,.rank18 small{font-size:11px;margin:3px 0}
 .bid18{background:#2a3a50;color:#cde3fc}
 .rank18:hover,.countryRow:hover{background:#ffffff09}
-@media(max-width:560px),(min-width:721px) and (max-width:1020px){
- .box18,.filters18{padding:10px}
- .listing18,.stand18,.sums18{flex-wrap:wrap}
- .listing18 .marketName{flex:1 1 52%}
- .countryRow,.countryList>div{font-size:10px;grid-template-columns:1.4fr .6fr 1fr .85fr}
- .countryRow b{gap:4px}
- .staffGrid{gap:6px}
- .person18{font-size:12px}
- .person18 .blockMeter{flex-wrap:wrap;padding:0;gap:3px}
- .person18 .blockMeter span{width:100%}
- .broadcaster{flex-direction:column}
- .studio18{width:90%}
- .sums18 b{font-size:11px}
-}
+
 .nation18 summary{cursor:pointer;color:var(--green);padding:14px 0;font-weight:700}
+@media(prefers-reduced-motion:no-preference){
+ .flame40{transform-origin:0 -49px;animation:flame40 .33s ease-in-out infinite alternate}
+ .smoke40{transform-box:fill-box;transform-origin:center;animation:smoke40 3.6s ease-out infinite}
+ .spark40{animation:spark40 1.2s ease-out infinite}
+}
+@keyframes smoke40{0%{opacity:0;transform:translate(-9px,6px) scale(.68)}30%{opacity:.9}100%{opacity:0;transform:translate(52px,-27px) scale(1.32)}}
+@keyframes flame40{0%{transform:scale(.95,.83) skewX(-3deg)}60%{transform:scale(1.14,1)}100%{transform:scale(.92,1.08) skewX(4deg)}}
+@keyframes spark40{0%{opacity:0}20%{opacity:1}100%{opacity:0;transform:translate(7px,-28px)}}
+
+.tabs59{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:5px 0 12px}
+.tabs59 button,.group59{background:#17191e;border:1px solid #ffffff12;font-size:12px;padding:10px 6px;border-radius:7px;color:#d7dce4}
+.tabs59 button:first-child{grid-column:span 2}
+.tabs59 button:hover,.group59:hover,.tabs59 [aria-pressed=true],.group59[aria-pressed=true]{color:#ffe497;background:#302922;border-color:#b39646}
+.group59{padding:9px 12px;border-radius:0;border-width:0 0 1px}
+.group59 i{color:#4bdca3;font-style:normal}
+.label59,.empty59{display:block;padding:10px 12px;color:#aeb7c5;line-height:1.5}
+.world59{overflow-x:auto}
+.nation18 .world59 :is(td,th){padding:6px 3px;text-align:center;font-variant-numeric:tabular-nums}
+.world59 .club59{display:flex;align-items:center;gap:8px;font-weight:700;text-align:left}
+.club59 small{display:block;color:#9facbe;font-size:10px;max-width:120px;overflow:hidden;text-overflow:ellipsis}
+.world59 tr td:last-child{color:var(--lime)}

@@ -20,41 +20,45 @@ maintain24|Поддержание|Maintenance|Maintien|Mantenimiento|Erhalt|Manu
 passRule|Все нападающие, затем полузащитники ближе к центру. Всего до пяти.|Forwards first, then central midfielders. Up to five.|Attaquants puis milieux centraux. Cinq maximum.|Delanteros y luego medios centrales. Máximo cinco.|Stürmer, dann zentrale Mittelfeldspieler. Maximal fünf.|Atacantes e depois meias centrais. Até cinco.`.split('\n').map(line=>{const [key,...words]=line.split('|');return [key,words]})))
 function archivePage(){
  const historyPage=page===74
- return card(tr(historyPage?'clubHistory':'deals'),`<div class="tools"><button onclick="go(0)">← ${t(0)}</button>${historyPage?'':`<select onchange="document.querySelector('.archiveRows').innerHTML=transferRows(Infinity,+this.value)||row(t(52))"><option value="0">${tr('allYears')}</option>${[8,...seasons.map(s=>s[0])].map(y=>`<option value="${y}">${t(30)} ${y}</option>`).join('')}</select>`}</div><div class="archiveRows">${historyPage?seasons.map(seasonRow).join(''):transferRows(Infinity)}</div>`,historyPage?15:3)
+ return card(tr(historyPage?'clubHistory':'deals'),`<div class="tools"><button onclick="go(0)">← ${t(0)}</button>${historyPage?'':`<select onchange="document.querySelector('.archiveRows').innerHTML=transferRows(Infinity,+this.value)||row(t(52))"><option value="0">${tr('allYears')}</option>${[8].map(y=>`<option value="${y}">${t(30)} ${season48(y)}</option>`).join('')}</select>`}</div><div class="archiveRows">${historyPage?seasons.map(seasonRow).join(''):transferRows(Infinity)}</div>`,historyPage?15:3)
 }
 function honoursPage(n=0){
  const list=earned(),pages=Math.ceil(list.length/10)
  return `<div class="honourShelf"><div class="awards">${list.slice(n*10,n*10+10).map((a,i)=>trophy(a,i)).join('')}</div>${pages>1?`<div class="tools"><button onclick="this.closest('.honourShelf').outerHTML=honoursPage(${(n+pages-1)%pages})">←</button>${n+1}/${pages}<button onclick="this.closest('.honourShelf').outerHTML=honoursPage(${(n+1)%pages})">${tr('others')} →</button></div>`:''}</div>`
 }
-function kits(colors=data.club.colors||[kitColor(0),'#113675','#f6f9ff','#135fee'],edit=false){
- return `<div class="pairKits">${[0,2].map(i=>`<div><b>${tr(i?'awayKit':'homeKit')}</b><div class="garment">${shirt(0,colors[i])}<svg viewBox="0 0 152 76"><path d="M38 3Q76 9 114 3L126 67L82 72L76 43L70 72L26 67Z" fill="${colors[i+1]}" stroke="#fff5"/><path d="M38 4L26 67L36 68L45 5M114 4L126 67L115 68L107 5M76 24L63 72L70 72L76 43L82 72L89 72Z" fill="#0003"/><path d="M37 11Q76 17 115 11M27 61L70 66M82 66L125 61" fill="none" stroke="#fff6" stroke-width="3"/><g transform="translate(94 36) scale(.23)">${shieldArt(0)}</g></svg></div>${edit?['jersey','shorts'].map((k,j)=>`<label>${tr(k)}<input type="color" value="${colors[i+j]}"></label>`).join(''):''}</div>`).join('')}</div>`
+dictionary.pattern46=['Рисунок','Pattern','Motif','Diseño','Muster','Padrão']
+dictionary.stripes46=['Без полос,Горизонтальные,Тонкие вертикальные,Диагональ ↘','Plain,Horizontal,Thin vertical,Diagonal ↘','Uni,Horizontales,Verticales fines,Diagonale ↘','Lisa,Horizontales,Verticales finas,Diagonal ↘','Einfarbig,Waagerecht,Dünn senkrecht,Diagonal ↘','Lisa,Horizontais,Verticais finas,Diagonal ↘']
+function kits(colors=data.club.colors||[kitColor(0),'#113675','#f6f9ff','#135fee'],edit=false,patterns=data.club.patterns||[0,0]){
+ return `<div class="pairKits">${[0,2].map(i=>`<div><b>${tr(i?'awayKit':'homeKit')}</b><div class="garment">${shirt(0,colors[i],patterns[i/2])}<svg viewBox="0 0 152 76"><path d="M38 3Q76 9 114 3L126 67L82 72L76 43L70 72L26 67Z" fill="${colors[i+1]}" stroke="#fff5"/><path d="M38 4L26 67L36 68L45 5M114 4L126 67L115 68L107 5M76 24L63 72L70 72L76 43L82 72L89 72Z" fill="#0003"/><path d="M37 11Q76 17 115 11M27 61L70 66M82 66L125 61" fill="none" stroke="#fff6" stroke-width="3"/><g transform="translate(94 36) scale(.23)">${shieldArt(0)}</g></svg></div>${edit?['jersey','shorts'].map((k,j)=>`<label>${tr(k)}<input type="color" value="${colors[i+j]}"></label>`).join('')+`<label class="pattern46">${tr('pattern46')}<select>${terms('stripes46').map((name,n)=>option16(n,name,patterns[i/2])).join('')}</select></label>`:''}</div>`).join('')}</div>`
 }
 function editKit(){
+ if(!data.club.premium)return
  const box=popup(tr('uniform'),`<div class="kitEdit">${kits(undefined,true)}<button class="saveLook">${tr('save')}</button></div>`)
  const pick=()=>Array.from(box.querySelectorAll('input'),p=>p.value)
+ const patterns=()=>Array.from(box.querySelectorAll('.pattern46 select'),p=>Number(p.value))
  box.oninput=()=>{
    const tmp=document.createElement('div')
-   tmp.innerHTML=kits(pick())
+   tmp.innerHTML=kits(pick(),false,patterns())
    box.querySelectorAll('.garment').forEach((el,i)=>el.innerHTML=tmp.querySelectorAll('.garment')[i].innerHTML)
  }
- box.querySelector('.saveLook').onclick=()=>api('kit',{colors:pick()})
+ box.querySelector('.saveLook').onclick=()=>api('kit',{colors:pick(),patterns:patterns()})
 }
 function trainingSelection(cup,plan=selectedPlan34(cup)){
  const team=roster()
 
  const formation=plan?.formation||'4-4-2'
  const ids=team.map(p=>p.id)
- if(plan?.lineup?.every(id=>ids.includes(id)))return {formation,lineup:plan.lineup,subs:plan.subs?.filter(s=>ids.includes(s.in))||[]}
+ if(plan?.lineup?.every(id=>ids.includes(id)))return {formation,zones:plan.zones,lineup:plan.lineup,subs:plan.subs?.filter(s=>ids.includes(s.in))||[]}
  return {formation,lineup:autoEleven(ids,formation,id=>team.find(p=>p.id===id))}
 }
 function miniPlayer(p,slot){
- return `<span class="face">${portrait(p.face||p.id,p.num,true,null,slot+p.id)}</span>`
+ return `<span class="face">${portrait(p.face||p.id,p.num,true,null,slot+p.id,null,p)}</span>`
 }
 function groupPage(){
  const {skill,intensity}=data.coach
  return `<div class="drill">
  <div class="tools"><b>${tr('weekPlan')} · 17:00</b><span>90 min</span></div>
- ${activeGrade(2)?`<div class="assist21">${icon(14)} ${terms('jobs18')[2]} · ${tr('speed21')} +${activeGrade(2)*5}%</div>`:''}
+
  <div class="drillTabs">${skillKeys.map((k,i)=>`<button value="${i}" aria-pressed="${skill===i}" onclick="this.parentElement.querySelectorAll('button').forEach(el=>el.setAttribute('aria-pressed',el===this));updateDrill()">${tr(k)}</button>`).join('')}</div>
  <div class="splitLoad">${loadText(skill,intensity)}</div>
  <input aria-label="${tr('intensity')}" type="range" min="0" max="100" value="${intensity}" oninput="updateDrill()">
@@ -87,12 +91,23 @@ function risk(formation){
  return (data.coach.experience[formation]||0)<=2?`<small class="danger">${tr('warning')}</small>`:''
 }
 function blocks(label,value,max){
- return `<div class="blockMeter"><span>${label}</span><div>${Array.from({length:max},(_,i)=>`<i class="${i<value?'filled':''}"></i>`).join('')}</div><b>${value}/${max}</b></div>`
+ return `<div class="blockMeter ${max===8?(value<=2?"low48":value===3?"mid48":"high48"):""}"><span>${label}</span><div>${Array.from({length:max},(_,i)=>`<i class="${i<value?'filled':''}"></i>`).join('')}</div><b>${value}/${max}</b></div>`
+}
+dictionary.head45=['Главный тренер','Head coach','Entraîneur principal','Entrenador principal','Cheftrainer','Treinador principal']
+dictionary.goal45=['ГООЛ!','GOAL!','BUUUT !','¡GOOOL!','TOOOR!','GOLO!']
+function headCoach45(name){
+ if(name===teams[0])return {id:7,name:'Oliver Brooks',look:[3,2,3,0,1,1,1,1,0,0,0]}
+ const id=Array.from(name).reduce((n,c)=>(n*31+c.codePointAt(0))>>>0,17)
+ const rand=randomFor(id)
+ const first='Ian Martin Robert James Alan Paul Diego Marcus Thomas George Victor Carlo'.split(' ')
+ const last='Kerr Jensen Hill Walker Holt Nolan Gray Foster Blake Murphy Porter Wilson Silva Lane Stone Moore'.split(' ')
+ return {id,name:first[rand(first.length)]+' '+last[rand(last.length)],look:[rand(7),rand(6),rand(7),rand(4),rand(3),0,rand(4),rand(4),rand(2),rand(2)*2,rand(5)]}
 }
 function coachCard(){
  const coach=data.coach
- const face=portrait(7,0,true,[3,2,3,0,1,1,1,1,0,0,0],'coach')
- return card(tr('coachTitle'),`<div class="coachInfo"><span class="face">${face}</span><b>Oliver Brooks</b></div>${blocks(tr('coachLvl'),coach.level,5)}${blocks(tr('leader'),coach.leadership,10)}`,10)
+ const head=headCoach45(teams[0])
+ const face=portrait(head.id,0,true,head.look,'coach')
+ return card(tr('coachTitle'),`<div class="coachInfo"><span class="face">${face}</span><b>${head.name}</b></div>${row(tr('temper'),terms('temperaments')[MatchEngine.coachTemper(data.user)])}${blocks(tr('coachLvl'),coach.level,5)}${blocks(tr('leader'),coach.leadership,10)}`,10)
 }
 function coachAside(){
  let saturday=data.coach.next
@@ -105,3 +120,4 @@ function coachAside(){
   return `<div class="reportLine">${miniPlayer(p,'weekly'+index+'x'+i+'x')}<div>${p.name} · ${r.minutes} min<small>${tr(skillKeys[r.skill])} ${delta(r.old,r.level)}</small><small>${tr('stamina')} ${delta(r.stamina,r.energy)}</small></div></div>`
  }).join('')}</details>`).join(''),15)
 }
+dictionary.red46=['Красная карточка','Red card','Carton rouge','Tarjeta roja','Rote Karte','Cartão vermelho']

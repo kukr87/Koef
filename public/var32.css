@@ -21,7 +21,7 @@
 .method32{padding:0 16px;font-size:12px;color:var(--muted);line-height:1.65}
 #side32{display:grid;gap:14px;margin-bottom:14px}
 .list32{max-height:370px;overflow:auto}
-@media(max-width:600px){.rank32{font-size:11px;padding:11px 8px}.controls32{gap:5px;padding:12px 7px}.controls32 select{padding:6px;min-width:78px;font-size:11px}}
+
 .tag32{font-size:10px;color:var(--lime);padding:1px 4px;border-radius:4px;border:1px solid #d0af4588;letter-spacing:.5px}
 article>h2.ins33{margin:0;border-top:1px solid #524625;background:linear-gradient(105deg,#34301f,#1a1916);padding:14px 16px}
 .option:disabled,.more:disabled{cursor:not-allowed;color:#aaa697}
@@ -30,4 +30,3 @@ article>h2.ins33{margin:0;border-top:1px solid #524625;background:linear-gradien
 .benefitGrid .committee33{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));display:grid;gap:6px 15px}
 .committee33 .perkTitle{grid-column:1/-1}
 .benefitGrid .committee33 .paidPlan,.benefitGrid .committee33 .freePlan{grid-template-columns:auto 1fr}
-@media(max-width:600px){.benefitGrid .committee33{grid-template-columns:1fr}}

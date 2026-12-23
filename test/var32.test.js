@@ -33,7 +33,7 @@ test('Final decisions govern score, dismissals, attempts and five minute playbac
  for(let seed=1;seed<=1200;seed++){
    const events=engine.simulate(sides,seed,crew)
    const times=justice.clock({events})
-   assert.equal(times[90],300000)
+   assert.equal(times.at(-1),300000)
    assert.ok(times.slice(1).every((t,i)=>t>times[i]))
    const score=[0,0],sent=[[],[]]
    for(const e of events){
@@ -49,7 +49,7 @@ test('Final decisions govern score, dismissals, attempts and five minute playbac
      assert.deepEqual(score,e.score)
      if(justice.reviewTime(e))assert.ok(times[e.minute+1]-times[e.minute]>justice.reviewTime(e))
    }
-   const end=engine.atMinute(sides,events,90)
+   const end=engine.atMinute(sides,events,events.at(-1).minute)
    assert.deepEqual(end.sides.map(t=>t.dismissed||[]),sent)
    assert.deepEqual(matchCounts(events).map(c=>c.goals),score)
    assert.deepEqual(end.attempts,events.reduce((a,e)=>{if(e.type==='shot'||e.type==='appeal'||e.appeal)a[e.side]++;return a},[0,0]))

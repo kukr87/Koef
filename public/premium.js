@@ -9,8 +9,8 @@ advert|Реклама|Ads|Publicité|Anuncios|Werbung|Anúncios
 withAds|Вверху и внизу сайта|Top and bottom banners|En haut et en bas|Arriba y abajo|Oben und unten|No topo e no fundo
 noAds|Без рекламы|Ad-free|Sans publicité|Sin anuncios|Werbefrei|Sem anúncios
 moreFriends|Без лимита|Unlimited|Illimité|Sin límite|Unbegrenzt|Sem limite
-defaultKit|Клубный цвет|Club colour|Couleur du club|Color del club|Vereinsfarbe|Cor do clube
-anyKit|Любой цвет формы|Any kit colour|Couleur au choix|Cualquier color|Freie Farbwahl|Qualquer cor
+defaultKit|Синяя и белая|Blue and white|Bleu et blanc|Azul y blanco|Blau und Weiß|Azul e branco
+anyKit|Цвет и рисунок формы|Kit colours and patterns|Couleurs et motifs|Colores y diseños|Farben und Muster|Cores e padrões
 watch|Наблюдение|Watchlist|Suivi|Seguimiento|Beobachtung|Observação
 noWatch|TOP 5 · Без наблюдения|TOP 5 · No watchlist|TOP 5 · Sans suivi|TOP 5 · Sin seguimiento|TOP 5 · Keine Merkliste|TOP 5 · Sem observação
 watch50|TOP 10 · До 50 игроков в «Торгах»|TOP 10 · Track up to 50 players|TOP 10 · Suivez 50 joueurs|TOP 10 · Sigue hasta 50 jugadores|TOP 10 · Bis zu 50 Spieler merken|TOP 10 · Segue até 50 jogadores
@@ -101,7 +101,7 @@ function skillPicker(){
   const selected=()=>team.find(p=>p.id===+player.value)
   const update=()=>{
     const p=selected(),v=p.skills[skill.value]
-    box.querySelector('.skillSummary').innerHTML=portrait(p.id,p.num,true)+'<b>'+v+' → '+(v+1)+' / 25</b>'
+    box.querySelector('.skillSummary').innerHTML=portrait(p.face||p.id,p.num,true,null,'plus',null,p)+'<b>'+v+' → '+(v+1)+' / 25</b>'
   }
   player.onchange=()=>{
     skill.innerHTML=selected().skills.map((v,i)=>`<option value="${i}" ${v>=limit?'disabled':''}>${tr(skillKeys[i])} · ${v}/25</option>`).join('')
@@ -186,7 +186,7 @@ function statsIcon(){
 }
 function openStats(){
   const yearPicker=data.club.premium?`<select aria-label="${t(30)}" onchange="this.nextElementSibling.innerHTML=clubStats(+this.value)">
-    ${[8,7,6,5,4,3,2,1].map(y=>`<option value="${y}">${t(30)} ${y}</option>`).join('')}</select>`:''
+    ${[8].map(y=>`<option value="${y}">${t(30)} ${season48(y)}</option>`).join('')}</select>`:''
   popup(tr('stats'),`<div class="clubReport">${yearPicker}<div>${clubStats(8)}</div></div>`)
 }
 function clubStats(year){

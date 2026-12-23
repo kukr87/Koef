@@ -1,4 +1,6 @@
-function portrait(id,num,mini=false,look=null,slot=""){
+function portrait(id,num,mini=false,look=null,slot="",entrance=null,person=null){
+  if(person?.bot)return robot48(mini,entrance)
+  if(String(slot).startsWith('ref27'))entrance={staff:true,ref:true,color:'#ffc52d',club:0}
   const rand=randomFor(id*7331),pick=a=>a[rand(a.length)]
   const choose=(index,options)=>look?options[look[index]]:pick(options)
   const skin=choose(0,['#f5b27e','#bd734e','#955337','#e29b64','#824632','#ffcb9b','#c68558'])
@@ -18,18 +20,20 @@ function portrait(id,num,mini=false,look=null,slot=""){
   ]
   const cutIndex=look?look[2]:rand(id>35?cuts.length:5)
   const cut=cuts[cutIndex]
-  const beard=look?look[7]:rand(4),smile=look?look[6]:String(slot).startsWith('terrace')?0:rand(4),moustache=look?look[8]:rand(3)===0||beard===2
+  let beard=look?look[7]:rand(4),smile=look?look[6]:String(slot).startsWith('terrace')?0:rand(4),moustache=look?look[8]:rand(3)===0||beard===2
+  if(!look&&person?.age<=20){beard=0;moustache=false}
   const both=fn=>[-1,1].map(s=>`<g transform="scale(${s} 1)">${fn(s)}</g>`).join('')
   const key=look?'coach'+slot:(mini?'m':'p')+id+slot
   const facePath=`M-45 65Q-45 23 0 23T45 65L40 106Q39 117 ${jaw} 130Q0 151 -${jaw} 130Q-39 117 -40 106Z`
-  return `<svg aria-hidden="true" class="portrait"  preserveAspectRatio="xMidYMax meet" viewBox="${mini?'-85 0 170 170':'-130 0 260 272'}">
+  return `<svg aria-hidden="true" class="portrait"  preserveAspectRatio="xMidYMax meet" viewBox="${entrance?'-134 0 268 348':mini?'-85 0 170 170':'-130 0 260 272'}">
   <defs>
     <linearGradient id="s${key}" x2="1" y2=".35"><stop stop-color="${skin}"/><stop offset=".6" stop-color="${skin}"/><stop offset="1" stop-color="#462227"/></linearGradient>
   </defs>
   ${cutIndex>=5?`<path fill="${hair}" stroke="#191426" stroke-width="2" d="${cutIndex===5?'M-51 46Q-55 92-68 139L-43 128 -48 151 0 131 47 151 43 130 66 139Q51 104 51 46Z':'M-52 47Q-70 74-54 90Q-73 111-50 127L-55 139 0 133 53 139Q70 118 55 99Q73 70 51 47Z'}"/>`:''}
-  ${String(slot).startsWith('terrace')?terraceKit39(skin,slot):String(slot).startsWith('ref27')?refKit27(skin):look?managerKit(look,skin,String(slot).startsWith('scout')):`<g stroke="#191426" stroke-width="2" stroke-linejoin="round">
+  ${entrance?entranceKit41(entrance,skin):String(slot).startsWith('terrace')?terraceKit39(skin,slot):String(slot).startsWith('ref27')?refKit27(skin):look?managerKit(look,skin,String(slot).startsWith('scout')):`<g stroke="#191426" stroke-width="2" stroke-linejoin="round">
     <path fill="${skin}" d="M-117 238L-122 276H-90L-84 246Z M117 238L122 276H90L84 246Z"/>
     <path fill="${kitColor(0)}" d="M-32 141L-88 160Q-108 166-112 191L-125 242 -83 256 -78 237 -75 283H75L78 237 83 256 125 242 112 191Q108 166 88 160L32 141Z"/>
+    ${stripes46(data.club?.patterns?.[0],kitColor(0),'M-32 141L-81 158 -78 237 -75 283H75L78 237 81 158 32 141Z')}
     <path fill="${skin}" d="M-27 105L-31 145Q0 195 31 145L27 105"/>
     <path fill="#4c1926" opacity=".55" stroke="none" d="M-27 118L-29 143 10 157 29 134 26 113Z"/>
     <path fill="#f3fbff" d="M-30 140L0 164 30 140 40 145Q25 169 0 177Q-25 169-40 145Z"/>
@@ -61,7 +65,8 @@ function portrait(id,num,mini=false,look=null,slot=""){
   ${cutIndex>=5?`<path fill="${hair}" d="${cutIndex===5?'M-48 52Q-56 90-49 123L-54 165Q-34 143-41 100L-37 54Z M44 47Q57 76 51 121L61 156Q38 143 40 108Z':'M-50 40Q-66 70-49 92Q-64 107-49 136L-47 116Q-39 110-45 86L-39 52Z M44 52Q64 70 50 94Q65 120 43 142L47 111 40 79Z'}"/>`:''}
   <path fill="${hair}" stroke="#201727" stroke-width="2.5" d="${cut}"/>
   <path fill="#fff4cb" opacity=".16" d="M-38 33Q-20 15 12 20L-13 26 1 27 -27 36 -22 29Z"/>
-  </g></svg>`
+  </g>
+  ${String(slot).startsWith("terrace")?supporterCap40(slot):""}</svg>`
 }
 
 function managerKit(look,skin,scout=false){

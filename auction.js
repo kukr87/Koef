@@ -9,6 +9,7 @@ function setup(db,now=Date.now()){
  CREATE UNIQUE INDEX IF NOT EXISTS selling ON auctions(seller,player) WHERE closed IS NULL;
  CREATE INDEX IF NOT EXISTS deadline ON auctions(ends) WHERE closed IS NULL;
  CREATE TABLE IF NOT EXISTS offers(lot INTEGER,bidder TEXT,amount INTEGER,stamp INTEGER,PRIMARY KEY(lot,bidder));
+ CREATE TABLE IF NOT EXISTS academyStarts(owner TEXT PRIMARY KEY,seed INTEGER);
  CREATE TABLE IF NOT EXISTS recruits(owner TEXT,id INTEGER PRIMARY KEY,profile TEXT);
  `)
  // Import listings made before auctions had prices and deadlines.
@@ -16,7 +17,10 @@ function setup(db,now=Date.now()){
  SELECT owner,id,?,? FROM squad WHERE listed=1 AND removed=0`).run(minimum,now+duration)
 }
 function recruits(db,user){
- return Object.fromEntries(db.prepare('SELECT * FROM recruits WHERE owner=?').all(user).map(r=>[r.id,JSON.parse(r.profile)]))
+ const seed=db.prepare('SELECT seed FROM academyStarts WHERE owner=?').get(user)
+ const team=seed?require('./public/progression').academySquad48(seed.seed):{}
+ for(const r of db.prepare('SELECT * FROM recruits WHERE owner=?').all(user))team[r.id]=JSON.parse(r.profile)
+ return team
 }
 function finance(db,user){
  const trades=db.prepare(`SELECT id,seller,leader,playerName,price,ends FROM auctions WHERE closed=1 AND (seller=? OR leader=?) ORDER BY ends`).all(user,user)
@@ -38,7 +42,7 @@ function readTeam(db,owner,now){
    const boosts=gains.filter(b=>b.id===id)
    const skills=p.skills.map((v,i)=>v-(state.loss?.[id+'-'+i]||0)+boosts.filter(b=>b.skill===i).length)
    const gained=(p.gains||0)+boosts.length
-   team.set(id,{id,num,face:p.face||id,name:p.name||playerName(id),age,days,role:p.role,temper:p.temper,
+   team.set(id,{id,num,specialty:p.specialty===undefined?require('./public/progression').specialtyFor(p.face||id,p.role):p.specialty,face:p.face||id,name:p.name||playerName(id),age,days,role:p.role,temper:p.temper,
      xp:state.xp?.[id]??p.xp??0,fitness:Math.min(25,p.fitness+(state.form?.[id]||0)),stamina:state.stamina?.[id]??p.stamina,
      skills,total:skills.reduce((a,b)=>a+b,0),gains:gained,pay:playerSalary(age,gained)})
  }

@@ -46,15 +46,7 @@
 .changes20 .face{width:32px;border-radius:50%}
 .end20{display:grid;grid-template-columns:1fr 1fr;margin:12px 0}
 .end20 span{margin:7px 0}
-@media(max-width:780px){
-.rounds{grid-template-columns:minmax(0,1fr)}
-.range20{padding:9px 6px;font-size:11px}
-.range20 output{display:block;float:none}
-.broadcaster{flex-direction:column;gap:8px;min-height:285px}
-.broadcaster .studio18{width:min(68%,245px)}
-.broadcaster>div{width:96%}
-.change20,.change20 span{gap:4px;font-size:11px}
-}
+
 .change20>span{flex:1;min-width:0}
 .change20 .face,.end20 .face{flex:none;width:32px;height:32px;overflow:hidden}
 .change20 span.face{display:inline-flex}
@@ -62,8 +54,3 @@
 .archivedGame>.tools select{min-width:0}
 #demo16 .broadcaster{border-top:1px solid #446079;padding:9px 14px;min-height:138px}
 #demo16 .studio18{width:min(36%,216px);flex-shrink:0}
-@media(max-width:780px){
- #demo16 .broadcaster{flex-direction:row;gap:8px;padding:8px;min-height:126px}
- #demo16 .studio18{width:32%}
- #demo16 .broadcaster p{font-size:12px;line-height:1.35}
-}

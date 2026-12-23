@@ -102,10 +102,7 @@
 .celebrate .wave16{animation:waveGoal 1s ease-in-out 3}
 @keyframes waveGoal{0%,100%{transform:rotate(95deg)}35%,70%{transform:rotate(-6deg)}}
 .log16{max-height:310px;overflow:auto}
-@media(max-width:1240px){.top:has(.liveLink16){height:auto;flex-wrap:wrap;gap:12px;padding:12px 0}.top:has(.liveLink16) #beacon16{order:5;flex-basis:100%}.liveLink16{margin:auto}}
-@media(max-width:1000px){.dual16{gap:5px;padding:6px}.dual16 .token16{font-size:10px}.dual16 .token16 .face{width:28px}.dual16 .token16 span>b{font-size:9px;padding:1px 2px}.bench16{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:780px){.editor16{grid-template-columns:1fr;gap:9px;padding:8px}.choices16{max-height:220px}.rail16{position:static}.tabs16 button{font-size:12px;padding:7px}.tabs16{padding:7px;gap:4px;flex-wrap:wrap}.editor16 .face{width:30px}.settings16{gap:4px}.settings16 label{font-size:10px}.editor16 select{font-size:11px}.tacticsBody>.tools{font-size:10px;padding:7px}.liveScore16{font-size:13px}.liveScore16 b{font-size:24px}.zoneTitle,.zoneItem>div:first-child{font-size:11px}.liveLink16{font-size:10px;padding:7px;gap:5px}.broadcaster{padding-right:10px}.voice16{width:70px}}
-@media(max-width:570px),(min-width:721px) and (max-width:1030px){.dual16{grid-template-columns:1fr}.dual16 .token16 .face{width:32px}}
+
 @media(prefers-reduced-motion:reduce){.celebrate .wave16{animation:none;transform:none}}
 .impact16{display:grid;grid-template-columns:repeat(3,1fr);font-size:10px;color:#98abba;background:#0f1822;text-align:center;padding:8px 2px;gap:4px}
 .impact16 b{display:block;color:#e3eef9;font-size:13px}
@@ -113,5 +110,5 @@
 .rail16 .choices16{max-height:min(44vh,420px)}
 .editorScroll>.tools select{max-width:100%}
 .token16 .face{pointer-events:none}
-@media(max-width:780px){.rail16 .choices16{max-height:220px}.editor16 .token16{font-size:10px}}
-@media(min-width:780px){.editor16 .token16{font-size:11px}}
+
+.editor16 .token16{font-size:11px}

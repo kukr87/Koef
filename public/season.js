@@ -51,29 +51,33 @@ function planButton(cup=false,label=false,key=nextKey34(cup)){
  return `<button class="plan ${done?'ordered':''}" title="${done?tr('ordered'):tr('order')}"  aria-label="${done?tr('ordered'):tr('order')}" onclick="planMatch(${cup},'${key}')">${clipboard}${label?tr('order'):''}${done?'✓':''}</button>`
 }
 const roundName=n=>n===1?terms('stages')[1]:'1/'+n
-let stage34=0
+let stage34=null
 function cupPage(stage=page===73?0:stage34){
- if(page!==73)stage34=stage
  const premium=page===73
  const seeds=(premium?data.participants.map(name=>({name})):nationalSeeds()).map((c,i)=>({...c,seed:i+1,mine:premium?c.name===data.user:c.id===0}))
  const title=premium?t(73):t(13)
  const intro=`<div class="cupIntro"><b>${tr('participants')} · ${seeds.length}</b><p>${premium?tr('entry'):tr('drawHint')}</p></div>`
  if(seeds.length<2)return card(title,intro+row(tr('waiting')),13)
  const rounds=cupRounds29(seeds,premium)
+ if(stage==null){
+   const upcoming=rounds.findIndex((games,i)=>data.schedule.tuesdays[5+i].at>Date.now()&&games.some(g=>g.a?.mine||g.b?.mine))
+   stage=Math.max(0,upcoming)
+ }
+ if(!premium)stage34=stage
  const games=rounds[stage]
  const myMatch=rounds[0].findIndex(g=>g.a?.mine||g.b?.mine)
  const path=myMatch<0?-1:Math.floor(myMatch/2**stage)
  const tabs=rounds.map((r,i)=>`<button aria-pressed="${stage===i}" onclick="document.querySelector('.center .drawBox').outerHTML=cupPage(${i})">${roundName(r.length)}</button>`).join('')
  function slot(c){
    if(!c||c.pending)return `<div class="unknown">${c?tr('winnerOf')+' №'+c.source:tr('byeSlot')}</div>`
-   const mark=c.id!=null?badge(c.id):`<i>${esc(c.name[0])}</i>`
+   const mark=c.id!=null?badge(c.id):!premium?botMark48():`<i>${esc(c.name[0])}</i>`
    return `<div class="${c.mine?'ours':''}"><small>${c.seed}</small>${mark}${esc(c.name)}${premium?'':'<em>D'+c.tier+'</em>'}</div>`
  }
  function tie(g,i){
    const index=+g.key.split('-')[0],date=data.schedule.tuesdays[5+index]
    const mine=g.a?.mine||g.b?.mine
    const ready=g.a&&g.b&&!g.a.pending&&!g.b.pending
-   const controls=!premium&&ready&&!g.score&&date.at>Date.now()?(mine?planButton(true,false,date.fixture):'')+watch34(date,g.a,g.b,i):''
+   const controls=!premium&&ready&&!g.score&&date.at>Date.now()?(mine?planButton(true,true,date.fixture):'')+watch34(date,g.a,g.b,i):''
    return `<div class="tie" data-match="${data.schedule.matchIds[premium?'premium-'+g.key:date.fixture+'-'+i]||''}"><b>№${i+1}</b>${slot(g.a)}${slot(g.b)}<footer class="tie37">${g.score?'<strong>'+g.score.join(' : ')+'</strong>':controls?'<div class="cup34">'+controls+'</div>':''}</footer></div>`
  }
  const groups=[]
@@ -92,6 +96,10 @@ function premiumAside(){
  return card(tr('participants'),data.participants.map((name,i)=>row(esc(name),i+1)).join('')||row(tr('waiting')),1)
 }
 function cupAside(){
+ if(season48()===1){
+   const matches=Object.entries(data.coach.records).filter(([key,g])=>key.startsWith(data.schedule.number+'-cup')&&g.score)
+   return card(tr('cupHistory'),matches.map(([key,g])=>row(matchId37('cup-'+data.schedule.number+'-'+key.split('cup')[1])+roundName(+key.split('cup')[1]),g.score.join(' : '))).join('')||row(t(52)),15)
+ }
  return card(tr('cupHistory'),seasons.map(([year,,,,stage])=>{
    const rng=randomFor(300+year)
    const opponents=Array.from({length:15},(_,i)=>i+1)
@@ -100,7 +108,7 @@ function cupAside(){
      const loss=stage>0&&!i
      return row(matchId37('history-'+year+'-'+i)+badge(club)+teams[club]+'<small>'+roundName(2**(i+Math.max(stage,1)-1))+'</small>',loss?goals+' : '+high:high+' : '+goals)
    })
-   return `<details class="cupPast" ${year===7?'open':''}><summary>${t(30)} ${year} · ${terms('stages')[stage]}</summary>${ties.join('')}</details>`
+   return `<details class="cupPast" ${year===7?'open':''}><summary>${t(30)} ${season48(year)} · ${terms('stages')[stage]}</summary>${ties.join('')}</details>`
  }).join(''),15)
 }
 

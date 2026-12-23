@@ -61,9 +61,6 @@ button.fixture{width:100%;padding:0}
 .practiceField .receives b,.pitch button.receives{background:var(--lime);color:#10151c}
 .pitch .picked{outline-color:#ffb33b}
 .planStatus{font-size:12px;padding:6px 0}
-@media(max-width:500px){
-.drill{padding:2px 10px 10px}
-.trainee,.splitLoad{font-size:11px}
-.practiceField span{font-size:9px}
-.archiveRows .seasonReport{display:flex;flex-direction:column}
-}
+.kitEdit .pairKits{grid-template-columns:repeat(2,minmax(0,1fr))}
+.kitEdit .pattern46{display:grid;gap:6px;text-align:left}
+.pattern46 select{width:100%;min-width:0;font:inherit;color:#ffeab9;background:#101216;border:1px solid #75613a;padding:9px 4px;border-radius:7px}

@@ -57,14 +57,7 @@ body :is(input,select,textarea):focus{outline-color:#ddb55c;border-color:#ddb55c
 .tools29 .icon,.ref29 .icon{width:16px;height:16px}
 .preview29{padding:10px 12px;border-left:2px solid var(--lime);background:#0002}
 .preview29>small{margin:0 0 8px}
-@media(max-width:620px){
-.post29{display:block}
-.post29 .author29{display:flex;align-items:center;flex-wrap:wrap;text-align:left;gap:4px 10px;padding:10px 14px}
-.author29 a{display:grid;grid-template-columns:auto 1fr;column-gap:9px;align-items:center}
-.author29 .face{grid-row:span 2;width:42px;margin:0}
-.author29 small{margin:0;justify-content:flex-start}
-.body29,.editor29,.heading29{padding:12px}
-}
+
 .body29 header{background:none}
 .ours,.line.mine{background:#f0b9410b}
 .rankMark.promoted,.line .rankMark.promoted{background:#eaba510c;border-color:#dfa53e99}

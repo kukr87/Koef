@@ -95,7 +95,7 @@ function results31(c,game){
  const local=JSON.parse(localStorage.getItem(key)||'{}')
  let update=false
  for(const g of [game,currentDemo(),...liveArchive20()]){
-   if(!g||g.report38||minute16(g)<90||local[g.started]||series31(assignment31(g))!==key)continue
+   if(!g||g.report38||!finished47(g)||local[g.started]||series31(assignment31(g))!==key)continue
    const result=Officials.review(assignment31(g),g.events)
    local[g.started]={...result,crew:assignment31(g),at:g.started,demo:true,teams:g.sides.map(s=>s.name)}
    update=true
@@ -103,6 +103,12 @@ function results31(c,game){
  if(update)localStorage.setItem(key,JSON.stringify(local))
  const official=data.club.premium&&series31(registry31())===key?data.refereeStats:[]
  return Officials.standings(c.tier,Object.values(local),0,official)
+}
+function officialPortrait44(c,role,slot){
+   const r=ref31(c,c.index,role),rand=randomFor(r.seed)
+   const look=[rand(7),rand(6),rand(7),rand(4),rand(3),0,rand(4),rand(4),rand(2),1,0]
+   const face=portrait(r.seed%100000+50,0,false,look,'ref27'+slot+role)
+   return {r,face:slot==='panel'?face.replace('-134 0 268 348','-111 0 222 223'):face}
 }
 function crew27(game,log){
  const c=assignment31(game),results=results31(c,game)
@@ -112,9 +118,7 @@ function crew27(game,log){
  const avg=k=>main.games?(main[k]/main.games).toFixed(2):'—'
 
  function portrait31(role){
-   const r=ref31(c,c.index,role),rand=randomFor(r.seed)
-   const look=[rand(7),rand(6),rand(7),rand(4),rand(3),0,rand(4),rand(4),rand(2),1,0]
-   const face=portrait(r.seed%100000+50,0,false,look,'ref27'+role).replace('-130 0 260 272','-111 0 222 223')
+   const {r,face}=officialPortrait44(c,role,'panel')
    const grade=current.grades[role].grade
    return `<div>${face}<strong>${r.name}</strong><span class="grade31" title="${tr('grade31')}">${grade==null?'—':grade.toFixed(2)} / 10</span></div>`
  }
@@ -137,7 +141,7 @@ function ranking31(){
  const g=page===15?archivedReport()?.game:currentDemo()
  if(!g)return
  const c=assignment31(g),rows=results31(c,g)
- popup(tr('rank31'),`<div class="board31"><small>${nationFlag(c.country)} ${nationName(c.country)} · ${t(30)} ${c.season} · ${tr('main27')}</small><p>${tr('method32')}</p>
+ popup(tr('rank31'),`<div class="board31"><small>${nationFlag(c.country)} ${nationName(c.country)} · ${t(30)} ${season48(c.season)} · ${tr('main27')}</small><p>${tr('method32')}</p>
  <div><b>#</b><b>${tr('official')}</b><b>${t(36)}</b><i class="yellow27"></i><i class="red27"></i><b>★</b></div>
  ${rows.map(r=>`<div class="${r.index===c.index?'on31':''}"><b>${r.rank||'–'}</b><span>${ref31(c,r.index,0).name}</span><b>${r.games}</b><span>${r.games?(r.yellow/r.games).toFixed(2):'–'}</span><span>${r.games?(r.red/r.games).toFixed(2):'–'}</span><b>${r.rating?r.rating.toFixed(2):'–'}</b></div>`).join('')}</div>`)
 }

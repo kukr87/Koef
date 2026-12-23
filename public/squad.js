@@ -5,9 +5,11 @@ temper|Характер|Personality|Caractère|Carácter|Charakter|Personalidade
 nice|Приятный|Pleasant|Agréable|Agradable|Angenehm|Agradável
 pay|Зарплата|Salary|Salaire|Salario|Gehalt|Salário
 week|нед.|wk|sem.|sem.|Wo.|sem.
+rating63|Рейтинг|Rating|Note|Valoración|Bewertung|Avaliação
 total|Сумма навыков|Total skills|Total des compétences|Habilidades totales|Gesamtfähigkeiten|Total de habilidades
 fitness|Форма|Form|Forme|Forma|Form|Forma
 stamina|Выносливость|Stamina|Endurance|Resistencia|Ausdauer|Resistência
+keepers60|Вратари|Goalkeepers|Gardiens|Porteros|Torhüter|Guarda-redes
 gk|Вратарь|Goalkeeping|Gardien|Portería|Torwart|Guarda-redes
 def|Защита|Defence|Défense|Defensa|Abwehr|Defesa
 mid|Полузащита|Midfield|Milieu|Mediocampo|Mittelfeld|Meio-campo
@@ -53,7 +55,7 @@ const players=names.map((name,index)=>{
   return {...player,name,num:player.id,specialty:specialtyFor(player.id,player.role)}
 })
 function roster(){
-  return [...players,...Object.values(data.office.incoming).map(p=>({...p,specialty:specialtyFor(p.face,p.role)})),...data.office.missions.filter(m=>m.chosen).map(m=>youthPlayer(m.chosen)),...data.perks.purchases.map(purchasedPlayer),...(data.gifts||[]).filter(g=>g.claimed).map(giftPlayer)].map(p=>{
+  return [...players.filter(p=>!data.office.incoming[p.id]),...Object.values(data.office.incoming).map(p=>({...p,specialty:p.specialty===undefined?specialtyFor(p.face,p.role):p.specialty})),...data.office.missions.filter(m=>m.chosen).map(m=>youthPlayer(m.chosen)),...data.perks.purchases.map(purchasedPlayer),...(data.gifts||[]).filter(g=>g.claimed).map(giftPlayer)].map(p=>{
     const skills=p.skills.map((v,i)=>v-(data.coach.loss[p.id+"-"+i]||0))
     const gained=data.perks.boosts.filter(upgrade=>upgrade.id===p.id)
     for(const upgrade of gained)skills[upgrade.skill]++
@@ -87,10 +89,10 @@ function playerCard(p){
     <header><div><h4>${esc(p.name)}</h4><span>${position(p)}</span></div>
       <div class="traits39">${specialtyBadge(p)}<b title="${tr('total')}" aria-label="${tr('total')} ${p.total}">${p.total}</b></div>
     </header>
-    <div class="photo">${portrait(p.face||p.id,p.num)}</div>
+    <div class="photo">${portrait(p.face||p.id,p.num,false,null,'roster',shirt45({name:p.bot?'BOT':teams[0]},p.role),p)}</div>
     <div class="skills">${skillKeys.map((k,i)=>meter(k,p.skills[i])).join('')}</div>
     <div class="bio">
-      <div class="facts39">${copyId34(p.publicId)}
+      <div class="facts39">${p.bot?"BOT":copyId34(p.publicId)}
         <div>${tr('age')}<b>${ageText(p.age)} · ${p.days} ${tr('days')}</b></div>
         <div>${tr('pay')}<b>${money(salary(p))}</b></div>
         <div>${tr('temper')}<b>${terms('temperaments')[p.temper]}</b></div>
@@ -118,11 +120,17 @@ function actions(p){
 function squadView(){
   const team=roster()
   if(!team.length)return row(tr('empty'))
-  if(detailId!==0&&!team.some(p=>p.id===detailId))detailId=team[0].id
   const player=team.find(p=>p.id===detailId)
-  if(!player)return `<div class="teamList38"><div><span>${tr('player29')}</span><span>${tr('fitness')}</span><span>${tr('stamina')}</span><span title="${tr('total')}">Σ</span></div>
-    ${team.map(p=>`<button onclick="showPlayer(${p.id})"><span>${miniPlayer(p,'squad38')}<span>${esc(p.name)}<small>${position(p)} · ${ageText(p.age)}</small></span></span>
-    ${[p.fitness,p.stamina].map(v=>`<span>${Math.round(v)}<i style="--v:${v*4}%"></i></span>`).join('')}<b>${p.total}</b></button>`).join('')}</div>`
+  if(!player)return ['keepers60','def','mid','atk'].map((key,role)=>{
+    const group=team.filter(p=>roleGroup(p)===role)
+    return `<section class="teamList38 line60">
+      <div><span>${tr(key)} <b>${group.length}</b></span><span>${tr('fitness')}</span><span>${tr('stamina')}</span><span title="${tr('total')}">${tr('rating63')}</span></div>
+      ${group.map(p=>`<button onclick="showPlayer(${p.id})">
+        <span><strong>${p.num}</strong>${miniPlayer(p,'squad38')}<span>${esc(p.name)}<small>${ageText(p.age)}${p.listed?' · '+tr('listed'):''}</small></span></span>
+        ${[p.fitness,p.stamina].map(v=>`<span>${Math.round(v)}<i style="--v:${v*4}%"></i></span>`).join('')}
+        <b title="${tr('total')}">${p.total}</b></button>`).join('')}
+    </section>`
+  }).join('')
   const next=team[(team.indexOf(player)+1)%team.length]
   const controls=`<div class="playerNav">
     <button onclick="showPlayer(0)">← ${tr('back')}</button>
@@ -133,7 +141,7 @@ function squadPanel(){
   const team=roster()
   return `<article class="squadPanel"><h2>${icon(8)}${tr('players')}<b>${team.length}</b></h2>
   <div class="roster">${team.map(p=>`<button class="${p.id===detailId?'chosen':''}" onclick="showPlayer(${p.id})">
-  <span>${p.num}</span>${portrait(p.face||p.id,p.num,true)}<div>${p.name}<small>${position(p)}</small></div>
+  <span>${p.num}</span>${portrait(p.face||p.id,p.num,true,null,"list",null,p)}<div>${p.name}<small>${position(p)}</small></div>
   ${p.listed?icon(3):''}<b title="${tr('total')}">${p.total}</b></button>`).join('')}</div></article><article class="sideRating27">${ratings22(mySheet())||row(tr('rating22'),t(11)+' < 11')}</article>${medical31()}`
 }
 const roleGroup=p=>p.role===4?2:p.role
@@ -155,7 +163,7 @@ Object.assign(dictionary,{
 })
 
 // Both tabs use the same simulated competitive fixtures. No friendly matches.
-function fixtures(p,firstSeason=1){
+function fixtures(p,firstSeason=8){
   const games=Object.entries(data.coach.records).filter(([k,g])=>g.score&&g.minutes?.[p.id]&&+k.split('-')[0]>=firstSeason).sort((a,b)=>b[1].at-a[1].at).map(([key,g])=>({
     fixture:key.replace(/^(\d+)-(league|cup)(\d+)$/,(_,s,c,r)=>c+'-'+s+'-'+r+(c==='league'?'-0':'')),club:0,season:+key.split('-')[0],opponent:g.opponent,score:g.score.join(' : '),scored:g.goals.filter(id=>id===p.id).length,assisted:g.assists.filter(id=>id===p.id).length,stars:g.stars[p.id]||0,cup:!!g.index
   }))
@@ -206,7 +214,7 @@ function matchLog(p){
  const all=fixtures(p),years=[...new Set(all.map(g=>g.season))].sort((a,b)=>b-a)
  const season=years[logSeason34]||years[0]
  if(!season)return row(t(52))
- return pager34('logSeason34',years.length,t(30)+' '+season)+all.filter(g=>g.season===season).map(g=>
+ return pager34('logSeason34',years.length,t(30)+' '+season48(season))+all.filter(g=>g.season===season).map(g=>
    `<div class="game34" data-match="${data.schedule.matchIds[g.fixture]||''}"><span>${teams[g.club]}</span><b>${g.score}</b><span>${teams[g.opponent]||t(13)}</span><small>${'⚽'.repeat(g.scored)}${'👟'.repeat(g.assisted)}</small></div>`).join('')
 }
 // Historical demo purchases, independent of current listings and squad changes.
@@ -225,7 +233,7 @@ function comparison(p){
   return `<div class="prices">${[Math.min(...prices),avg,Math.max(...prices)].map((v,i)=>
     `<div>${tr(['low','avg','high'][i])}<strong>${money(v)}</strong></div>`).join('')}</div>
     <div class="basis"><b>${tr('sold')} · ${sold.length}</b><small>${tr('basis')}</small></div>
-    ${sold.map(q=>row(`<div>${q.name}<small>${ageText(q.age)} · ${tr('total')} ${q.total}</small><small>${t(30)} ${q.season} · ${teams[q.from]} → ${teams[q.to]}</small></div>`,money(q.fee))).join('')}`
+    ${sold.map(q=>row(`<div>${q.name}<small>${ageText(q.age)} · ${tr('total')} ${q.total}</small><small>${t(30)} ${season48(q.season)} · ${teams[q.from]} → ${teams[q.to]}</small></div>`,money(q.fee))).join('')}`
 }
 function career(p){
   const injuryCount=p.academy||p.gift||p.purchase?0:1+p.id%3
@@ -237,8 +245,8 @@ function career(p){
     case 0:body=statistics(fixtures(p));break
     case 1:body=matchLog(p);break
     case 2:
-      body=row(teams[6]+' → Northbridge FC<small>'+t(30)+' 8 · '+ageText(p.age)+'</small>',money(sales[p.id-1].fee))
-        +row(teams[8]+' → '+teams[6]+'<small>'+t(30)+' 6 · '+ageText(p.age-2)+'</small>',money(p.total*32800))
+      body=row(teams[6]+' → Northbridge FC<small>'+t(30)+' 1 · '+ageText(p.age)+'</small>',money(sales[p.id-1]?.fee??p.total*54000))
+        +row(teams[8]+' → '+teams[6]+'<small>'+t(30)+' 1 · '+ageText(p.age-2)+'</small>',money(p.total*32800))
       break
     case 3:body=comparison(p);break
     case 4:
@@ -253,27 +261,22 @@ function career(p){
 const specialtyIcons=[
   'M13 2L4 14h7l-1 8 10-13h-8Z',
   'M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12',
-  'M2 12Q12-2 22 12Q12 26 2 12ZM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
-  'M12 3a9 9 0 1 0 .1 0M12 7a5 5 0 1 0 .1 0M12 12l9-9M17 3h4v4',
-  'M2 12h5l3-8 4 16 3-8h5',
-  'M12 2l8 3v6q0 7-8 11-8-4-8-11V5ZM8 12l3 3 5-6',
-  'M7 3a4 4 0 1 0 .1 0M3 21q0-9 9-9l6-4M14 18l6-6m-4 0h4v4',
   'M3 17Q7 3 17 7l4 6M3 17l16 3M5 11l6 3m-4-6 6 3',
   'M5 5h3l8 14h5m-3-3 3 3-3 3M5 19h3L16 5h5m-3-3 3 3-3 3',
-  'M4 5l16 14M4 19L20 5M2 12h20M12 2v20',
-  'M2 6h10v12H2ZM12 9h5l5 5v4H12M4 20h3m9 0h3'
+  'M7 3a4 4 0 1 0 .1 0M3 21q0-9 9-9l6-4M14 18l6-6m-4 0h4v4',
 ]
 Object.assign(dictionary,{
   specialty:['Специализация','Specialty','Spécialité','Especialidad','Spezialität','Especialidade'],
   specialties:[
-    'Быстрый,Мощный,Плеймейкер,Снайпер,Выносливый,Хладнокровный,Игра головой,Техничный,Непредсказуемый,Несгибаемый,Поддержка',
-    'Speedster,Powerhouse,Playmaker,Sharpshooter,Tireless,Composed,Head specialist,Technical,Unpredictable,Resilient,Support',
-    'Rapide,Puissant,Meneur,Buteur,Endurant,Sang-froid,Jeu de tête,Technique,Imprévisible,Tenace,Soutien',
-    'Veloz,Potente,Organizador,Goleador,Incansable,Sereno,Cabeceador,Técnico,Imprevisible,Resistente,Apoyo',
-    'Schnell,Kraftvoll,Spielmacher,Torjäger,Ausdauernd,Nervenstark,Kopfballstark,Techniker,Unberechenbar,Robust,Unterstützung',
-    'Veloz,Potente,Armador,Artilheiro,Incansável,Calmo,Cabeceador,Técnico,Imprevisível,Resistente,Apoio'
+    'Быстрый,Мощный,Техничный,Непредсказуемый,Игра головой',
+    'Quick,Powerful,Technical,Unpredictable,Heading',
+    'Rapide,Puissant,Technique,Imprévisible,Jeu de tête',
+    'Veloz,Potente,Técnico,Imprevisible,Cabeceador',
+    'Schnell,Kraftvoll,Techniker,Unberechenbar,Kopfballstark',
+    'Veloz,Potente,Técnico,Imprevisível,Cabeceador'
   ]
 })
 function specialtyBadge(p){
+  if(!Number.isInteger(p.specialty)||!specialtyIcons[p.specialty])return '<span></span>'
   return `<strong class="specialty" title="${tr('specialty')}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${specialtyIcons[p.specialty]}"/></svg>${terms('specialties')[p.specialty]}</strong>`
 }

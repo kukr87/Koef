@@ -3,9 +3,9 @@ calc26|Калькулятор тренировок|Training calculator|Calcul d�
 target26|Цель|Target|Objectif|Objetivo|Ziel|Meta
 sessions26|занятий|sessions|séances|sesiones|Einheiten|sessões
 limit26|До 36 лет цель недостижима|Target unreachable by 36|Objectif inaccessible avant 36 ans|Meta inalcanzable antes de los 36|Ziel bis 36 nicht erreichbar|Meta inalcançável até os 36
-weather26|Ясно,Дождь,Облачно,Жара|Sunny,Rain,Cloudy,Hot|Soleil,Pluie,Nuageux,Chaleur|Sol,Lluvia,Nublado,Calor|Sonnig,Regen,Bewölkt,Heiß|Sol,Chuva,Nublado,Calor
+weather26|Солнечно,Дождь,Облачно,Жара,Мороз,Снег|Sunny,Rain,Cloudy,Hot,Frost,Snow|Soleil,Pluie,Nuageux,Chaleur,Gel,Neige|Sol,Lluvia,Nublado,Calor,Helada,Nieve|Sonnig,Regen,Bewölkt,Heiß,Frost,Schnee|Sol,Chuva,Nublado,Calor,Geada,Neve
 dead26|Штрафной,Угловой,Пенальти|Free kick,Corner,Penalty|Coup franc,Corner,Penalty|Tiro libre,Córner,Penalti|Freistoß,Ecke,Elfmeter|Falta,Escanteio,Pênalti
-welcome26|Добрый вечер! Сегодня играют|Welcome! Tonight’s teams|Bienvenue ! Ce soir|¡Bienvenidos! Hoy juegan|Willkommen! Heute spielen|Boas-vindas! Hoje jogam
+welcome26|Сегодня играют|Today's teams|Bienvenue ! Ce soir|¡Bienvenidos! Hoy juegan|Willkommen! Heute spielen|Boas-vindas! Hoje jogam
 friendly26|Товарищеский матч|Friendly|Match amical|Amistoso|Freundschaftsspiel|Amistoso
 invite26|Пригласить|Invite|Inviter|Invitar|Einladen|Convidar
 accept26|Принять|Accept|Accepter|Aceptar|Annehmen|Aceitar
@@ -54,7 +54,7 @@ function compute26(form,changed){
  const weeks=(1-progress)*workload(values.age,values.level,values.trainer,values.leader)/points
  const rate=Number.isFinite(weeks)?`<div>${values.level} → ${values.level+1} <b>≈ ${weeks.toLocaleString(locale(),{maximumFractionDigits:3})} ${tr('week')}</b></div>`:''
  
- form.querySelector('output').innerHTML=`<div>${tr('portion26')} <b>${(creditedMinutes(values.minutes)/90).toLocaleString(locale(),{style:'percent',maximumFractionDigits:2})}</b></div>`+rate+(last?.level===values.target?`<strong>${last.sessions} ${tr('week')} · ${last.sessions*7} ${tr('days')}</strong>`:`<strong>${points?tr('limit26'):tr('portion26')+' · 0%'}</strong>`)+gains.map((g,i)=>`<div><b>${g.level-1} → ${g.level} · ${g.sessions-(gains[i-1]?.sessions||0)} ${tr('week')}</b> ${date18(g.at)}</div>`).join('')
+ form.querySelector('output').innerHTML=rate+(last?.level===values.target?`<strong>${last.sessions} ${tr('week')} · ${last.sessions*7} ${tr('days')}</strong>`:`<strong>${points?tr('limit26'):tr('portion26')+' · 0%'}</strong>`)+gains.map((g,i)=>`<div><b>${g.level-1} → ${g.level} · ${g.sessions-(gains[i-1]?.sessions||0)} ${tr('week')}</b> ${date18(g.at)}</div>`).join('')
 }
 Object.assign(dictionary,{
  unavailable26:['Проверьте ник и свободную дату у обоих клубов.','Check the name and both clubs’ availability.','Vérifiez le nom et la disponibilité des clubs.','Comprueba el nombre y la fecha de ambos clubes.','Name und Termin beider Teams prüfen.','Verifique o nome e a data dos clubes.'],

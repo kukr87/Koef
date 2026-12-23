@@ -27,10 +27,7 @@ main table{max-width:100%;font-variant-numeric:tabular-nums}
 main :is(td,th){vertical-align:middle}
 main :is(.row,.tools,h2,.trade35,.bio)>*{min-width:0;overflow-wrap:anywhere}
 main :is(.tools,h2){flex-wrap:wrap}
-@media(max-width:720px){
- main .leagueTable table{min-width:365px}
- main aside:first-child article:first-child{scrollbar-width:thin}
-}
+
 main .leagueTable .standings36{overflow-x:auto;scrollbar-width:thin}
 main .leagueTable td:not(:nth-child(2)),.statistics td{white-space:nowrap}
 main .leagueTable td .crest{flex:none}
@@ -38,13 +35,6 @@ main .leagueTable td div{overflow-wrap:normal}
 main .row>b{flex-shrink:0;max-width:100%}
 main .row{flex-wrap:wrap}
 main .row>span:first-child{flex:1 1 min-content}
-@media(max-width:440px){
- main .leagueTable table{min-width:0;font-size:10px}
- main .leagueTable :is(th,td){padding-inline:2px;width:auto}
- main .leagueTable td div{gap:3px}
- main .leagueTable .rankMark{width:17px;height:17px}
- main .leagueTable .crest{width:13px}
-}
 
 /* Two columns of players, with shared dividers instead of individual frames. */
 .market35:has(.listing37){display:grid}

@@ -34,6 +34,7 @@ function shieldArt(i,style=data.club){
   <text x="32" y="49" text-anchor="middle" font-family="Arial" font-weight="900" font-size="39" fill="${palette[ink]}" stroke="${kitInk(palette[ink])}" stroke-width="1.1" paint-order="stroke">${teams[i][0]}</text>`
 }
 function badge(i,style){
+  if(i>0&&!style&&!seat48(i))return botMark48()
   return `<svg class="crest" viewBox="0 0 64 72" aria-hidden="true">${shieldArt(i,style)}</svg>`
 }
 function popup(title,body){
@@ -66,9 +67,19 @@ function editCrest(){
   refresh()
   box.querySelector('.saveLook').onclick=()=>api('crest',choice)
 }
-function shirt(i,color=kitColor(i)){
+let stripeId46=0
+function stripes46(pattern,color,outline,small=false){
+ if(!pattern)return ''
+ const id='shirtClip46'+(++stripeId46)
+ const lines=pattern===3?'M-76 133L86 346':Array.from({length:10},(_,i)=>
+   pattern===1?'M-90 '+(150+i*22)+'h180':'M'+(-72+i*16)+' 130v225').join(' ')
+ return `<defs><clipPath id="${id}"><path d="${outline}"/></clipPath></defs>
+   <g clip-path="url(#${id})"><path class="stripes46" transform="${small?'translate(76 -72) scale(.5 .6)':'scale(1)'}" d="${lines}" fill="none" stroke="${kitInk(color)}" stroke-width="${[0,10,4,26][pattern]}" opacity=".48"/></g>`
+}
+function shirt(i,color=kitColor(i),pattern=0){
   return `<svg class="shirt" viewBox="0 0 152 143" aria-hidden="true">
     <path d="M54 8Q76 24 98 8L127 21 150 56 122 76 112 62 115 134Q76 141 37 134L40 62 30 76 2 56 25 21Z" fill="${color}" stroke="#ffffff40" stroke-width="1.5"/>
+    ${stripes46(pattern,color,'M54 8Q76 24 98 8L115 16 112 62 115 134Q76 141 37 134L40 62 37 16Z',true)}
     <path d="M54 8Q76 24 98 8Q76 52 54 8M27 25L40 61 37 134 48 135 43 48Z M125 25L112 61 115 134 104 135 109 48Z" fill="#0003"/>
     <path stroke="#ffffff40" stroke-width="3" fill="none" d="M51 10Q76 57 101 10M5 51L33 71M119 71L147 51M38 128Q76 135 114 128"/>
     <g transform="translate(88 42) scale(.28)">${shieldArt(i)}</g>
@@ -76,7 +87,8 @@ function shirt(i,color=kitColor(i)){
 }
 function division(n){return n===1?t(28):tr('division')+' '+n}
 function seasonRow([year,league,place,peak,stage]){
-  return `<div class="seasonReport"><strong>${division(league)}<span>${t(30)} ${year}</span></strong>
+  if(year<8)return year===7?row(t(30)+' '+season48(),t(33)+' '+currentRound26()):''
+  return `<div class="seasonReport"><strong>${division(league)}<span>${t(30)} ${season48(year)}</span></strong>
     <div>${tr('finish')}<b class="count29">${place}</b></div>
     <div>${tr('peak')}<b class="count29">${peak}</b></div>
     <div>${t(13)}<b>${terms('stages')[stage]}</b></div></div>`
@@ -86,7 +98,7 @@ function allTransfers(){go(0,75);scrollTo(0,0)}
 function transferRows(count,year=0){
  const purchases=data.perks.purchases.map(p=>({name:purchasedPlayer(p).name,season:8,fee:p.price,to:0}))
  // Archived demo transfers use the same season numbers as the club archive.
- const archive=seasons.slice().reverse().flatMap(([season])=>{
+ const archive=seasons.filter(([year])=>year>=8).reverse().flatMap(([season])=>{
    const rand=randomFor(season*1209)
    return Array.from({length:4},(_,i)=>{
      const rival=rand(15)+1
@@ -97,11 +109,11 @@ function transferRows(count,year=0){
  const trades=data.office.account.trades.map(r=>({season:8,fee:r.price,name:r.playerName,route:esc(r.seller)+' → '+esc(r.leader)}))
  return [...archive,...sales,...purchases,...trades].reverse().filter(s=>!year||year===s.season).slice(0,count).map(s=>`<div class="deal">
    ${s.from==null?icon(3):badge(s.from)}<div><b>${s.name}</b><small>${s.route||((teams[s.from]||t(3))+' → '+teams[s.to])}</small></div>
-   <div>${money(s.fee)}<small>${s.season<8?tr('sample')+' · ':''}${t(30)} ${s.season}</small></div></div>`).join('')
+   <div>${money(s.fee)}<small>${s.season<8?tr('sample')+' · ':''}${t(30)} ${season48(s.season)}</small></div></div>`).join('')
 }
 function trophy([year,league],index){
   const title=(league?division(league):t(13))
-  const label=terms('stages')[0]+' · '+title+(year?' · '+t(30)+' '+year:' · DEMO')
+  const label=terms('stages')[0]+' · '+title+(year?' · '+t(30)+' '+season48(year):' · DEMO')
   const metal=[
     ['#935315','#fff5bd','#f2a332'],['#86460f','#fff8b3','#ffbd35'],
     ['#4e6586','#f1fbff','#99aecb'],['#7a3521','#ffd5a4','#d28051']
@@ -126,10 +138,10 @@ function trophy([year,league],index){
    ${league===0?'<path d="M24 19Q50 -6 76 19Z"/><circle cx="50" cy="6" r="5"/>':league===1?'<path d="M21 17L16 3 37 12 50 1 63 12 84 3 79 17Z"/>':''}
    </g><path d="M31 32L37 51L44 60Z" fill="#fff9"/>
    <text x="50" y="54" text-anchor="middle" fill="#482b15" font-size="22" font-weight="900">${league?['','I','II','III'][league]||league:'★'}</text>
-   </svg><small>${year}</small><span>${label}</span></button>`
+   </svg><small>${year?season48(year):"★"}</small><span>${label}</span></button>`
 }
 function earned(){
- const awards=seasons.flatMap(([year,league,place,,stage])=>[...(place===1?[[year,league]]:[]),...(stage===0?[[year,0]]:[])])
+ const awards=seasons.filter(([year])=>year>=8).flatMap(([year,league,place,,stage])=>[...(place===1?[[year,league]]:[]),...(stage===0?[[year,0]]:[])])
  return awards.concat([[0,1],[0,2],[0,3],[0,4],[0,0],[0,5],[0,2],[0,3],[0,1],[0,0]].slice(0,Math.max(0,10-awards.length)))
 }
 function clubSidebar(){

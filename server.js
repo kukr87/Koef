@@ -13,6 +13,10 @@ CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY,name TEXT);
 CREATE TABLE IF NOT EXISTS posts(id INTEGER PRIMARY KEY,author TEXT,target TEXT,msg TEXT,time INTEGER);
 CREATE TABLE IF NOT EXISTS friends(owner TEXT,name TEXT,PRIMARY KEY(owner,name));`)
 const get=(sql,...p)=>db.prepare(sql).get(...p),run=(sql,...p)=>db.prepare(sql).run(...p),all=(sql,...p)=>db.prepare(sql).all(...p)
+function uniform46(owner){
+ const saved=JSON.parse(get('SELECT colors FROM uniforms WHERE owner=?',owner)?.colors||'null')
+ return Array.isArray(saved)?{colors:saved,patterns:[0,0]}:saved||{colors:null,patterns:[0,0]}
+}
 const premiumTools=require('./premium')
 premiumTools.setup(db)
 const communityTools=require('./community')
@@ -23,6 +27,7 @@ const coaching=require('./coach')
 coaching.setup(db)
 const offices=require('./office')
 offices.setup(db)
+const pyramid=require('./pyramid');pyramid.setup(db)
 const directory=require('./directory')
 const matchDirectory=require('./matchDirectory')
 matchDirectory.setup(db)
@@ -72,7 +77,8 @@ if(old)return send({error:1})
 db.exec('BEGIN IMMEDIATE')
 try{
  run('INSERT INTO users(name,hash,ref) VALUES(?,?,?)',name,scryptSync(password,name,32),find(ref)?.name||null)
- for(let i=25;i<=35;i++)run('INSERT INTO squad(owner,id,num,removed) VALUES(?,?,?,1)',name,i,i)
+ run('INSERT INTO academyStarts VALUES(?,?)',name,randomBytes(4).readUInt32LE())
+ run('INSERT INTO squad(owner,id,num) VALUES(?,?,36)',name,900001)
  directory.enroll(db,name,auction.readTeam(db,name,Date.now()))
  db.exec('COMMIT')
 }catch(e){db.exec('ROLLBACK');throw e}
@@ -119,11 +125,11 @@ if(action==='crest'){
   run('INSERT INTO identity(owner,shield,letter) VALUES(?,?,?) ON CONFLICT(owner) DO UPDATE SET shield=excluded.shield,letter=excluded.letter',user,shield,letter)
 }
 if(action==='kit'){
-  const {colors}=JSON.parse(raw)
+  const {colors,patterns=uniform46(user).patterns}=request
+  if(!premium||!Array.isArray(patterns)||patterns.length!==2||!patterns.every(n=>Number.isInteger(n)&&n>=0&&n<=3))return send({error:1})
   if(!Array.isArray(colors)||colors.length!==4||!colors.every(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)))return send({error:1})
   const color=colors[0]
-  if(!premium||typeof color!=='string'||!/^#[0-9a-f]{6}$/i.test(color))return send({error:1})
-  run('INSERT OR REPLACE INTO uniforms VALUES(?,?)',user,JSON.stringify(colors))
+  run('INSERT OR REPLACE INTO uniforms VALUES(?,?)',user,JSON.stringify({colors,patterns}))
   run('UPDATE identity SET kit=? WHERE owner=?',color,user)
 }
 if(action==='club'){
@@ -147,7 +153,7 @@ club.shield=style?.shield??1
 club.letter=style?.letter??0
 club.premium=premium
 club.bot=bot
-club.colors=premium?JSON.parse(get('SELECT colors FROM uniforms WHERE owner=?',user)?.colors||'null'):null
+Object.assign(club,premium?uniform46(user):{colors:null,patterns:[0,0]})
 club.kit=premium?style.kit:null
 const mailbox=giftMailbox(db,user,premium,action,JSON.parse(raw))
 if(mailbox.error)return send(mailbox)
@@ -174,8 +180,14 @@ if(['list','delist','raise'].includes(action)){
  office=offices.office(db,user,{},now,bot,auction.finance(db,user))
 }
 if(office.error)return send(office)
+office.seats=pyramid.arrange(db,schedule.number)
+const seat=pyramid.seat(db,user)
+pyramid.attach(db,seat,schedule,now)
+schedule.streams=pyramid.streams(db,seat,schedule,now)
+if(seat)office.sponsor.division=pyramid.tier(seat.slot)
 office.incoming=incoming
-office.managers=all('SELECT owner,division,place,cup FROM offices WHERE country=? AND guest=0 ORDER BY division,place,cup,owner LIMIT 10',office.country)
+office.world=pyramid.worldStats(db,schedule,now)
+office.leagueArchive=all('SELECT season,standings FROM leagueArchive WHERE owner=? ORDER BY season DESC',user).map(r=>({season:r.season,table:JSON.parse(r.standings)}))
 if(request.viewOwner&&typeof request.viewOwner==='string'){
  const v=find(request.viewOwner)?.name
  if(v){
@@ -185,7 +197,7 @@ if(request.viewOwner&&typeof request.viewOwner==='string'){
    const state=JSON.parse(get('SELECT state FROM coaching WHERE owner=?',v)?.state||'{}')
    const calendar=fixtures.calendar(get('SELECT kickoff FROM calendar WHERE season=8').kickoff,now,fixtures.zoneOf(db,v))
    const scores=Object.fromEntries(Object.entries(state.appearances||{}).filter(([key])=>key.startsWith(calendar.number+'-league')).map(([key,g])=>[key.split('-')[1],g.score]))
-   office.visitor={scores,calendar,...c,...look,country:o.country,division:o.sponsor.division,count:o.count,capacity:o.capacity,joined:o.joined,colors:JSON.parse(get('SELECT colors FROM uniforms WHERE owner=?',v)?.colors||'null'),trades:auction.finance(db,v).trades}
+   office.visitor={scores,calendar,...c,...look,country:o.country,division:o.sponsor.division,count:o.count,capacity:o.capacity,joined:o.joined,...uniform46(v),trades:auction.finance(db,v).trades}
  }
 }
 const perks=premiumTools.benefits(db,user,premium,JSON.parse(raw),Date.now(),coach,office)
@@ -216,6 +228,7 @@ panel.advance(db,office.country,schedule.number)
 const refMoves=panel.identities(db,office.country,office.sponsor.division,schedule.number)
 const refBans=panel.bans(db,office.country,office.sponsor.division,schedule.number)
 const refereeStats=premium?panel.seasonStats(db,office.country,office.sponsor.division,schedule.number):undefined
+if(coach.live)coach.live=require("./reports").broadcast(coach.live)
 schedule.matchIds=matchDirectory.catalog(db,user,schedule,coach.scores,community.participants,now)
 send({refMoves,refBans,refereeStats,schedule,marketplace:auction.view(db,user,request.viewOwner,now),social,user,club,coach,office,perks,...mailbox,...community,squad:squad(),online:get('SELECT count(*) n FROM users WHERE seen>?',now-45000).n,refs,redeemed:all('SELECT days FROM referrals WHERE owner=?',user).map(x=>x.days),friends,posts})
 }catch{res.writeHead(400).end()}

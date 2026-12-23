@@ -36,8 +36,8 @@ function community(db,user,premium,bot,request,now){
     if(!lineup.includes(captain)||!lineup.includes(taker))return {error:8}
     const plan={formation,lineup,captain,taker}
     if(request.bench!==undefined){
-      const {bench,moves,effort,tactic,subs}=request
-      Object.assign(plan,{bench,moves,effort,tactic,subs})
+      const {bench,moves,effort,tactic,subs,zones}=request
+      Object.assign(plan,{bench,moves,effort,tactic,subs,zones})
       if(!engine.valid(plan)||bench.some(id=>id!==null&&(!Number.isSafeInteger(id)||id<1)))return invalid
     }
     if([...lineup,...(plan.bench||[]).filter(Boolean)].some(n=>!Number.isSafeInteger(n)||n<1||(n>35&&!squad.some(r=>r.id===n))||squad.some(r=>r.id===n&&r.removed)))return invalid

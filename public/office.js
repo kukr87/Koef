@@ -64,9 +64,9 @@ function expectations(){
  const fraction=a*a/(a*a+b*b),draw=Math.round(26-20*Math.abs(fraction-.5)),win=Math.round((100-draw)*fraction)
  return card(tr('expect18'),`<div class="box18"><small>${matchDate(Math.min(30,currentRound26()+1))} · ${t(12)}</small><div class="vs18">${badge(0)} ${teams[0]} – ${teams[nextOpponent26()]} ${badge(nextOpponent26())}</div>${[win,draw,100-win-draw].map((n,i)=>`<div class="metric18"><span>${tr('outcomes18').split(',')[i]}</span><b>${n}%</b></div>${progress18(n,100)}`).join('')}</div>`,18)
 }
-function sponsorMark(x,y,width,color){
- if(!data.office)return ''
- const brand=esc(data.office.sponsor.brand)
+function sponsorMark(x,y,width,color,name=data.office?.sponsor?.brand){
+ if(!name)return ''
+ const brand=esc(name)
  return `<g stroke="none" transform="translate(${x} ${y}) scale(${width/100})" fill="${color}"><path d="M-49 0l7-11h6l-7 11zm8 0 7-11h5l-7 11z"/><text x="-28" y="0" font-family="Arial" font-size="15" font-weight="900" textLength="77" lengthAdjust="spacingAndGlyphs">${brand}</text></g>`
 }
 function sponsorPanel(){
@@ -98,48 +98,84 @@ function nationData(code){
  const index=Object.keys(countries).indexOf(code)
  const registered=data.office.regions.filter(g=>g.country===code)
  const total=registered.reduce((n,r)=>n+r.n,0)
- return {code,name:nationName(code),continent:terms('continents')[countries[code].continent],divisions:Math.max(2,8-Math.floor(index/17)),registered,total}
+ return {code,name:nationName(code),continent:terms('continents')[countries[code].continent],divisions:tiers48(code),registered,total}
 }
-let nationCode=location.hash.startsWith('#world/')?location.hash.slice(7):''
-if(!Object.hasOwn(countries,nationCode))nationCode=''
-function openNation(code){
+dictionary.leagues59=['Лучшие лиги','Top leagues','Meilleures ligues','Mejores ligas','Beste Ligen','Melhores ligas']
+dictionary.empty59=['Рейтинг появится после первых матчей лиги.','Rankings appear after the first league games.','Classement après les premiers matchs.','Clasificación tras los primeros partidos.','Rangliste nach den ersten Spielen.','Classificação após os primeiros jogos.']
+dictionary.top59=['Лучшие менеджеры','Top managers','Meilleurs managers','Mejores mánagers','Beste Manager','Melhores gestores']
+const nationPath59=location.hash.match(/^#world\/([A-Z]{2})(?:\/(\d+))?$/)
+let nationCode=nationPath59&&Object.hasOwn(countries,nationPath59[1])?nationPath59[1]:''
+let group59=Number(nationPath59?.[2]||1)-1
+function openNation(code,group=0){
  nationCode=code
+ group59=group
  go(2,77)
  window.scrollTo(0,0)
 }
+function groupName59(g){
+ const tier=Math.floor(Math.log2(g+1))+1
+ return division(tier)+(g?' · '+String.fromCharCode(65+g+1-2**(tier-1)):'')
+}
+function worldGroups59(code){
+ const groups=Array.from({length:2**tiers48(code)-1},(_,g)=>({g,code,count:0,online:0}))
+ const active=new Set(data.office.world.online)
+ for(const seat of data.office.seats)if(seat.country===code){
+  const group=groups[seat.slot>>4]
+  group.count++
+  if(active.has(seat.owner))group.online++
+ }
+ return groups
+}
+function groupTable59(code,g){
+ const members=new Map(data.office.seats.filter(r=>r.country===code).map(r=>[r.slot,r.owner]))
+ const scores=new Map(data.office.world.rows.filter(r=>r.country===code).map(r=>[r.slot,r]))
+ return teams.map((team,i)=>{
+  const slot=16*g+i,owner=members.get(slot)
+  const {won=0,drawn=0,lost=0,gf=0,ga=0}=scores.get(slot)||{}
+  return {slot,team,owner,g,won,drawn,lost,gf,ga,played:won+drawn+lost,pts:won*3+drawn}
+ }).sort((a,b)=>b.pts-a.pts||b.gf-b.ga-(a.gf-a.ga)||b.gf-a.gf||a.slot-b.slot)
+}
+function managerTop59(code){
+ const ranked=worldGroups59(code).filter(r=>r.count).flatMap(({g})=>groupTable59(code,g).filter(r=>r.owner&&r.played))
+ ranked.sort((a,b)=>Math.floor(Math.log2(a.g+1))-Math.floor(Math.log2(b.g+1))||b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||a.slot-b.slot)
+ const rows=ranked.slice(0,10).map((r,i)=>`<button class="rank18" onclick="visitManager22(this.dataset.owner)" data-owner="${esc(r.owner)}"><span class="rankMark">${i+1}</span><span>${esc(r.owner)}<small>${groupName59(r.g)}</small></span><b>${r.pts}</b></button>`).join('')
+ return card(tr('top59')+' · TOP 10',rows||`<div class="empty59">${tr('empty59')}</div>`,10)
+}
+function nationAside59(code){
+ const groups=worldGroups59(code)
+ function list(key){
+  return groups.slice().sort((a,b)=>b[key]-a[key]||a.g-b.g).map(r=>`<button class="rank18 group59" aria-pressed="${r.g===group59}" onclick="openNation('${code}',${r.g})"><span>${groupName59(r.g)}</span><b>${key==='online'?'<i>●</i> ':''}${r[key]}${key==='count'?' / 16':''}</b></button>`).join('')
+ }
+ return card(tr('leagues59'),`<small class="label59">${tr('real18')}</small>`+list('count'),12)+card(tr('active19')+' · '+t(29),list('online'),7)+managerTop59(code)
+}
+function groups48(code){
+ const groups=worldGroups59(code)
+ if(!groups[group59])group59=0
+ const buttons=groups.map(({g})=>`<button aria-pressed="${g===group59}" onclick="openNation('${code}',${g})">${groupName59(g)}</button>`).join('')
+ const table=groupTable59(code,group59)
+ const body=table.map((r,i)=>`<tr class="${r.owner===data.user?'ours':''}"><td>${rankMark(i)}</td><td><button class="club59" ${r.owner?`data-owner="${esc(r.owner)}" onclick="visitManager22(this.dataset.owner)"`:'data-bot57'}>${r.owner?badge(0):botMark48()}<span>${r.team}<small>${esc(r.owner||'BOT')}</small></span></button></td><td>${r.played}</td><td>${r.won}</td><td>${r.drawn}</td><td>${r.lost}</td><td>${r.gf} : ${r.ga}</td><td>${r.gf-r.ga}</td><td>${r.pts}</td></tr>`).join('')
+ return `<div class="tabs59">${buttons}</div><div class="leagueTable world59"><h3>${groupName59(group59)}</h3><table><thead><tr><th>#</th><th>${t(35)}</th><th>${t(36)}</th><th>${t(40)}</th><th>${t(41)}</th><th>${t(42)}</th><th>${tr('score')}</th><th>${tr('difference')}</th><th>${t(37)}</th></tr></thead><tbody>${body}</tbody></table></div>`
+}
 function worldPage(){
  return `<div class="box18"><div class="tools"><b>100 · ${t(2)}</b><input type="search" placeholder="${tr('search18')}" oninput="filterNations(this.value)"></div><div class="countryList"><div class="countryRow"><b>${t(21)}</b><span>${t(30)}</span><span>${tr('continent18')}</span><span>${tr('division')}</span></div>
- ${Object.keys(countries).map(nationData).map(n=>`<button class="countryRow" onclick="openNation('${n.code}')"><b>${nationFlag(n.code)} ${n.name}</b><span>8</span><span>${n.continent}</span><strong>${n.divisions} ›</strong></button>`).join('')}</div></div>`
+ ${Object.keys(countries).map(nationData).map(n=>`<button class="countryRow" onclick="openNation('${n.code}')"><b>${nationFlag(n.code)} ${n.name}</b><span>${season48()}</span><span>${n.continent}</span><strong>${n.divisions} ›</strong></button>`).join('')}</div></div>`
 }
 function filterNations(value){
  document.querySelectorAll('button.countryRow').forEach(b=>b.hidden=!b.querySelector('b').textContent.toLocaleLowerCase().includes(value.trim().toLocaleLowerCase()))
 }
 function worldAside(){
- const list=Object.keys(countries).map(nationData).sort((a,b)=>b.total-a.total).slice(0,10)
- return card(tr('real18')+' · TOP 10',list.map(n=>`<button class="rank18" onclick="openNation('${n.code}')">${nationFlag(n.code)} ${n.name}<b>${n.total}</b></button>`).join('')+`<small class="box18">${tr('guest18')}</small>`,2)+card(tr('active19')+' · '+t(29),data.office.activity.map(a=>`<button class="rank18" onclick="openNation('${a.country}')">${nationFlag(a.country)}<span>${nationName(a.country)}<small>${division(a.division)}</small></span><b>● ${a.n}</b></button>`).join('')||row(t(52)),7)
+ const list=Object.keys(countries).map(nationData).filter(n=>n.total).sort((a,b)=>b.total-a.total).slice(0,10)
+ const online=list.length?Array.from(new Set(data.office.seats.map(r=>r.country))).flatMap(worldGroups59).filter(r=>r.online).sort((a,b)=>b.online-a.online||a.g-b.g).slice(0,10):[]
+ return card(tr('real18')+' · TOP 10',list.map(n=>`<button class="rank18" onclick="openNation('${n.code}')">${nationFlag(n.code)} ${n.name}<b>${n.total}</b></button>`).join('')+`<small class="box18">${tr('guest18')}</small>`,2)+card(tr('active19')+' · '+t(29),online.map(a=>`<button class="rank18" onclick="openNation('${a.code}',${a.g})">${nationFlag(a.code)}<span>${nationName(a.code)}<small>${groupName59(a.g)}</small></span><b>● ${a.online}</b></button>`).join('')||row(t(52)),7)
 }
 function nationPage(code){
  const n=nationData(code),c=countries[code]
  const names=Object.entries(c.regions).map(([id,words])=>({id,name:words[lang]})).sort((a,b)=>a.name.localeCompare(b.name,locale()))
- const rnd=randomFor(code.charCodeAt(0)*812+code.charCodeAt(1)),ranked=leagueData(7).table
- const clubs=Array.from({length:4},(_,i)=>code==='GB'?teams[ranked[i].id]:'FC '+names[(i*3+code.charCodeAt(1))%names.length].name)
- const nick=()=>['Falcon','Max','Orion','Diego','Atlas','Lynx','King','Victor'][rnd(8)]+(10+rnd(90))
- const managers=clubs.map(nick)
- const cupTeam=code==='GB'?teams[1]:clubs[3]
  const regionCount=id=>n.registered.find(r=>r.region===id)?.n||0
- const pool=Array.from({length:60},(_,i)=>{
-   const p=basePlayer(1000001+i+60*(Object.keys(countries).indexOf(code)+1))
-   return {...p,name:listings[i].name,club:clubs[i%4]}
- })
- const top=pool.sort((a,b)=>b.total-a.total).slice(0,10)
  return `<div class="nation18">
  <div class="hero19">${nationFlag(code)}<strong>${n.name}</strong><button onclick="go(2)">← ${t(21)}</button></div>
- <div class="tools">${t(30)} 8 · ${n.continent}<b>${tr('real18')} · ${n.total}</b></div>
- <h3>${tr('current18')} · ${t(30)} 7</h3><small>${tr('sample')}</small>
- ${row(icon(13)+t(28),clubs[0]+' · '+managers[0])}${row(icon(10)+tr('best18'),managers[0])}${row(icon(13)+t(13),cupTeam+' · '+managers[3])}
- <h3>${tr('teamRanks')}</h3>${clubs.slice(0,3).map((name,i)=>row('#'+(i+1)+' '+name,managers[i])).join('')}
- <h3>${tr('talent19')} · TOP 10</h3>
- ${top.map((p,i)=>`<div class="rank18"><i>${i+1}</i>${miniPlayer(p,'topCountry')}<span>${p.name}<small>${position(p)} · ${p.club}</small></span><b>Σ ${p.total}</b></div>`).join('')}
+ <div class="tools">${t(30)} ${season48()} · ${n.continent}<b>${tr('real18')} · ${n.total}</b></div>
+ ${groups48(code)}
  <details><summary>${tr('sponsor18')} · ${tr('base18')}</summary>
  ${Array.from({length:n.divisions},(_,i)=>row(division(i+1),esc(c.brands[i%c.brands.length])+' · '+money(Math.round(160000*.72**i)))).join('')}
  </details>
@@ -229,14 +265,15 @@ function officeAside(){
  case 17:return coachCard()
  case 18:return expectations()
  case 20:return sponsorPanel()
- case 84:case 77:case 21:return worldAside()
+ case 77:return nationAside59(nationCode)
+ case 84:case 21:return worldAside()
  default:return marketAside()
  }
 }
 
 function marketCard35(item){
  const p=item.player
- const specialty=specialtyFor(p.face||p.id,p.role)
+ const specialty=p.specialty===undefined?specialtyFor(p.face||p.id,p.role):p.specialty
  const open=(item.lot?'showLot22':'viewMarket')+'('+item.id+')'
  const watched=data.perks.watched.includes(item.id)
  const bid=data.office.bids.find(b=>b.id===item.id)
@@ -244,7 +281,7 @@ function marketCard35(item){
  const stat=(key,value)=>`<div class="stat35"><span>${tr(key)}</span><b>${Math.round(value)}</b><i style="--value:${Math.round(value)*4}%"></i></div>`
  return `<section class="listing37">
  <button class="profile35" onclick="${open}">
- <span class="identity37"><span class="face">${portrait(p.face||p.id,p.num,true,null,'market'+item.id)}</span>
+ <span class="identity37"><span class="face">${portrait(p.face||p.id,p.num,true,null,'market'+item.id,null,p)}</span>
  <span><strong>${p.name}</strong><small>${position(p)} · ${ageText(p.age)}</small></span><b title="${tr('total')}">Σ ${p.total}</b></span>
  <div class="attributes35">${skillKeys.map((k,i)=>stat(k,p.skills[i])).join('')}<div class="age36">${specialtyBadge({specialty})}</div></div>
  <div class="condition35">${stat('fitness',p.fitness)}${stat('stamina',p.stamina)}</div>

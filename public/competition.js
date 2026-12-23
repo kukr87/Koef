@@ -1,5 +1,5 @@
 // Calendar and public results must agree in the browser and in shared links.
-const {teams,results,seasons,currentRound26,leagueData,nationalSeeds,cupRounds29,neutralGame34}=competition37(
+const {pairings48,teams,results,seasons,currentRound26,leagueData,nationalSeeds,cupRounds29,neutralGame34}=competition37(
  typeof module==='undefined'?{randomFor,knockout,MatchEngine,Officials,matchCounts}:{
  randomFor:require('./progression').randomFor,knockout:require('./draw'),MatchEngine:require('./engine'),
  Officials:require('./officials'),matchCounts:require('./report').matchCounts})
@@ -17,13 +17,27 @@ function currentRound26(schedule=data.schedule){
 }
 const seasonCache=new Map()
 // Each club meets every other club twice, home and away.
+function pairings48(r,seat=0){
+  const order=[13,12,11,10,9,8,7,6,5,4,3,2,1,14,15]
+    const local=n=>n===seat?0:n===0?seat:n
+    const ring=[0,...order.slice(r%15+1),...order.slice(0,r%15+1)]
+    const matches=[]
+    for(let j=0;j<8;j++){
+      let home=ring[j],away=ring[15-j]
+      if(((j||r%15)%2===1)!==(r>=15))[home,away]=[away,home]
+      matches.push({home:local(home),away:local(away),canonical:home})
+    }
+    const index=matches.findIndex(m=>!m.home||!m.away)
+    matches.unshift(matches.splice(index,1)[0])
+    return matches
+}
 function leagueData(year,schedule=data.schedule,scores=data.coach.scores){
-  const cacheKey=year===8?schedule.number+'-'+schedule.start+'-'+schedule.zone+'-'+currentRound26(schedule)+'-'+JSON.stringify(scores):year
+  const cacheKey=year===8?schedule.number+'-'+schedule.start+'-'+schedule.zone+'-'+currentRound26(schedule)+'-'+JSON.stringify([scores,schedule.seat,schedule.shared]):year
   if(seasonCache.has(cacheKey))return seasonCache.get(cacheKey)
   const rng=randomFor(year*127)
   const table=teams.map((_,id)=>({id,won:0,drawn:0,lost:0,for:0,against:0,pts:0}))
   const rounds=[]
-  const order=[13,12,11,10,9,8,7,6,5,4,3,2,1,14,15]
+
   const played=year===8?currentRound26(schedule):30
   function add(id,gf,ga){
     const team=table[id]
@@ -34,23 +48,28 @@ function leagueData(year,schedule=data.schedule,scores=data.coach.scores){
     else team.lost++
   }
   for(let r=0;r<30;r++){
-    const ring=[0,...order.slice(r%15+1),...order.slice(0,r%15+1)]
     const matches=[]
-    for(let j=0;j<8;j++){
-      let home=ring[j],away=ring[15-j]
-      if(((j||r%15)%2===1)!==(r>=15))[home,away]=[away,home]
+    for(const {home,away,canonical} of pairings48(r,schedule?.seat||0)){
       let a=null,b=null
       if(r<played){
         a=rng(4)
         b=rng(4)
-        if(year===8&&(home===0||away===0)){
+        if(year===8&&schedule.shared){
+          const seat=schedule.seat||0
+          const original=n=>n===seat?0:n===0?seat:n
+          const published=schedule.shared[r+'-'+canonical]
+          const actual=(!home||!away)&&scores?.['league'+(r+1)]
+          if(published)[a,b]=published
+          else if(actual)[a,b]=home?actual.slice().reverse():actual
+          else [a,b]=neutralGame34(original(home),original(away),schedule.rounds[r].at).score
+        }else if(year===8&&(home===0||away===0)){
           const actual=scores?.['league'+(r+1)]
           const score=actual?actual.join(':'):schedule.number===8?results[11-r]:null
           const goals=score?score.split(':').map(Number):[2+rng(3),rng(2)]
           a=goals[home===0?0:1]
           b=goals[home===0?1:0]
         }
-        if(year===8&&home&&away)[a,b]=neutralGame34(home,away,schedule.rounds[r].at).score
+        if(year===8&&!schedule.shared&&home&&away)[a,b]=neutralGame34(home,away,schedule.rounds[r].at).score
         add(home,a,b);add(away,b,a)
       }
       matches.push({home,away,a,b})
@@ -110,6 +129,7 @@ function neutralGame34(home,away,at){
  const key=[home,away,at].join('/')
  if(!simulated34.has(key)){
    const sides=[home,away].map(MatchEngine.rival)
+   sides.forEach(s=>s.weather=MatchEngine.weatherAt(at,home))
    const crew=Officials.assignment('GB',1,8,at>>>0)
    const log=MatchEngine.simulate(sides,at+7200000,crew)
    if(simulated34.size>1500)simulated34.clear()
@@ -118,6 +138,6 @@ function neutralGame34(home,away,at){
  return simulated34.get(key)
 }
 
- return {teams,results,seasons,currentRound26,leagueData,nationalSeeds,cupRounds29,neutralGame34}
+ return {pairings48,teams,results,seasons,currentRound26,leagueData,nationalSeeds,cupRounds29,neutralGame34}
 }
-if(typeof module!=='undefined')module.exports={teams,seasons,leagueData,nationalSeeds,cupRounds29,currentRound26}
+if(typeof module!=='undefined')module.exports={pairings48,teams,seasons,leagueData,nationalSeeds,cupRounds29,currentRound26}

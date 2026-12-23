@@ -64,10 +64,11 @@ const Justice=(()=>{
  // Give the referee time on screen without extending the five-minute broadcast.
  function clock(game){
    let extra=0
-   const times=Array(91).fill(0)
-   for(const e of game.events)times[e.minute]+=reviewTime(e)
-   const step=(300000-times.reduce((s,n)=>s+n,0))/90
-   return times.map((n,i)=>{const t=step*i+extra;extra+=n;return i===90?300000:t})
+   const end=game.events.at(-1).minute
+   const times=Array(end+1).fill(0)
+   for(const e of game.events)times[e.minute]+=reviewTime(e)+(e.goal?6000:e.type==='coachCard'?5700:e.type==='card'?3500:0)
+   const step=(300000-times.reduce((s,n)=>s+n,0))/end
+   return times.map((n,i)=>{const t=step*i+extra;extra+=n;return i===end?300000:t})
  }
  return {decide,inspect,reviewTime,clock}
 })()

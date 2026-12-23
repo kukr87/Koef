@@ -65,7 +65,7 @@
 .attendance .zoneBar{background:linear-gradient(to right,var(--lime) var(--ratio),#344251 var(--ratio));height:8px}
 #liveAside16{min-width:0}
 .archivedGame select{max-width:100%}
-@media(max-width:520px){.pitchWrap{padding:0 6px 8px}.reportPanel{padding:12px 8px}}
+
 .fullPitch{width:100%;min-height:354px}
 @container (max-width:520px){
  .fullPitch{min-height:311px}

@@ -3,7 +3,7 @@ const assert=require('node:assert/strict')
 const {DatabaseSync}=require('node:sqlite')
 const {formations,slotsFor,trains,nextSession,dayMS}=require('../public/drills')
 const {coach,setup}=require('../coach')
-test('Positional rules for all nine formations',()=>{
+test('Positional rules for all formations',()=>{
   for(const shape of formations){
     const slots=slotsFor(shape)
     assert.equal(slots.length,11)
@@ -93,7 +93,7 @@ test('staff bonuses follow the five levels, affect eligible sessions and keep fo
 })
 test('TRIUMPH training days, age ratio, coach, leadership and exact projection',()=>{
  const {trainingDays,workload,trainingPoints,forecastTraining}=require('../public/drills')
- assert.deepEqual([1,2,3,4,5,6].map(trainingDays),[7,7,7,14,14,14])
+ assert.deepEqual([1,2,3,4,5,6].map(trainingDays),[7,7,7,7,7,14])
  for(let level=1;level<=24;level++){
    for(let age=15;age<=35;age++){
      const cost=workload(age,level)
@@ -116,7 +116,7 @@ test('TRIUMPH training days, age ratio, coach, leadership and exact projection',
  const incoming={60:structuredClone(p)}
  const run=(time,request={})=>coach(db,'team',time,request,false,[0,0,0,0],incoming)
  let state=run(thu-1,{action:'schedule',skill:0,intensity:80})
- for(const days of [3,2,2,4]){
+ for(const days of [3,2,2,2]){
    const eta=forecastTraining({...p,...state.ages[p.id]},0,state,trainingPoints(80))
    let expected=state.next
    for(let i=1;i<days;i++)expected=nextSession(expected)

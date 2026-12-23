@@ -36,16 +36,7 @@ button.playerCard:hover .openPlayer{background:#b2fa4920}
 .career .row b{white-space:nowrap}
 .career .stars{display:inline;color:#ffd16b;margin-left:10px}
 .legend{padding:0 17px 12px;font-size:13px;color:#c6cfda}
-@media(max-width:1050px){.top{gap:9px}.languages{margin-left:2px}.bio{padding:12px}.actions button{flex-direction:column}}
-@media(max-width:820px){.top{height:auto;flex-wrap:wrap;padding:14px 0}.status{width:100%;justify-content:center;flex-wrap:wrap}.languages{padding:6px 9px}}
-@media(max-width:570px){
-.playerCard{margin:10px;width:calc(100% - 20px);grid-template-columns:45% 1fr}
-.bio{padding:10px;gap:7px}.bio>div:not(.meter),.meter>div{font-size:12px;gap:3px}
-.photo .portrait{width:134%;left:-17%;bottom:4%}
-.skills{gap:12px;padding:14px}.actions,.tabs{margin:10px;flex-wrap:wrap}
-.tabs button{flex:1 1 40%}.actions button{font-size:12px}
-.roster button{padding:10px;gap:8px}.career .row{padding:12px;font-size:13px}
-}
+
 .seasonTitle{padding:12px 16px;background:#202630;font-weight:600;color:#b8c9de}
 .center{scroll-margin-top:12px}
 .playerCard{box-shadow:0 10px 26px #0004}
@@ -78,20 +69,3 @@ button.playerCard:hover .openPlayer{background:#b2fa4920}
 .basis{padding:8px 18px 16px;border-bottom:1px solid var(--line)}
 .basis small{line-height:1.5}
 .career .row>span{min-width:0}
-@media(max-width:570px){
- .photo .portrait{left:-23%;width:146%;height:94%}
- .photo{min-height:240px}
- .role strong{font-size:11px;padding:5px 7px}
- .signature{font-size:17px}
- .statistics{padding:4px 10px 12px}
- .statistics table{font-size:11px;table-layout:fixed}
- .statistics th:first-child{width:28%}
- .statistics :is(th,td){padding:10px 2px;overflow-wrap:anywhere}
- .statistics thead th{font-size:10px;hyphens:auto}
- .statistics td:last-child{font-size:10px}
- .prices{margin:10px;grid-template-columns:1fr;gap:5px}
- .prices div{display:flex;justify-content:space-between;align-items:center;padding:10px}
- .prices strong{margin:0}
- .tabs button{flex:1 1 27%}
- .career .row b{font-size:12px}
-}

@@ -19,7 +19,7 @@ function benefits(db,user,premium,request,now=Date.now(),coach={},office=null){
   const {action,id,skill,intensity}=request
   const month=new Date(now).toISOString().slice(0,7)
   const invalid={error:1}
-  const active=pid=>Number.isSafeInteger(pid)&&pid>0&&(pid<=35||pid>=2000000&&get('SELECT id FROM squad WHERE owner=? AND id=?',user,pid)||get('SELECT id FROM purchases WHERE owner=? AND id=?',user,pid-1000000)||get('SELECT claimed FROM gifts WHERE owner=? AND id=?',user,pid-35)?.claimed)&&!get('SELECT removed FROM squad WHERE owner=? AND id=?',user,pid)?.removed
+  const active=pid=>Number.isSafeInteger(pid)&&pid>0&&(pid<=35||office?.incoming?.[pid]||pid>=2000000&&get('SELECT id FROM squad WHERE owner=? AND id=?',user,pid)||get('SELECT id FROM purchases WHERE owner=? AND id=?',user,pid-1000000)||get('SELECT claimed FROM gifts WHERE owner=? AND id=?',user,pid-35)?.claimed)&&!get('SELECT removed FROM squad WHERE owner=? AND id=?',user,pid)?.removed
   const value=(pid,key)=>(office?.incoming?.[pid]||basePlayer(pid)).skills[key]+get('SELECT count(*) AS n FROM upgrades WHERE owner=? AND id=? AND skill=?',user,pid,key).n-(coach.loss?.[pid+"-"+key]||0)
   const practice=()=>get('SELECT id,skill,finish,intensity FROM practice WHERE owner=?',user)
   const pending=practice()

@@ -27,7 +27,7 @@ test('Local 14:00 games and Sunday 17:00 training even over DST',()=>{
    }
  }
  const plan=projectGrowth({age:15,days:0,level:0,target:25,minutes:90,trainer:5,leader:10,assistant:5,intensity:70,next:nextSession(thu),tick:thu})
- assert.equal(plan.at(-1).sessions,99)
+ assert.equal(plan.at(-1).sessions,77)
  assert.equal(plan.at(-1).level,25)
 })
 test('Experience affects every zone in two stages, morale affects midfield only',()=>{
@@ -39,18 +39,21 @@ test('Experience affects every zone in two stages, morale affects midfield only'
  assert.deepEqual(engine.simulate([a,b],317).filter(e=>e.type==='confusion').map(e=>e.minute),[35,80])
  for(const [i,loss] of [22,19,18,15,12,10,7,5,3,0].entries())assert.equal(engine.midfield(i+1),1-loss/100)
  const counter={...a,tactic:2}
- assert.equal(engine.preview([a,counter]).stats[1].counter,false)
+ assert.equal(engine.preview([a,counter]).stats[1].counter,true)
  assert.ok(engine.preview([a,{...counter,spirit:2}]).stats[1].counter)
  assert.equal(engine.standard({skills:Array(7).fill(10),xp:10},{skills:Array(7).fill(8),xp:12}),false)
  assert.equal(engine.standard({skills:Array(7).fill(10),xp:10},{skills:Array(7).fill(8),xp:10}),true)
 })
 test('Creative tactics share a joint quota. Set pieces never exceed four',()=>{
  for(const [a,b,min,max] of [[0,0,1,4],[5,0,5,6],[5,5,7,8]])for(let seed=1;seed<=30;seed++){
-   const log=engine.simulate([engine.rival(a),engine.rival(b)],seed)
+   const sides=[engine.rival(1),engine.rival(2)]
+   sides[0].tactic=a;sides[1].tactic=b
+   for(const p of Object.values(sides[0].players))if(p.role)p.specialty=2
+   const log=engine.simulate(sides,seed)
    const n=log.filter(e=>e.creative).length
    assert.ok(n>=min&&n<=max)
    const dead=log.filter(e=>e.setPiece!=null).length
-   assert.ok(dead>=1&&dead<=4)
+   assert.ok(dead>=2&&dead<=4)
  }
 })
 test('Three independent orders, live sheets, Sunday report, growth and spirit are idempotent',()=>{
@@ -76,7 +79,7 @@ test('Three independent orders, live sheets, Sunday report, growth and spirit ar
  assert.equal(after.reports.at(0).date,thu+3*dayMS+3*3600000)
  assert.ok(after.reports[0].rows.every(r=>r.minutes<=90))
  assert.deepEqual(read(thu+4*dayMS).growth,after.growth)
- assert.ok(after.spirit>7&&after.spirit<8)
+ assert.ok(Math.abs(after.spirit-9.7)<.001)
  db.close()
 })
 test('Friendly queue pairs the oldest eligible manager, once and only after elimination',()=>{

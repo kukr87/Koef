@@ -41,6 +41,7 @@ function stadiumArt(o){
 }
 // Raised sleeves and arms replace the normal jersey entirely on the terrace.
 function terraceKit39(skin,slot){
+ if(slot==='terrace2')return flareKit40(skin)
  const color=kitColor(0),ink=kitInk(color),tilt=[-6,6,0][Number(slot.slice(-1))]
  const mirror=draw=>[-1,1].map(sign=>`<g transform="scale(${sign} 1)">${draw(sign)}</g>`).join('')
  const arm=sign=>{
@@ -68,13 +69,69 @@ function terraceKit39(skin,slot){
  <path fill="${skin}" stroke-width="2" d="M137 3Q123 7 110 -1L107 -14Q107 -25 114 -23L121 -11L136 -7"/>`)}
  <text x="0" y="-16" font-family="Arial" font-weight="900" letter-spacing="1" font-size="21" fill="${ink}" text-anchor="middle" stroke="none">NORTHBRIDGE</text></g></g>`
 }
+function supporterCap40(slot){
+ const color=kitColor(0),ink=kitInk(color)
+ const tilt=slot==='terrace0'?-5:slot==='terrace1'?5:0
+ return `<g transform="rotate(${tilt} 0 38)" stroke="#09152c" stroke-width="2.5" stroke-linejoin="round">
+ <path fill="#101933" d="M-53 44Q-53-9 0-10Q53-9 53 44Z"/>
+ <path fill="${color}" d="M-37 37Q-36-6 0-10Q36-6 37 37Z"/>
+ <ellipse cy="-10" rx="7" ry="3" fill="${color}"/>
+ <path d="M-31 18Q-25 1-9-5M-48 26Q-42 4-23 1" fill="none" stroke="#fff5"/>
+ <path fill="${ink}" stroke="none" d="M-13 1H13V8L5 6V20L0 24L-5 20V6L-13 8Z"/>
+ <path fill="#081224" opacity=".32" stroke="none" d="M-49 43Q0 30 49 43L39 65Q-4 49-42 63Z"/>
+ <path fill="${color}" d="M-53 35Q0 21 53 35L63 48Q62 56 45 51Q0 39-45 51Q-62 56-63 48Z"/>
+ <path stroke="${ink}" stroke-width="2" fill="none" d="M-59 48Q0 31 59 48"/>
+ </g>`
+}
+function flareKit40(skin){
+ const color=kitColor(0),ink=kitInk(color)
+ return `<g stroke="#151529" stroke-width="2.5" stroke-linejoin="round">
+ <!-- Left sleeve hangs alongside the body. -->
+ <path fill="${skin}" d="M82 217L88 285H128L122 213Z"/>
+ <path fill="${skin}" d="M-94 128L-125 104Q-134 97-132 82Q-131 61-126 25L-102 23Q-93 53-98 83L-73 104Z"/>
+ <path fill="#52192e" opacity=".3" stroke="none" d="M-106 27Q-103 59-108 82L-118 92L-108 89L-90 115L-76 105L-99 83Q-95 55-104 27Z"/>
+ <path fill="#ffe1ad" opacity=".65" stroke="none" d="M-122 32Q-128 65-126 88Q-120 71-122 32Z"/>
+ <path fill="${color}" d="M-29 138Q-59 135-76 91L-118 120Q-109 157-77 179L-84 284H76L80 223L126 218L111 166Q108 151 83 147L30 135Z"/>
+ <path fill="#071639" stroke="none" opacity=".58" d="M-77 179L-61 154L-65 211L-83 256ZM80 224L73 184L56 231L71 217L72 251ZM83 216L119 202L121 217Z"/>
+ <path fill="${ink}" d="M-119 119L-76 89L-70 99L-113 130ZM79 212L124 208L126 221L80 225Z"/>
+ <path fill="${skin}" d="M-28 108L-29 144Q0 174 29 144L28 108Z"/>
+ <g transform="translate(53 185) scale(.45)">${shieldArt(0)}</g>
+ <!-- Knit scarf, folded collar and striped ends. -->
+ <path fill="#111d38" d="M-38 132Q-67 151-61 251L-27 254L-12 166L22 257L56 252Q45 175 37 132Z"/>
+ <path fill="${color}" d="M-30 124Q-60 138-62 244L-27 250L-8 155L24 251L56 245Q51 135 30 124Q0 163-30 124Z"/>
+ <path fill="none" stroke="${ink}" stroke-width="7" d="M-60 214L-23 221M-61 228L-25 235M16 221L53 215M20 235L54 229"/>
+ <path fill="${color}" d="M-44 132Q0 155 44 132L48 159Q6 187-48 157Z"/>
+ <path stroke="${ink}" stroke-width="4" fill="none" d="M-41 151Q0 174 44 151"/>
+ <text transform="translate(-35 184) rotate(-79)" fill="${ink}" stroke="none" text-anchor="middle" font-size="10" font-weight="900">TRIUMPH</text>
+ <!-- Raised right fist around the flare handle. -->
+ <g transform="translate(-119 8) rotate(-13) scale(.92 1)">
+ <path fill="${skin}" d="M-15 22Q-29 5-17-16L13-13Q27-5 18 21L13 27L-12 26Z"/>
+ <rect x="-8" y="-53" width="16" height="94" rx="4" fill="#c32318"/>
+ <path d="M-8 -42H8M-8 -33H8M-8 31H8" stroke="#ffdeaa" stroke-width="5"/>
+ ${repeat18(4,i=>`<rect x="-21" y="${i*9-18}" width="${30-i*2}" height="11" rx="5" fill="${skin}" stroke="#763428" stroke-width="1.7"/>`)}
+ <path fill="${skin}" stroke="#77342c" d="M18 14Q24-5 12-14L-4-16Q-14-15-6-6L5-2L-1 13"/>
+ <circle cy="-54" r="100" fill="url(#flareGlow40)" stroke="none"/>
+ <g class="flame40" stroke="none">
+ <path fill="#ff4311" d="M-9-49Q-24-67-14-81L-11-71Q-2-82-8-100Q10-89 8-71L16-80Q22-62 9-49Z"/>
+ <path fill="#ffbb33" d="M-8-50Q-17-67-6-79L-5-68L2-88Q14-68 7-49Z"/>
+ <path fill="#fffce5" d="M-7-49Q-10-57-3-69L0-63L4-77Q11-59 7-49Z"/>
+ </g></g></g>`
+}
+function smoke40(){
+ return `<defs>
+ <radialGradient id="flareGlow40"><stop stop-color="#fff998"/><stop offset=".18" stop-color="#ff8c14" stop-opacity=".94"/><stop offset=".55" stop-color="#ff2d12" stop-opacity=".46"/><stop offset="1" stop-color="#ff1000" stop-opacity="0"/></radialGradient>
+ <radialGradient id="vapour40"><stop stop-color="#fff9ed" stop-opacity=".8"/><stop offset=".56" stop-color="#ffbea8" stop-opacity=".46"/><stop offset="1" stop-color="#ffa591" stop-opacity="0"/></radialGradient>
+ </defs>
+ <g fill="url(#vapour40)">${repeat18(16,i=>`<circle class="smoke40" cx="${268+i*8+Math.sin(i)*8}" cy="${32-i*3.4}" r="${16+i*2.3}" style="animation-delay:-${i*.39}s"/>`)}</g>
+ ${repeat18(14,i=>`<path class="spark40" stroke="#ffd278" stroke-width="2" d="M${269+Math.cos(i*4)*30} ${44+Math.sin(i*5)*22}l${Math.cos(i*4)*4} -5" style="animation-delay:-${i*.17}s"/>`)}`
+}
 function fanArt(){
  const color=kitColor(0),rand=randomFor(118)
  return `<svg class="art18" viewBox="0 0 800 270" role="img" aria-label="${tr('fans')}">${sky18(2)}
  ${repeat18(315,()=>`<circle cx="${rand(800)}" cy="${95+rand(175)}" r="${4+rand(7)}" fill="${['#3d5b86','#102442',color,'#b59786'][rand(4)]}"/>`)}
- ${[38,211,296,492,589,762].map((x,i)=>artPerson(x,145+rand(34),.5,21+i,null,'back'+i)).join('')}
- ${[[127,106,.74,11],[673,106,.74,12],[400,72,.93,15]].map(([x,y,s,id],i)=>artPerson(x,y,s,id,null,'terrace'+i)).join('')}
- ${repeat18(44,i=>`<path d="M${rand(790)} ${rand(105)}l${rand(14)-6} 7" stroke="${['#fff','#ffd473','#98f8ff'][i%3]}" stroke-width="3"/>`)}</svg>`
+ ${smoke40()}
+ ${[[127,106,.74,11],[673,106,.74,12],[400,101,.98,15]].map(([x,y,s,id],i)=>artPerson(x,y,s,id,null,'terrace'+i)).join('')}
+ ${repeat18(22,i=>`<path d="M${rand(790)} ${rand(105)}l${rand(14)-6} 7" stroke="${['#fff','#ffd473','#98f8ff'][i%3]}" stroke-width="3"/>`)}</svg>`
 }
 function officeArt(){
  const paper=(x,y,a=0)=>`<g transform="translate(${x} ${y}) rotate(${a})">

@@ -1,15 +1,22 @@
 if(typeof module!=="undefined"){var {basePlayer}=require("./progression")}
-const formations=['5-4-1','5-3-2','5-2-3','4-5-1','4-4-2','4-3-3','3-5-2','3-4-3','2-5-3']
-function slotsFor(formation){
+const formations=['5-4-1','5-3-2','5-2-3','4-5-1','4-4-2','4-3-3','3-5-2','3-4-3','2-5-3','5-5-0']
+// X coordinates are ordered left to right within each line. Old orders
+// without coordinates retain their original symmetrical positions.
+function slotsFor(formation,zones){
+ const defaults=[[],[0],[-2,2],[-2,0,2],[-2,-1,1,2],[-2,-1,0,1,2]]
+ let index=0
  return [1,...formation.split('-').map(Number)].flatMap((count,line)=>
-   Array.from({length:count},(_,i)=>({line,pass:line>=2,wide:(line===1||line===2)&&(i===0||i===count-1)})))
+   defaults[count].map(base=>{
+     const x=zones?.[index++]??(line===3?base/2:base)
+     return {line,x,pass:line>=2,wide:(line===1||line===2)&&Math.abs(x)===2}
+   }))
 }
 // Substitutes inherit the slot. A completed event log takes precedence over
 // planned changes, including conditional substitutions and injury cover.
 function trainingMinutes(plans,skill){
  const totals=new Map()
- for(const {formation,lineup,subs=[],changes} of plans){
-   const slots=slotsFor(formation)
+ for(const {formation,zones,lineup,subs=[],changes} of plans){
+   const slots=slotsFor(formation,zones)
    const replacements=changes??subs.filter(s=>!s.when)
    function add(id,minutes){
      if(id&&minutes>0)totals.set(id,Math.min(90,(totals.get(id)||0)+minutes))
@@ -69,7 +76,7 @@ function trainingPoints(intensity,assistant=0,minutes=90){
  return Math.min(70,intensity)*(100+5*assistant)/100*(creditedMinutes(minutes)/90)
 }
 // Weekly units. The best staff at 70% and 90 minutes earn 87.5 points.
-const sessionsNeeded=[1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,6,6,7,8,9]
+const sessionsNeeded=[1,1,1,1,1,1,2,2,2,2,3,3,3,3,3,3,3,4,4,4,5,5,5,6,7]
 function trainingDays(level){return 7*sessionsNeeded[level]}
 function workload(age,level,trainer=4,leadership=7){
  if(age>35||level>=25)return Infinity

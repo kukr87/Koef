@@ -38,5 +38,9 @@ test('Premium releases, shared replies and a single reversible vote per manager'
   assert.equal(send('order',{...plan,captain:35}).error,8)
   assert.deepEqual(send('check').order,plan)
   assert.equal(send('check',{},'Manager').order,null)
+  const custom={...plan,zones:[0,-2,-1,0,1,-1,0,1,2,-1,0],bench:[13,14,15,16,17,18],moves:Array(11).fill(0),effort:0,tactic:0,subs:[]}
+  assert.deepEqual(send('order',custom).order,custom)
+  assert.ok(send('order',{...custom,zones:custom.zones.with(1,-1)}).error)
+  assert.deepEqual(send('check').order,custom)
   db.close()
 })

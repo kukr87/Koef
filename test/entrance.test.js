@@ -1,0 +1,43 @@
+const test=require('node:test')
+const assert=require('node:assert/strict')
+const vm=require('node:vm')
+const fs=require('node:fs')
+const context={dictionary:{},headCoach45:name=>({name}),MatchEngine:require('../public/engine'),tr:key=>key}
+vm.runInNewContext(fs.readFileSync(require.resolve('../public/entrance'),'utf8'),context)
+const sides=['5-3-2','3-5-2'].map((formation,i)=>{
+ const players=Array.from({length:11},(_,n)=>({name:'Player '+(11*i+n)}))
+ return {name:'Club '+i,formation,players,lineup:players.map((_,n)=>10-n)}
+})
+for(const scheduled of [true,false]){
+ test('Starting elevens follow formation and broadcast clock, scheduled='+scheduled,()=>{
+   const game={sides,key:scheduled?'league':undefined,started:scheduled?0:52000}
+   const at=t=>context.entrance41(game,t)
+   assert.equal(at(5999).index,-2)
+   assert.equal(at(6000).index,-1)
+   const segments=Array.from({length:10},(_,i)=>at(12000+i*4000))
+   assert.deepEqual(segments.map((s,i)=>s.coach?i:null).filter(i=>i!=null),[4,9])
+   const lines=segments.filter(s=>s.players)
+   assert.deepEqual(lines.map(l=>l.players.length),[1,5,3,2,1,3,5,2])
+   assert.deepEqual(lines.flatMap(l=>l.players),sides.flatMap(s=>s.lineup.map(id=>s.players[id])))
+   assert.equal(at(51999).elapsed,3999)
+   assert.equal(at(52000),null)
+ })
+}
+
+test('goal and booking highlights respect reviews, side, scorer and elapsed time',()=>{
+ const game={started:0}
+ context.time32=(_,m)=>m*10000
+ context.revealDelay45=(_,e)=>e.wait||0
+ const goal={minute:1,type:'shot',goal:true,id:4,side:0}
+ const log=[goal,{...goal,side:1},{...goal,id:5},{...goal,offside:true},{...goal,minute:2,wait:5800}]
+ assert.equal(context.moment45(game,log,25799),null)
+ assert.equal(context.moment45(game,log,25800).goals,2)
+ assert.equal(context.moment45(game,log,29000),null)
+ log.push({minute:3,type:'card',yellow:true,side:1,id:2})
+ assert.equal(context.moment45(game,log,30000).e.id,2)
+})
+test('Final awards include replaced players and ignore the empty slot of a dismissed player',()=>{
+ const view={sides:[{players:{1:{},2:{},3:{}},lineup:[1,2],dismissed:[2]},{players:{4:{}},lineup:[4]}],
+ stats:[{stars:[4,0],departed:[{id:2,stars:3},{id:3,stars:9}]},{stars:[8]}]}
+ assert.deepEqual(Array.from(context.podium47(view),r=>r.id),[2,3])
+})

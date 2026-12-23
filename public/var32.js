@@ -62,7 +62,8 @@ function narrative32(e,sides){
 }
 function phase32(game,minute){
  const e=game.events.filter(e=>e.minute<=minute).at(-1)
- if(!e?.decision||e.minute!==minute)return 0
+ if(e?.minute!==minute)return 0
+ if(!e.decision)return e.type==='shot'&&Date.now()-game.started-time32(game,minute)>=reveal22?1:0
  const elapsed=Date.now()-game.started-time32(game,minute)
  return narrative32(e,game.sides).filter(([at])=>at<=elapsed).length
 }
@@ -113,7 +114,7 @@ function panel32(){
  return `<div class="controls32">${nationFlag(c.country)}
  <select aria-label="${t(21)}" onchange="filter32.country=this.value;filter32.tier=1;render()">${options(Object.keys(countries),nationName,c.country)}</select>
  <select aria-label="${t(12)}" onchange="filter32.tier=+this.value;render()">${options(Array.from({length:nationData(c.country).divisions},(_,i)=>i+1),division,c.tier)}</select>
- <select aria-label="${t(30)}" onchange="filter32.season=+this.value;render()">${options(Array.from({length:data.schedule.number-7},(_,i)=>data.schedule.number-i),n=>t(30)+' '+n,c.season)}</select></div>
+ <select aria-label="${t(30)}" onchange="filter32.season=+this.value;render()">${options(Array.from({length:data.schedule.number-7},(_,i)=>data.schedule.number-i),n=>t(30)+' '+season48(n),c.season)}</select></div>
  <div class="tabs16">${[tr('main27'),tr('assist27')+' 1',tr('assist27')+' 2'].map((n,i)=>`<button aria-pressed="${i===(c.role||0)}" onclick="filter32.role=${i};render()">${n}</button>`).join('')}</div><div id="board32">…</div>`
 }
 function panelSide32(){

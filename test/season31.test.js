@@ -16,7 +16,8 @@ test('Weekly growth follows target level, 70% ceiling, staff, minutes and linear
  assert.deepEqual(plan({age:36}),[])
  for(let level=0;level<25;level++){
    const weeks=workload(15,level,5,10)/trainingPoints(70,5)
-   assert.equal(weeks,[1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,6,6,7,8,9][level])
+   assert.equal(weeks,[1,1,1,1,1,1,2,2,2,2,3,3,3,3,3,3,3,4,4,4,5,5,5,6,7][level])
+   assert.deepEqual(plan({level,target:level+1}),[weeks])
    for(let age=15;age<=35;age++)assert.ok(Math.abs(workload(age,level,5,10)/87.5-weeks*(1+.01*(age-15)))<1e-10)
    assert.ok(workload(15,level,4,10)>workload(15,level,5,10))
    assert.ok(workload(15,level,5,9)>workload(15,level,5,10))

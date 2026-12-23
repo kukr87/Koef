@@ -1,0 +1,201 @@
+dictionary.special48=[
+ 'Рывок на скорости!,Мощный прорыв!,Техничный обводит соперника!,Неожиданный манёвр!,Навес со стандарта и удар головой!',
+ 'Burst of pace!,Power run!,Clever dribble!,Unexpected turn!,Set piece and header!',
+ 'Accélération !,Passage en force !,Dribble !,Geste inattendu !,Centre et tête !',
+ '¡Velocidad!,¡Potencia!,¡Regate!,¡Sorpresa!,¡Centro y remate de cabeza!',
+ 'Sprint!,Kraftvoller Lauf!,Dribbling!,Überraschung!,Flanke und Kopfball!',
+ 'Arranque!,Potência!,Drible!,Surpresa!,Cruzamento e cabeceio!'
+]
+dictionary.blunder48=['Неточный пас! Перехват у ворот.','Bad pass! Interception.','Passe ratée !','¡Pase fallido!','Fehlpass!','Passe errado!']
+dictionary.euro48=['Еврокубки','European cups','Coupes européennes','Copas europeas','Europapokale','Copas europeias']
+function review48(game,e){
+ const check=Justice.reviewTime(e)
+ if(!check)return ''
+ const time=Date.now()-game.started-time32(game,e.minute)
+ const start=['line','net'].includes(e.decision.kind)?3900:1750
+ const end=check-(e.decision.kind==='box'&&e.type==='shot'?2400:0)
+ if(time<start||time>=end)return ''
+ const {face,r}=officialPortrait44(assignment31(game),0,'var48')
+ return `<div class="moment45 review48" style="--shirt:#906534;--offset:-${time-start}ms">
+ <div class="star41 official44">${face}<div class="name41"><small>${tr('main27')}</small><strong>${esc(r.name)}</strong></div></div>
+ <div class="monitor48"><b>VAR</b><span>${e.minute}′</span></div></div>`
+}
+let replay48
+function timeline48(game,view,minute,pending=false){
+ const end=game.events.at(-1).minute
+ const max=Math.max(0,minute-Number(pending))
+ const historical=!!view.timeline
+ if(!historical&&!game.sides[0].frames&&!Object.values(game.sides[0].players)[0]?.skills)return lineReport(view.sides,view)
+ const picked=replay48?.game===game?replay48.picked:null
+ replay48={game,view,picked}
+ const at=Math.min(max,picked??max)
+ return `<div class="timeline48"><label>${icon(15)}<input type="range" min="0" max="${max}" value="${at}" aria-label="${tr('comparison7')}" oninput="scrub48(this)"><output>${stamp48(at,end)}</output></label><div>${zoneFrame48(at)}</div></div>`
+}
+function stamp48(m,end){return (m===end&&m>90?'90+'+(m-90):m===end?m:clockLabel47(m))+'′'}
+function scrub48(input){
+ const m=+input.value,root=input.closest('.timeline48')
+ replay48.picked=m===+input.max?null:m
+ root.querySelector('output').textContent=stamp48(m,replay48.game.events.at(-1).minute)
+ root.querySelector('div').innerHTML=zoneFrame48(m)
+}
+function zoneFrame48(m){
+ const {game,view}=replay48
+ const log=view.log.filter(e=>e.minute<=m)
+ const stats=view.timeline?view.timeline[m].map(z=>({z,total:z.reduce((a,b)=>a+b,0)})):MatchEngine.atMinute(game.sides,log,m).stats
+ const c=matchCounts(log)
+ const split=[...terms('laneNames'),tr('set')].map((label,i)=>`<span>${label}<b>${c.map(t=>t.lanes[i]||0).join(' : ')}</b></span>`).join('')
+ return row(tr('goals'),log.at(-1).score.join(' : '))+row(tr('chances7'),c.map(x=>x.shots).join(' : '))+ '<div class="split48">'+split+'</div>'+lineReport(view.sides,{stats})
+}
+function season48(n=data.schedule.number){return Math.max(1,n-7)}
+function tiers48(country){return Math.max(3,...(data.office.seats||[]).filter(r=>r.country===country).map(r=>1+Math.floor(Math.log2(1+(r.slot>>4)))))}
+function seat48(i){
+ if(i>=16)return null
+ const seats=data?.office?.seats||[]
+ const own=seats.find(r=>r.owner===data.user)?.slot??0
+ const slot=own-own%16+(i===own%16?0:i)
+ return seats.find(r=>r.country===data.office.country&&r.slot===slot)
+}
+const botKick48=`<g stroke="#0b1424" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+ <path d="M35 54L50 73 34 95H48M36 56L59 67 77 49 74 42M29 35L13 43 6 58M39 34L56 37 64 26" fill="none" stroke-width="14"/>
+ <path d="M35 54L50 73 34 95H48M36 56L59 67 77 49 74 42M29 35L13 43 6 58M39 34L56 37 64 26" fill="none" stroke="#c2d9ed" stroke-width="9"/>
+ <path fill="#718eaf" d="M19 31L38 27 49 53 29 61Z"/>
+ <path fill="#71f7ff" d="M24 36L40 33 35 47Z"/>
+ <g transform="rotate(-12 25 17)"><rect x="6" y="3" width="39" height="28" rx="10" fill="#edf8ff"/><rect x="14" y="11" width="30" height="14" rx="5" fill="#11263c"/><path stroke="#50f5ff" stroke-width="5" d="M25 17v2M37 17v2"/></g>
+ <circle cx="90" cy="29" r="14" fill="#fff"/><path fill="#101725" d="M89 23L96 27 94 34 86 34 84 27Z"/><path d="M89 23V16M94 34L99 39M86 34L80 38"/>
+ </g>`
+function botMark48(){return `<svg class="crest" viewBox="-2 0 109 104" aria-label="BOT">${botKick48}</svg>`}
+let metalSerial48=0
+function robot48(mini,kit){
+ const id='alloy'+(++metalSerial48),metal='url(#'+id+')'
+ const half=[-1,1].map(d=>`<g transform="scale(${d} 1)">
+  <rect x="42" y="57" width="14" height="39" rx="5" fill="${metal}"/>
+  <path d="M49 64V88" stroke="#132839" stroke-width="6"/><path d="M49 67V80" stroke="#54eafa"/>
+  <path fill="#678098" d="M12 20L32 25 44 41 46 63 27 60Z"/>
+  <path fill="#f7fcff" stroke="none" d="M17 25L31 30 40 44 41 55 35 45Z"/>
+  <path fill="#49617a" d="M44 84L45 103 22 127 14 108 26 94Z"/>
+  <path fill="#dfeaf3" d="M42 90L35 104 22 114 20 104Z"/>
+  <circle cx="36" cy="96" r="3" fill="#253b50"/>
+  <path stroke="#38869d" stroke-width="7" d="M9 74L33 69"/><path stroke="#87ffff" stroke-width="4" d="M9 74L33 69"/>
+  <path stroke="#fff" d="M16 73L27 71"/>
+ </g>`).join('')
+ return `<svg class="portrait" viewBox="${mini?'-85 0 170 170':'-134 0 268 348'}">
+ <defs><linearGradient id="${id}"><stop stop-color="#334357"/><stop offset=".18" stop-color="#8298aa"/><stop offset=".36" stop-color="#fff"/><stop offset=".53" stop-color="#ccdeef"/><stop offset=".8" stop-color="#647b94"/><stop offset="1" stop-color="#24344c"/></linearGradient></defs>
+ ${entranceKit41({color:'#314567',club:1,...kit,bot:true},metal)}
+ <g stroke="#101b2a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+ <path fill="${metal}" d="M-46 54Q-44 15 0 15T46 54V97L20 128 12 134H-12L-20 128 -46 97Z"/>
+ <path fill="#34495f" d="M-16 19L-10 46 0 53 10 46 16 19Q0 14-16 19"/>
+ <path stroke="#67ebff" d="M0 26V41"/>
+ <path fill="#071320" d="M-44 55L0 62 44 55V83L14 95 0 86 -14 95 -44 83Z"/>
+ <path fill="#223a51" stroke="none" d="M-40 59L29 65 0 72Z"/>
+ <path fill="${metal}" d="M0 77L12 98 23 107 16 129 0 135 -16 129 -23 107 -12 98Z"/>
+ <path fill="#182a3e" d="M-15 107H15L10 120H-10Z"/>
+ <path stroke="#899fad" d="M-9 111H9M-7 116H7"/>
+ ${half}</g></svg>`
+}
+function europe48(){
+ return card(tr('euro48'),row(tr('xp34'),'+0.20')+data.office.seats.filter(r=>r.slot<4&&countries[r.country].continent===0).map(r=>row(nationFlag(r.country)+' '+teams[r.slot],esc(r.owner))).join(''),13)
+}
+function allTV48(r){
+ const list=watched34(),prefix=data.schedule.rounds[r-1].fixture+'-'
+ const on=Array.from({length:8},(_,i)=>list[prefix+i]).every(Boolean)
+ return playIcon20({},on).replace('toggle34(this)','watchRound48('+r+')').replace('</button>',' ×8</button>').replace('watch20','watch20 all48')
+}
+function watchRound48(r){
+ const list=watched34(),date=data.schedule.rounds[r-1]
+ const items=leagueData(8).rounds[r-1].map(({home,away},i)=>({key:date.fixture+'-'+i,at:date.at,fixture:date.fixture,pair:[home,away].map(id=>({name:teams[id],id}))}))
+ const remove=items.every(g=>list[g.key])
+ for(const item of items)if(remove)delete list[item.key];else list[item.key]=item
+ localStorage['watch34:'+data.user]=JSON.stringify(list)
+ render()
+}
+function ratings48(view){
+ return view.sides.map((s,i)=>ratings22(s,null,view.stats[i])).join('')
+}
+function fixtureTools48(ref){
+ if(!ref.kickoff||ref.kickoff<=Date.now()+clockDelta22||!['league','cup'].includes(ref.kind))return ''
+ const key=Object.keys(data.schedule.matchIds).find(k=>data.schedule.matchIds[k]===ref.id&&k.split('-').length===4)
+ if(!key)return ''
+ const fixture=key.slice(0,key.lastIndexOf('-')),cup=ref.kind==='cup'
+ const date=(cup?data.schedule.tuesdays:data.schedule.rounds).find(d=>d.fixture===fixture)
+ if(!date||!ref.home||!ref.away)return ''
+ const pair=[ref.home,ref.away].map(name=>({name,id:teams.includes(name)?teams.indexOf(name):129+nationalSeeds().findIndex(c=>c.name===name)}))
+ return (pair.some(c=>!c.id)?planButton(cup,false,fixture):'')+watch34(date,...pair,key.split('-').at(-1))
+}
+function watchBar48(){
+ const watched=watched34(),list=liveList34().filter(g=>watched[g.key]||g.at<=Date.now()+clockDelta22)
+ if(!list.length)return ''
+ return '<div class="watchbar48">'+list.map(g=>{
+   const active=g.at<=Date.now()+clockDelta22
+   const id=data.schedule.matchIds[g.key]
+   return `<button onclick="${active?"watchNow34(liveList34().findIndex(g=>g.key==='"+g.key+"'))":"openMatch38("+id+")"}"><small>${active?'● LIVE':date26(g.at)+' · 14:00'}</small>${g.pair.map(c=>'<span>'+fixtureBadge20(c)+esc(c.name)+'</span>').join('')}<b data-watch48="${esc(g.key)}"></b></button>`
+ }).join('')+'</div>'
+}
+const tickerCache48=new Map()
+function ticker48(){
+ const buttons=document.querySelectorAll('[data-watch48]')
+ if(!buttons.length)return
+ const games=liveList34()
+ for(const b of buttons){
+  const g=games.find(g=>g.key===b.dataset.watch48)
+  if(!g||g.at>Date.now()+clockDelta22)continue
+  const own=g.pair.some(c=>!c.id),live=own?data.coach.live:data.schedule.streams?.[g.key]
+  if(own&&!live)continue
+  if(!tickerCache48.has(g.key)||live&&!tickerCache48.get(g.key).published){
+   const sides=live?.sides||g.pair.map(c=>({...rivalSheet(c.id),weather:MatchEngine.weatherAt(g.at,g.pair[0].id)}))
+   const crew=live?.crew||Officials.assignment('GB',1,8,g.at>>>0)
+   tickerCache48.set(g.key,{started:g.at,key:g.key,published:!!live,events:live?.events||MatchEngine.simulate(sides,g.at+7200000,crew)})
+  }
+  const game=tickerCache48.get(g.key),minute=minute16(game)
+  const score=game.events.filter(e=>e.minute<=minute).at(pending20(game,minute)?-2:-1)?.score
+  if(score)b.textContent=clockLabel47(minute)+'′ · '+(own&&g.pair[1].id===0?score.slice().reverse():score).join(' : ')
+ }
+}
+setInterval(ticker48,1500)
+function openSeat48(i){
+ if(!i)return go(0)
+ const seat=seat48(i)
+ if(seat)return visitManager22(seat.owner)
+}
+dictionary.bot57=[
+ 'Этот клуб никому не принадлежит. Им управляет робот, который всегда играет по схеме 4-4-2.',
+ 'This club has no owner. A bot always plays 4-4-2.',
+ 'Ce club est sans propriétaire. Un robot joue toujours en 4-4-2.',
+ 'Este club no tiene dueño. Un robot juega siempre con un 4-4-2.',
+ 'Dieser Verein hat keinen Besitzer. Ein Bot spielt immer im 4-4-2.',
+ 'Este clube não tem dono. Um robô joga sempre em 4-4-2.'
+]
+const botTarget57='[data-bot57], .teamRating:has(>svg[aria-label="BOT"]), .line>div:has(>svg[aria-label="BOT"]), .scorer small:has(>svg[aria-label="BOT"]), .tie>div:has(>svg[aria-label="BOT"]), .liveScore16>div:has(>svg[aria-label="BOT"])'
+let botTip57,botTimer57
+function hideBot57(){
+ clearTimeout(botTimer57)
+ botTip57?.remove()
+}
+function showBot57(target){
+ hideBot57()
+ const tip=botTip57=document.createElement('div')
+ tip.className='botTip57'
+ tip.setAttribute('role','tooltip')
+ tip.textContent=tr('bot57')
+ document.body.append(tip)
+ const r=target.getBoundingClientRect()
+ tip.style.left=Math.max(8,Math.min(innerWidth-tip.offsetWidth-8,r.left+(r.width-tip.offsetWidth)/2))+'px'
+ tip.style.top=(r.top>tip.offsetHeight+12?r.top-tip.offsetHeight-7:r.bottom+7)+'px'
+}
+document.addEventListener('pointerover',e=>{
+ const target=e.target.closest(botTarget57)
+ if(target&&e.pointerType==='mouse'&&!target.contains(e.relatedTarget))showBot57(target)
+})
+document.addEventListener('pointerout',e=>{
+ const target=e.target.closest(botTarget57)
+ if(target&&e.pointerType==='mouse'&&!target.contains(e.relatedTarget))hideBot57()
+})
+document.addEventListener('click',e=>{
+ const target=e.target.closest(botTarget57)
+ if(!target)return hideBot57()
+ e.preventDefault()
+ e.stopPropagation()
+ showBot57(target)
+ botTimer57=setTimeout(hideBot57,4500)
+},true)
+window.addEventListener('scroll',hideBot57,true)
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hideBot57()})

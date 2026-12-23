@@ -45,7 +45,7 @@ test('final report keeps the original events and ratings without sharing player 
  reports.setup(db)
  const sides=[engine.rival(0),engine.rival(1)]
  const events=engine.simulate(sides,777,crew)
- const view=engine.atMinute(sides,events,90)
+ const view=engine.atMinute(sides,events,events.at(-1).minute)
  const schedule=calendar(Date.now()+7*week,Date.now())
  schedule.games=[{id:17,status:1,at:12345,host:'A',guest:'B',score:view.score}]
  const ids=registry.catalog(db,'A',schedule,{league1:view.score},[],Date.now())

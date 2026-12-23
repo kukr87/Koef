@@ -4,8 +4,16 @@ function matchId37(key){
  const id=data.schedule.matchIds?.[key]
  return id?`<a class="open38" href="#match/${id}" data-match="${id}" aria-label="${tr("match37")}" title="${tr("match37")}">${icon(15)}</a>`:""
 }
-function broadcastId37(game){
- return copyId34(game.key?data.schedule.matchIds[game.key]:game.publicId)
+function matchFacts44(game,ref){
+ const [type,,round]=game?.key?.split('-')||[]
+ const kind=ref?.kind||type||'demo',stage=ref?.stage??Number(round)
+ const {country,tier}=game?.crew||registry31()
+ const competition={cup:t(13),friendly:tr('friendly26'),premium:t(73)}[kind]||division(tier)
+ const phase=kind==='demo'?tr('demoGame'):stage?(kind==='league'?t(33)+' '+stage:roundName(stage)):''
+ const id=ref?.id??(game?.key?data.schedule.matchIds[game.key]:game?.publicId)
+ return card(nationFlag(country)+' '+nationName(country),
+   `<div class="matchFacts44"><strong>${competition}</strong>${phase?'<span>'+phase+'</span>':''}</div>`+
+   row(tr('match37'),copyId34(id))+(ref?.manager?row(t(10),esc(ref.manager)):''),15)
 }
 async function registerDemo37(game){
  try{
@@ -100,18 +108,19 @@ function prepare38(ref,saved){
  const local=demoArchive().find(g=>g.publicId===ref.id||g.key&&data.schedule.matchIds[g.key]===ref.id)
  const started=ref.kickoff||ref.id*86400000
  if(local&&!saved&&!local.key){
-  const view=MatchEngine.atMinute(local.sides,local.events,90)
+  const view=MatchEngine.atMinute(local.sides,local.events,local.events.at(-1).minute)
   return {ref,game:{...local,report38:true},view}
  }
  if(!ref.result)return {ref}
  const score=ref.result.split(':').map(Number)
  const names=[ref.home,ref.away]
- let view,crew,sample=false
+ let view,crew,initial,sample=false
  if(saved){
   view=saved.view;crew=saved.crew
   if(ref.manager&&ref.away===teams[0]){
    for(const k of ['sides','stats','attempts','score'])view[k].reverse()
    view.possession=1-view.possession
+   view.timeline?.forEach(z=>z.reverse())
    for(const event of view.log){
     if(event.side!=null)event.side=1-event.side
     event.score?.reverse()
@@ -123,7 +132,8 @@ function prepare38(ref,saved){
   }))
  }else{
   const ids=names.map(name=>teams.includes(name)?teams.indexOf(name):129+nationalSeeds().findIndex(c=>c.name===name))
-  const sides=ids.map(rivalSheet)
+  const sides=initial=ids.map(i=>rivalSheet(i))
+  sides.forEach(s=>s.weather=MatchEngine.weatherAt(started,ids[0]))
   crew=Officials.assignment('GB',1,8,started>>>0)
   let log=MatchEngine.simulate(sides,started+7200000,crew)
   // Historical seed fixtures predate snapshots. Keep the published score authoritative.
@@ -132,12 +142,12 @@ function prepare38(ref,saved){
    sample=true
    log=reconstruct38(log,sides,score)
   }
-  view=MatchEngine.atMinute(sides,log,90)
+  view=MatchEngine.atMinute(sides,log,log.at(-1).minute)
  }
- view.sides.forEach((s,i)=>s.name=esc(names[i]))
+ view.sides.forEach((s,i)=>{s.name=esc(names[i]);s.awayKit=i===1})
  const decider=ref.kind==='cup'&&view.score[0]===view.score[1]&&score[0]!==score[1]
  if(decider)view.score=score
- const game={started,crew,events:view.log,sides:view.sides,report38:true,capacity:10000,stadium:ref.home+' Arena',...saved?.attendance}
+ const game={started,crew,events:view.log,sides:initial||view.sides,report38:true,capacity:10000,stadium:ref.home+' Arena',...saved?.attendance}
  return {ref,view,game,sample,decider}
 }
 function reconstruct38(log,sides,target){
@@ -165,23 +175,24 @@ function matchPage38(){
  const {ref,view,sample,decider}=report38
  const type={league:t(12),cup:t(13),premium:t(73),friendly:tr('friendly26'),demo:tr('demoGame')}[ref.kind]
  const stage=ref.stage?(ref.kind==='league'?t(33)+' '+ref.stage:roundName(ref.stage)):''
- const title=[type,ref.season?t(30)+' '+ref.season:'',stage].filter(Boolean).join(' · ')
+ const title=[type,ref.season?t(30)+' '+season48(ref.season):'',stage].filter(Boolean).join(' · ')
  const time=ref.kickoff?new Date(ref.kickoff).toLocaleString(locale(),{dateStyle:'medium',timeStyle:'short',timeZone:data.schedule.zone})+' · '+data.schedule.zone:''
  const header=`<h2>${icon(15)}${title}${backButton38(0,15)}</h2><div class="stamp38">${time}${sample?'<strong>'+tr('sample38')+'</strong>':''}</div>`
  if(!view){
+  const buttons=fixtureTools48(ref)
   const active=liveList34().findIndex(g=>data.schedule.matchIds[g.key]===ref.id&&g.at<=Date.now()+clockDelta22)
   const demo=currentDemo()
-  const running=demo?.publicId===ref.id&&minute16(demo)<90
-  return `<article>${header}<div class="detail37"><div><span>${esc(ref.home||tr('waiting'))}</span><b>–</b><span>${esc(ref.away||tr('waiting'))}</span></div>${running?'<button class="more" onclick="go(7,22)">● LIVE</button>':active>=0?'<button class="more" onclick="watchNow34('+active+')">● LIVE</button>':ref.kind==='demo'?tr('demoGame'):tr('waiting')}</div></article>`
+  const running=demo?.publicId===ref.id&&!finished47(demo)
+  return `<article>${header}<div class="detail37"><div><span>${esc(ref.home||tr('waiting'))}</span><b>${buttons||"–"}</b><span>${esc(ref.away||tr('waiting'))}</span></div>${running?'<button class="more" onclick="go(7,22)">● LIVE</button>':active>=0?'<button class="more" onclick="watchNow34('+active+')">● LIVE</button>':ref.kind==='demo'?tr('demoGame'):tr('waiting')}</div></article>`
  }
  const {sides,stats,log}=view
- return `<article class="archivedGame">${header}${liveScore16(view,90)}${decider?row(tr('decider38'),ref.result):''}${sharedPitch(sides,stats,'final')}${changes20(view,true)}</article>`+
- card(tr('comparison7'),lineReport(sides,view),12)+card(tr('commentary'),log.map(e=>event27(e,sides)).join(''),15)
+ return `<article class="archivedGame">${header}${liveScore16(view,90)}${decider?row(tr('decider38'),ref.result):''}${sharedPitch(sides,stats,'final')}${changes20(view,true)}</article>${awards47(view)}`+
+ card(tr('comparison7'),timeline48(report38.game,view,view.log.at(-1).minute),12)+card(tr('commentary'),log.map(e=>event27(e,sides)).join(''),15)
 }
 function matchAside38(){
  const {ref,view,game}=report38
- const info=card(tr('match37'),row(ref.manager?esc(ref.manager):tr('match37'),copyId34(ref.id)),15)
+ const info=matchFacts44(game,ref)
  if(!view)return info
- const pct=Math.round(view.possession*100)
- return info+card(tr('rating7'),view.sides.map((s,i)=>row(s.name,view.stats[i].total.toFixed(1))).join('')+row(tr('mid'),pct+'% · '+(100-pct)+'%')+row(tr('chances7'),view.attempts.join(' : ')),12)+reportAside(game,view)+crew27(game,view.log)
+
+ return info+ratings48(view)+card(tr('rating7'),view.sides.map((s,i)=>row(s.name,view.stats[i].total.toFixed(1))).join('')+row(tr('chances7'),view.attempts.join(' : ')),12)+reportAside(game,view)+crew27(game,view.log)
 }

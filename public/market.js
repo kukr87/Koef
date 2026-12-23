@@ -14,10 +14,10 @@ if(location.hash.startsWith('#manager/')){
  try{visit22=decodeURIComponent(location.hash.slice(9))}catch{visit22=''}
 }
 let clockDelta22=0
-function ratings22(side,neutral){
+function ratings22(side,neutral,snapshot){
  if(side.lineup.some(id=>!id))return ''
- const {total,z}=MatchEngine.rate(side)
- return `<div class="rating22"><header>${icon(12)}${tr('rating22')}<strong>${total.toFixed(1)}</strong></header><div>${z.map((n,i)=>{
+ const {total,z}=snapshot||MatchEngine.rate(side)
+ return `<div class="rating22"><header>${icon(12)}${snapshot?esc(side.name):tr('rating22')}<strong>${total.toFixed(1)}</strong></header><div>${[4,5,6,3,0,1,2].map(i=>{const n=z[i]
    const diff=neutral?n-neutral.z[i]:0
    return `<div class="zone22"><small>${terms('zoneLabels')[i]}</small><b>${n.toFixed(1)}</b>${Math.abs(diff)>=.05?`<em class="${diff>0?'increase':'decrease'}">${diff>0?'+':''}${diff.toFixed(1)}</em>`:''}</div>`
  }).join('')}</div></div>`
@@ -61,7 +61,7 @@ function lotBody22(l){
  l.leader===data.user?`<div class="leading22">✓ ${tr('lead22')}</div>`:
  `<form class="raise22" onsubmit="event.preventDefault();api('raise',{id:${l.id},amount:+this.elements.amount.value})"><label>${tr('minimum22')} ${l.leader?'+8%':''}<input name="amount" type="number" min="${l.minimum}" max="1000000000000" value="${l.minimum}" required></label><button>${tr('offer18')}</button></form>`
  return `<div class="lotHead22"><button class="managerLink22" onclick="visitManager22('${esc(l.seller)}')">${tr('seller22')} · ${esc(l.seller)} ›</button>${clock22(l.ends)}</div>
- ${playerCard({...p,specialty:specialtyFor(p.face,p.role)},true)}
+ ${playerCard({...p,specialty:p.specialty===undefined?specialtyFor(p.face,p.role):p.specialty},true)}
  ${row(tr(l.leader?'leader22':'opening22')+(l.leader?` · <button onclick="visitManager22('${l.leader}')">${badge(0)} Northbridge FC · ${esc(l.leader)} ›</button>`:''),money(l.price))}${bid}<p class="notice22">${tr('rules22')}</p>`
 }
 function visitManager22(name){
@@ -86,5 +86,5 @@ function viewPrivate22(i){
  openProfile38('player-id',p.publicId)
 }
 function privateBody38(p){
- return copyId34(p.publicId)+`<div class="private22">${portrait(p.face,p.num,false,null,'visit'+p.publicId)}<div>${row(tr('age'),ageText(p.age))}${row(tr('total'),p.total)}${row(tr('pay'),money(p.pay))}${row(tr('fitness'),p.fitness+'/25')}${row(tr('stamina'),p.stamina+'/25')}</div></div><p class="notice22">${tr('restricted22')}</p>`
+ return copyId34(p.publicId)+`<div class="private22">${portrait(p.face,p.num,false,null,'visit'+p.publicId,null,p)}<div>${row(tr('age'),ageText(p.age))}${row(tr('total'),p.total)}${row(tr('pay'),money(p.pay))}${row(tr('fitness'),p.fitness+'/25')}${row(tr('stamina'),p.stamina+'/25')}</div></div><p class="notice22">${tr('restricted22')}</p>`
 }

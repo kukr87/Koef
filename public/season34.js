@@ -73,7 +73,7 @@ function gameName34(g){
  return tr('friendly26')+' · '+esc(g.host===data.user?g.guest:g.host)
 }
 function clubCalendar34(){
- return card(tr('calendar26')+' · '+data.schedule.number,allGames34().map(g=>{
+ return card(tr('calendar26')+' · '+season48(),allGames34().map(g=>{
   const score=g.status?(g.host===data.user?g.score:g.score?.slice().reverse()):data.coach.scores[g.round?'league'+g.round:'cup'+g.cup]
   return row(matchId37(g.fixture+(g.round?'-0':''))+gameName34(g)+'<small>'+date26(g.at)+' · '+time34(g.at)+'</small>',score?score.join(' : '):g.at>Date.now()?planButton(!g.round,false,g.fixture):g.round&&g.round<=currentRound26()?oldScore26(g.round):'● LIVE')
   }).join(''),15)+friendlies26()+demoList38()
@@ -91,14 +91,15 @@ function trainingWeek34(skill){
    const plan=g.record||record||data.orders[g.fixture]
    const list=plan?trainingMinutes([plan],skill):new Map()
    if(plan)plans.push(plan)
-   return `<details class="week34" open><summary>${date26(g.at)} · ${gameName34(g)} <b>${list.size}</b></summary>${team.filter(p=>list.has(p.id)).map(p=>`<div class="trainee active">${miniPlayer(p,g.fixture)}${trait34(p)}<div>${p.name}</div><b>${p.skills[skill]}/25</b><strong>${list.get(p.id)}′</strong></div>`).join('')|| (g.at>Date.now()?planButton(!g.round,false,g.fixture):'—')}</details>`
+   return `<details class="week34" open><summary>${date26(g.at)} · ${gameName34(g)} <b>${list.size}</b></summary>${team.filter(p=>list.has(p.id)).map(p=>`<div class="trainee active">${miniPlayer(p,g.fixture)}<span>${trait34(p)}</span><div>${p.name}</div><b>${p.skills[skill]}/25</b><strong>${list.get(p.id)}′</strong></div>`).join('')|| (g.at>Date.now()?planButton(!g.round,false,g.fixture):'—')}</details>`
  }).join('')
  const totals=trainingMinutes(plans,skill)
- return row(tr('included'),totals.size)+rows+`<details class="week34"><summary>${tr('portion26')} · 90 min</summary>${team.map(p=>row(p.name,(totals.get(p.id)||0)+'′')).join('')}</details>`
+ return row(tr('included'),totals.size)+rows
 }
 function leagueCalendar34(){
- const start=leaguePage34*5
- return card(tr('calendar26'),pager34('leaguePage34',6,t(33)+' '+(start+1)+' – '+(start+5))+'<div class="weeks34">'+Array.from({length:5},(_,i)=>roundPanel(start+i+1,true)).join('')+'</div>',15)
+ const size=3,start=leaguePage34*size,total=data.schedule.rounds.length
+ const end=Math.min(total,start+size)
+ return card(tr('calendar26'),pager34('leaguePage34',Math.ceil(total/size),t(33)+' '+(start+1)+' – '+end)+'<div class="weeks34">'+Array.from({length:end-start},(_,i)=>roundPanel(start+i+1,true)).join('')+'</div>',15)
 }
 function teamRating34(id){
  const team=id?rivalSheet(id):mySheet()
@@ -122,7 +123,7 @@ function saves34(){
      keepers.set(key,k)
    }
  }
- return card('🧤 '+tr('saves34'),[...keepers.values()].sort((a,b)=>b.count-a.count).slice(0,5).map((k,i)=>`<div class="scorer"><span>${i+1}</span><div>${k.name}<small>${badge(k.club)}${teams[k.club]}</small></div><b>${k.count}</b></div>`).join(''),12)
+ return card('🧤 '+tr('saves34'),[...keepers.values()].sort((a,b)=>b.count-a.count).slice(0,5).map((k,i)=>`<div class="scorer"><span>${i+1}</span><div>${k.name}<small>${badge(k.club)}${teams[k.club]}</small></div><b>${k.count}</b></div>`).join(''),null)
 }
 function watched34(){
  const list=JSON.parse(localStorage['watch34:'+data.user]||'{}')
@@ -154,7 +155,10 @@ function liveList34(){
  const draw34=cupRounds29(nationalSeeds().map((c,i)=>({...c,seed:i+1,mine:c.id===0})),false)
  for(const g of allGames34().filter(g=>g.at+7200000>now)){
    const key=g.fixture+'-0'
-   if(g.round)items[key]={key,fixture:g.fixture,at:g.at,pair:[{id:0,name:teams[0]},{id:g.opponent,name:teams[g.opponent]}]}
+   if(g.round&&!items[key]){
+     const {home,away}=leagueData(8).rounds[g.round-1][0]
+     items[key]={key,fixture:g.fixture,at:g.at,pair:[home,away].map(id=>({id,name:teams[id]}))}
+   }
    if(g.cup){
      const rounds=draw34
      const game=rounds.find(r=>r.length===g.cup)?.find(m=>m.a?.mine||m.b?.mine)
@@ -169,7 +173,7 @@ function liveList34(){
 function livePanel34(){
  const friend=data.schedule.games.find(g=>g.live)?.live
  const upcoming=data.schedule.games.filter(g=>g.status===1&&g.at>Date.now()).map(g=>row(matchId37('friendly-'+g.at)+tr('friendly26')+' · '+esc(g.host===data.user?g.guest:g.host),date26(g.at)+' · '+time34(g.at))).join('')
- const friendly=friend?card(tr('friendly26')+' · '+friend.minute+'′',row(matchId37("friendly-"+data.schedule.games.find(g=>g.live).at)+friend.sides.map(t=>esc(t.name)).join(' – '),friend.score.join(' : '))+sharedPitch(friend.sides,friend.stats)+friend.events.slice().reverse().map(e=>event27(e,friend.sides)).join(''),7):''
+ const friendly=friend?card(tr('friendly26')+' · '+clockLabel47(friend.minute)+'′',row(matchId37("friendly-"+data.schedule.games.find(g=>g.live).at)+friend.sides.map(t=>esc(t.name)).join(' – '),friend.score.join(' : '))+sharedPitch(friend.sides,friend.stats,'friendly',stands51(friend,friend.sides))+friend.events.slice().reverse().map(e=>event27(e,friend.sides)).join(''),7):''
  return friendly+card(t(7),upcoming+liveList34().map((g,i)=>row(matchId37(g.key)+g.pair.map(c=>esc(c.name)).join(' – '),g.at>Date.now()+clockDelta22?date26(g.at)+' · 14:00':`<button class="action18" onclick="watchNow34(${i})">● LIVE</button>`)).join(''),7)
 }
 function watchNow34(i){
@@ -181,7 +185,7 @@ function referrals34(){
  return row(t(24),data.refs)+`<section><input readonly onclick="this.select()" value="${location.origin}/?ref=${encodeURIComponent(data.user)}"><button class="copy" onclick="copy34(this,this.previousElementSibling.value)">⧉</button></section>`+[14,30].map((days,i)=>row((i+1)*10+' · Premium '+days+' '+tr('days'),`<button class="action18" ${data.refs<(i+1)*10||data.redeemed.includes(days)?'disabled':''} onclick="api('redeem',{days:${days}})">${data.redeemed.includes(days)?'✓':tr('redeem34')}</button>`)).join('')
 }
 function managers34(){
- return card(tr('managers34')+' · '+t(27)+' · TOP 10',data.office.managers.map((m,i)=>`<button class="rank18" onclick="visitManager22('${m.owner}')">${rankMark(i)}<span>${esc(m.owner)}<small>${division(m.division)}</small></span><b>#${m.place}</b></button>`).join('')||row(t(52)),10)
+ return managerTop59(data.office.country)
 }
 function premiumAside34(){
  return card('Premium',row(tr('support'),data.club.premium?'✓':'—')+`<button class="more" onclick="go(10,24)">${t(24)} · ${data.refs} →</button>`,1)
@@ -199,5 +203,5 @@ function visitorAside34(){
  if(!v||!o)return ''
  const friend=data.friends.some(f=>f.name===v.name)||data.social.sent.includes(v.name)
  const at=data.schedule.dates[0]
- return card(esc(v.name),`<button class="more" ${friend?'disabled':''} onclick="api('friend',{target:'${v.name}'})">${friend?'✓':'＋'} ${t(50)}</button><button class="more" onclick="recipient='${v.name}';go(9)">${labels[9][lang]} →</button><button class="more" ${at?'':'disabled'} onclick="api('invite26',{at:${at},guest:'${v.name}'})">${tr('friendly26')} →</button>`,8)+card(tr('clubHistory'),seasons.map(seasonRow).join(''),15)+card(t(34),standings(6,visitorTable34(o)),12)+card(tr('deals'),o.trades.map(r=>row(esc(r.playerName),money(r.price))).join('')||row(t(52)),3)+card(tr('awards'),honoursPage(),13)+card(tr('uniform'),kits(o.colors||[o.kit||'#113675','#113675','#f6f9ff','#135fee']),11)
+ return card(esc(v.name),`<button class="more" ${friend?'disabled':''} onclick="api('friend',{target:'${v.name}'})">${friend?'✓':'＋'} ${t(50)}</button><button class="more" onclick="recipient='${v.name}';go(9)">${labels[9][lang]} →</button><button class="more" ${at?'':'disabled'} onclick="api('invite26',{at:${at},guest:'${v.name}'})">${tr('friendly26')} →</button>`,8)+card(tr('clubHistory'),seasons.map(seasonRow).join(''),15)+card(t(34),standings(6,visitorTable34(o)),12)+card(tr('deals'),o.trades.map(r=>row(esc(r.playerName),money(r.price))).join('')||row(t(52)),3)+card(tr('awards'),honoursPage(),13)+card(tr('uniform'),kits(o.colors||[o.kit||'#113675','#113675','#f6f9ff','#135fee'],false,o.patterns||[0,0]),11)
 }

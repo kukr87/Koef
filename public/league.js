@@ -55,17 +55,17 @@ function managerFacts(){
 }
 function leagueTable(year){
   const archived=year!==8
-  const name=archived?division(seasons.find(s=>s[0]===year)[1]):t(28)
-  return `<article class="leagueTable"><h2>${flag} ${name}<small>${t(30)} ${archived?year:data.schedule.number} · ${archived?tr('complete'):t(33)+' '+currentRound26()}</small></h2>
+  const name=archived?division(seasons.find(s=>s[0]===year)[1]):division(data.office.sponsor.division)
+  return `<article class="leagueTable"><h2>${flag} ${name}<small>${t(30)} ${season48(archived?year:data.schedule.number)} · ${archived?tr('complete'):t(33)+' '+currentRound26()}</small></h2>
   <div class="standings36"><table><thead><tr><th>#</th><th>${t(35)}</th><th>${t(36)}</th><th>${t(40)}</th><th>${t(41)}</th><th>${t(42)}</th><th>${tr('score')}</th><th>${tr('difference')}</th><th>${t(37)}</th></tr></thead>
-  <tbody>${leagueData(year).table.map((c,i)=>`<tr class="${c.id===0?'ours':''}"><td>${rankMark(i)}</td><td><div>${badge(c.id)}${teams[c.id]}</div></td><td>${c.played}</td><td>${c.won}</td><td>${c.drawn}</td><td>${c.lost}</td><td>${c.for}:${c.against}</td><td>${c.diff>0?'+':''}${c.diff}</td><td>${c.pts}</td></tr>`).join('')}</tbody></table></div>
+  <tbody>${leagueData(year).table.map((c,i)=>`<tr class="${c.id===0?'ours':''}"><td>${rankMark(i)}</td><td><div class="teamLink48" ${c.id&&!seat48(c.id)?'data-bot57':`onclick="openSeat48(${c.id})"`}>${badge(c.id)}${teams[c.id]}</div></td><td>${c.played}</td><td>${c.won}</td><td>${c.drawn}</td><td>${c.lost}</td><td>${c.for}:${c.against}</td><td>${c.diff>0?'+':''}${c.diff}</td><td>${c.pts}</td></tr>`).join('')}</tbody></table></div>
   <div class="leagueKey"><span>${tr('up')}</span><span>${tr('down')}</span>
-  ${archived?`<button onclick="selectSeason(8)">← ${tr('returnLive')}</button>`:''}</div></article>`
+</div></article>`
 }
 function roundPanel(r,calendar=false){
   if(r<1||r>30)return ''
   const past=r<=currentRound26(),date=data.schedule.rounds[r-1]
-  return `<div class="round"><h2>${calendar?t(33):past?tr('lastRound'):tr('nextRound')}<b>${r}</b></h2><div class="matchDate">${matchDate(r)} · 14:00</div>
+  return `<div class="round"><h2>${calendar?t(33):past?tr('lastRound'):tr('nextRound')}<b>${r}</b>${past?'':allTV48(r)}</h2><div class="matchDate">${matchDate(r)} · 14:00</div>
     ${leagueData(8).rounds[r-1].map((g,i)=>{
      const mine=!g.home||!g.away
      const orders=!past&&mine&&date.at>Date.now()
@@ -86,10 +86,28 @@ function leaguePage(){
   `<article class="leagueChat"><h2>${icon(5)}${tr('leagueChat')}</h2>
     <form onsubmit="submitData(event,'post')"><input type="hidden" name="target" value="#league">${input('msg',47)}<button>${t(49)}</button></form><div class="chatStream">${chatStream()}</div></article>`
 }
-function selectSeason(year){
-  leagueYear=year
-  render()
-  document.querySelector('.leagueTable').scrollIntoView({block:'start'})
+function leagueHistory63(){
+  const saved=data.office.leagueArchive||[]
+  const options=[data.schedule.number,...saved.map(r=>r.season)].map(n=>`<option value="${n}">${t(30)} ${season48(n)} · ${n===data.schedule.number?tr('current'):tr('complete')}</option>`).join('')
+  return card(tr('archives'),`<div class="archives"><select aria-label="${tr('archives')}" onchange="selectSeason(this)">${options}</select></div><div class="history63">${standings(16)}</div>`,15)
+}
+function selectSeason(select){
+  const saved=data.office.leagueArchive?.find(r=>r.season===Number(select.value))
+  select.closest('article').querySelector('.history63').innerHTML=standings(16,saved?.table)
+}
+function leagueGoals45(club,season,before=Infinity){
+ const team=rivalSheet(club),tally={}
+ for(const [i,games] of season.rounds.entries()){
+   const g=games.find(g=>[g.home,g.away].includes(club))
+   if(!g||g.a===null||data.schedule.rounds[i].at>=before)continue
+   const side=Number(g.away===club)
+   const goals=neutralGame34(g.home,g.away,data.schedule.rounds[i].at).goals.filter(([s])=>s===side).map(([,id])=>id)
+   for(let j=0;j<(side?g.b:g.a);j++){
+     const id=team.players[goals[j]]?goals[j]:team.lineup[10-j%3]
+     tally[id]=(tally[id]||0)+1
+   }
+ }
+ return {team,tally}
 }
 function scorers(year){
   const first=['Mason','Louis','Ben','Noah','Sam','Adam','Leo','Kai','Elias','Dan','Marco','Jack','Luis','Aaron','Owen','Theo']
@@ -98,17 +116,7 @@ function scorers(year){
   season.top??=season.table.flatMap(c=>{
     if(c.id===0&&year===8)return roster().map(p=>({club:0,name:p.name,goals:fixtures(p,8).filter(g=>g.season===data.schedule.number&&!g.cup).reduce((n,g)=>n+g.scored,0)}))
     if(c.id&&year===8){
-      const team=rivalSheet(c.id),tally={}
-      for(const [i,games] of season.rounds.entries()){
-        const g=games.find(g=>[g.home,g.away].includes(c.id))
-        if(g.a===null)continue
-        const side=Number(g.away===c.id)
-        const goals=neutralGame34(g.home,g.away,data.schedule.rounds[i].at).goals.filter(([s])=>s===side).map(([,id])=>id)
-        for(let j=0;j<(side?g.b:g.a);j++){
-          const id=goals[j]??team.lineup[10-j%3]
-          tally[id]=(tally[id]||0)+1
-        }
-      }
+      const {team,tally}=leagueGoals45(c.id,season)
       return Object.entries(tally).map(([id,goals])=>({club:c.id,name:team.players[id].name,goals}))
     }
     const rng=randomFor(c.id*53+year)
@@ -122,5 +130,5 @@ function leagueAside(){
   const sorted=leagueData(leagueYear).table.map(c=>({...c,rating:teamRating34(c.id)})).sort((a,b)=>b.rating-a.rating)
   return card(tr('scorers'),scorers(leagueYear),14)+saves34()+
     card(tr('teamRanks'),sorted.map((c,i)=>`<div class="teamRating"><span>${i+1}</span>${badge(c.id)}${teams[c.id]}<b>${c.rating.toLocaleString(locale(),{minimumFractionDigits:1,maximumFractionDigits:1})}</b></div>`).join(''),12)+
-    card(tr('archives'),`<div class="archives"><select aria-label="${tr('archives')}" onchange="selectSeason(Number(this.value))">${[8,7,6,5,4,3,2,1].map(y=>`<option value="${y}" ${leagueYear===y?'selected':''}>${t(30)} ${y} · ${y===8?tr('returnLive'):tr('complete')}</option>`).join('')}</select></div>`,15)
+    leagueHistory63()
 }

@@ -10,12 +10,13 @@ function playIcon20(item,on){
 }
 function matchPicker20(){
  const active=currentDemo()
- return `<div class="pick20">${icon(7)}<button class="action18" onclick="launchDemo()">▶ ${tr('demoGame')}${active&&!active.key&&minute16(active)<90?' · LIVE':''}</button></div>`
+ return `<div class="pick20">${icon(7)}<button class="action18" onclick="launchDemo()">▶ ${tr('demoGame')}${active&&!active.key&&!finished47(active)?' · LIVE':''}</button></div>`
 }
 function waiting20(){
  return `<article id="demo16" data-minute="null"><div class="waiting20">${icon(13)}<strong>${tr('soon20')}</strong><small>${tr('nextRound')} · ${matchDate(Math.min(30,currentRound26()+1))} · 14:00</small></div>${matchPicker20()}</article>`
 }
 function fixtureBadge20(s){
+ if(s.bot||s.id>15)return botMark48()
  const i=teams.indexOf(s.name)
  return i>=0?badge(i):badge(1).replace('>'+teams[1][0]+'</text>','>'+esc(s.name[0])+'</text>')
 }
@@ -28,25 +29,33 @@ const hosts20=[
 ]
 // Keep the outcome off the scoreboard until the commentator reaches the shot.
 const reveal22=3150
+function revealDelay45(game,last){
+ if(last.type==='coachCard')return 2900
+ const minute=last.minute
+ const decision=Justice.reviewTime(last)||(last.decision&&last.type==='shot'?2450:0)
+ if(last.type==='card'||last.goal)return (decision||(last.type==='shot'?reveal22:0))+1500
+ return decision||(last.type==='shot'?Math.min(reveal22,time32(game,minute+1)-time32(game,minute)-250):0)
+}
 function pending20(game,minute){
  const last=game.events.filter(e=>e.minute<=minute).at(-1)
  if(!last||last.minute!==minute)return false
- const hold=Justice.reviewTime(last)||(last.decision&&last.type==='shot'?2450:0)||(last.type==='shot'?Math.min(reveal22,time32(game,minute+1)-time32(game,minute)-250):0)
+ const hold=revealDelay45(game,last)
  return hold>0&&Date.now()-game.started-time32(game,minute)<hold
 }
-function speech20(game,view,quiet){
+function speech20(game,view,quiet,pre=null){
  const last=view.log.at(-1)
  const [,look]=hosts20[game.host??0]
- const pre=Date.now()<game.started
- const elapsed=Date.now()-game.started-time32(game,last.minute)+(pre?9000:0)
+ const elapsed=pre?pre.elapsed:Date.now()-game.started-time32(game,last.minute)-(game.key&&last.minute===0?entranceMs41:0)
  if(last.decision&&!quiet)return speech32(last,view.sides,elapsed,look)
- const preface=tr('welcome26')+' '+game.sides.map(t=>t.name+' ('+t.formation+', '+terms('styles')[t.tactic]+')').join(' — ')+'. '+terms('weather26')[game.weather??0]+', '+game.temp+' °C.' 
+ const preface=terms('weather26')[game.weather??0]+', '+game.temp+' °C. '+tr('welcome26')+' '+game.sides.map(t=>t.name+' ('+t.formation+', '+terms('styles')[t.tactic]+')').join(' — ')+'.'
+ const crew=pre?.index===-1?assignment31(game):null
+ const officials=crew?' '+tr('main27')+' — '+ref31(crew,crew.index,0).name+'. '+tr('assist27')+' — '+[1,2].map(role=>ref31(crew,crew.index,role).name).join(', ')+'.':''
  const shot=last.type==='shot'
- const [intro,outcome,flag]=shot?shotText24(last,view.sides[last.side]):[pre?preface:call16(last,view.sides),'','']
+ const [intro,outcome,flag]=shot?shotText24(last,view.sides[last.side]):[pre?pre.words||(crew?officials:preface):call16(last,view.sides),'','']
  const type=(s,start,speed)=>[...s].map((char,i)=>`<span class="typed22" style="animation-delay:${Math.round(start+i*speed-elapsed)}ms">${esc(char)}</span>`).join('')
- const step=shot?1150/intro.length:pre?Math.min(72,8000/intro.length):32
+ const step=last.type==='coachCard'?Math.min(32,2700/intro.length):shot?1150/intro.length:pre?Math.min(58,((pre.words?lineMs41:welcomeMs41)-500)/intro.length):32
  const decision=reveal22+1600
- const text=type(intro,0,step)+(elapsed>=reveal22?type(outcome,reveal22,26)+type(flag,decision,26):'')
+ const text=type(intro,0,step)+(elapsed>=reveal22?type(outcome,reveal22,Math.min(26,1300/outcome.length))+type(flag,decision,26):'')
  const speechEnd=!shot||elapsed<reveal22?intro.length*step:elapsed<decision?reveal22+outcome.length*26:decision+flag.length*26
  const delay=speechEnd-elapsed
  const speaking=!quiet&&delay>0
@@ -70,8 +79,8 @@ function liveArchive20(){
 function saveGames20(previous){
  const list=liveArchive20().filter(g=>g.started!==game16.started&&g.started!==previous?.started)
  if(previous&&previous.started!==game16.started)list.unshift(previous)
- const running=list.filter(g=>minute16(g)<90)
- const past=list.filter(g=>minute16(g)===90).slice(0,10)
+ const running=list.filter(g=>!finished47(g))
+ const past=list.filter(g=>finished47(g)).slice(0,10)
  localStorage.setItem('reports17:'+data.user,JSON.stringify([...running,...past]))
  localStorage.setItem('demo16:'+data.user,JSON.stringify(game16))
 }
@@ -83,7 +92,7 @@ function attachWorkload24(sides,started,previous){
  for(const at in history)if(+at<=cutoff)delete history[at]
  for(const game of [previous,...liveArchive20()]){
    if(!game||game.started<=cutoff||game.started>=started)continue
-   const until=minute16(game)
+   const until=Math.min(90,minute16(game))
    history[game.started]=game.sides.map((s,i)=>({name:s.name,minutes:MatchEngine.playedMinutes(game,i,until)}))
  }
  for(const side of sides){
@@ -100,27 +109,34 @@ function launchDemo(index=0,scheduled=null){
  const previous=currentDemo()
  const pair=scheduled?.pair||[{id:0,name:teams[0]},{id:1,name:teams[1]}]
  if(!pair)return
- let game=[previous,...liveArchive20()].find(g=>g&&(scheduled?g.key===scheduled.key:(g.index??0)===index)&&minute16(g)<90)
+ let game=[previous,...liveArchive20()].find(g=>g&&(scheduled?g.key===scheduled.key:(g.index??0)===index)&&!finished47(g))
  if(!game){
    let sides=pair.map(c=>({...((c.id===0)?mySheet(scheduled?.cup??index>=8,scheduled?.fixture):rivalSheet(c.id??(128+c.seed))),name:c.name}))
    if(sides.some(s=>s.lineup.some(id=>!id)))return alert(t(11)+' < 11')
-   const started=scheduled?.at??Date.now()+9000,capacity=pair[0].id===0?data.office.capacity:10000+(index%9)*1500
-   const live=scheduled&&pair.some(c=>c.id===0)&&data.coach.live
+   const started=scheduled?.at??Date.now()+entranceMs41,capacity=pair[0].id===0?data.office.capacity:10000+(index%9)*1500
+   const live=scheduled&&(pair.some(c=>c.id===0)?data.coach.live:data.schedule.streams?.[scheduled.key])
    if(live){
-     const mine=pair.find(c=>c.id===0),other=pair.find(c=>c.id!==0)
+     const mine=pair.find(c=>c.id===0)||pair[0],other=pair.find(c=>c!==mine)
      sides=structuredClone(live.sides)
      sides[0].name=mine.name
      sides[1].name=other.name
      const rival=rivalSheet(1)
-     Object.values(sides[1].players).forEach((p,i)=>p.name=Object.values(rival.players)[i].name)
+     for(const s of sides)if(s.bot)Object.values(s.players).forEach((p,i)=>p.name=Object.values(rival.players)[i].name)
    }
-   const weather=live?live.weather:scheduled?0:randomFor(started)(4),temp=[21,13,17,31][weather]+randomFor(started+1200)(5)
+   const weather=live?live.weather:MatchEngine.weatherAt(started,pair[0].id),temp=[16,5,8,29,-5,-5][weather]+randomFor(Math.imul(started,8153))([12,14,14,11,8,6][weather])
    sides.forEach(t=>t.weather=weather)
+   sides[1].awayKit=true
+   const own=sides.find(t=>t.name===teams[0])
+   if(own){
+     const round=scheduled?.fixture?.match(/^league-\d+-(\d+)$/)
+     own.awayKit=round?leagueData(8).rounds[Number(round[1])-1]?.some(g=>g.away===0):pair[1].id===0
+     sides.find(t=>t!==own).awayKit=!own.awayKit
+   }
    if(!scheduled)attachWorkload24(sides,started,previous)
    const host=((previous?.host??Math.floor(Math.random()*hosts20.length))+1+randomFor(started)(hosts20.length-1))%hosts20.length
    if(previous)results31(assignment31(previous),previous)
    const crew=live?.crew||(scheduled?Officials.assignment('GB',1,8,started>>>0):assign31())
-   game={key:scheduled?.key,crew,owner:data.user,index,host,weather,temp,started,sides,events:MatchEngine.simulate(sides,scheduled?started+7200000:started,crew),capacity,stadium:pair[0].id===0?data.club.stadium||'Northbridge Arena':pair[0].name+' Arena',crowd:attendanceFor({started,capacity}).crowd}
+   game={key:scheduled?.key,crew,owner:data.user,index,host,weather,temp,started,sides,events:live?.events||MatchEngine.simulate(sides,scheduled?started+7200000:started,crew),capacity,stadium:pair[0].id===0?data.club.stadium||'Northbridge Arena':pair[0].name+' Arena',crowd:attendanceFor({started,capacity}).crowd}
  }
  selectedReport=0
  game16=game

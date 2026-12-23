@@ -68,18 +68,7 @@
 .successor:before{right:calc(100% + 18px);height:98px;transform:translateY(-50%);border-left:none;border-radius:0 7px 7px 0}
 .cupPast summary{cursor:pointer;font-weight:700;padding:12px 16px;border-top:1px solid var(--line)}
 .cupPast .row{font-size:12px;padding:9px 14px}
-@media(max-width:580px),(min-width:721px) and (max-width:990px){
-.drawGroup{grid-template-columns:1fr;gap:12px}
-.successor{margin:16px 0 0 20px}
-.successor:before,.successor:after{display:none}
-.benefitGrid{grid-template-columns:1fr}
-}
-@media(max-width:520px){
-.planDialog .dialogContent{padding:9px}
-.lineControls{font-size:11px;gap:4px}
-.lineControls .saveLook{padding:10px 6px}
-.byline time{font-size:10px}
-}
+
 .pitch i,.tie i{height:auto;margin:0}
 .planDialog .dialogContent{padding:5px clamp(9px,2vw,18px)}
 .press form button:hover,.plan:hover,.roundTabs button[aria-pressed=true]:hover{color:#14190f;background:#caff8d}

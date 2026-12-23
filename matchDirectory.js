@@ -21,7 +21,7 @@ function writer(db){
 function catalog(db,user,schedule,scores,participants,now){
  const {number,rounds,tuesdays,games}=schedule
  const cache=caches.get(db)
- const signature=JSON.stringify([number,schedule.start,schedule.zone,currentRound26(schedule),
+ const signature=JSON.stringify([number,schedule.start,schedule.zone,schedule.seat,schedule.shared,currentRound26(schedule),
   tuesdays.filter(g=>g.cup&&g.at+7200000<=now).length,scores,participants,
   games.filter(g=>g.status).map(g=>[g.id,g.score])])
  const prev=cache.get(user)

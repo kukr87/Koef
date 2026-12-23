@@ -66,19 +66,7 @@ aside .lot22 time{font-size:11px}
 @keyframes talk22{from{transform:scale(1.08,.32)}to{transform:scale(.78,1.16)}}
 .words20 .typed22{animation:speak20 .06s both}
 @media(prefers-reduced-motion:reduce){.speaker22 .mouth22{animation:none}.words20 .typed22{animation-duration:0s}}
-@media(max-width:780px){
- main.orderPage22{width:96%;margin-top:8px}
- .orderPage22 .editor16{padding:8px;gap:8px}
- .orderPage22 .token16 .face{width:37px}
- .orderPage22 .teamPitch>div{min-height:70px}
- .orderPage22 .tacticsBody>.tools{font-size:11px;padding:9px}
- .orderTitle22{padding:10px}
- .orderTitle22 b{font-size:14px}
- .private22{padding:8px;gap:5px}
- .private22 .row{padding:8px 2px;font-size:11px}
- .lot22 small{font-size:11px}
- .lot22{padding:11px 8px}
-}
+
 .speaker22 .mouth22{animation-iteration-count:var(--cycles)}
 
 .demoDivider22{display:flex;align-items:center;gap:12px;color:#90a3b6;font-size:11px;font-weight:700;letter-spacing:1.5px;margin:18px 0 8px}

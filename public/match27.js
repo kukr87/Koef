@@ -6,8 +6,8 @@ book27|Жёлтая карточка,Прямая красная карточк�
 trial27|Первый просмотр|First trial|Premier essai|Primera prueba|Probetraining|Primeira avaliação`.split('\n').map(line=>{const [k,...v]=line.split('|');return [k,v]})))
 function cardLabel27(key){return `<span><i class="${key}"></i>${tr(key)}</span>`}
 function event27(e,sides){
- const marks=e.type==='card'?(e.yellow?'<i class="yellow27"></i>':'')+(e.dismissed?'<i class="red27"></i>':''):''
- return `<div class="event ${e.goal?'goal':''}"><b>${e.minute}′</b><div>${e.decision?.checked?'<strong class="tag32">VAR</strong> ':''}${marks}${call16(e,sides)}</div></div>`
+ const marks=e.type==='coachCard'?'<i class="yellow27"></i>'+(e.second?'<i class="red27"></i>':''):e.type==='card'?(e.yellow?'<i class="yellow27"></i>':'')+(e.dismissed?'<i class="red27"></i>':''):''
+ return `<div class="event ${e.goal?'goal':''}"><b>${e.type==='end'?(e.added?'90+'+e.added:90):e.type==='stoppage'?90:e.addedMinute?'90+'+e.addedMinute:e.minute}′</b><div>${e.decision?.checked?'<strong class="tag32">VAR</strong> ':''}${marks}${call16(e,sides)}</div></div>`
 }
 function refKit27(skin){
  return `<g stroke="#142137" stroke-width="3"><path fill="#ecbb36" d="M-34 138L-93 154Q-115 160-121 200L-130 268H130L121 200Q115 160 93 154L34 138Z"/>

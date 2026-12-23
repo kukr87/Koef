@@ -1,0 +1,145 @@
+const {leagueData,pairings48}=require('./public/competition')
+const tier=slot=>1+Math.floor(Math.log2(1+Math.floor(slot/16)))
+function setup(db){
+ db.exec('CREATE TABLE IF NOT EXISTS leagueGames(country TEXT,division INTEGER,season INTEGER,round INTEGER,home INTEGER,score TEXT,snapshot TEXT,PRIMARY KEY(country,division,season,round,home))')
+ if(!db.prepare('PRAGMA table_info(leagueGames)').all().some(c=>c.name==='finish'))db.exec('ALTER TABLE leagueGames ADD COLUMN finish INTEGER')
+ db.exec('CREATE TABLE IF NOT EXISTS leagueArchive(owner TEXT,season INTEGER,standings TEXT NOT NULL,PRIMARY KEY(owner,season))')
+ db.exec('CREATE TABLE IF NOT EXISTS leagueSeats(owner TEXT PRIMARY KEY,country TEXT,slot INTEGER,season INTEGER,UNIQUE(country,slot))')
+}
+function movement(slot,place,depth){
+ const group=Math.floor(slot/16)
+ if(group&&place<=2)return Math.floor((group-1)/2)*16+12+((group-1)%2)*2+place-1
+ if(place>12&&tier(slot)<depth)return (2*group+1+Math.floor((place-13)/2))*16+(place-13)%2
+ return group*16+place-1
+}
+function arrange(db,number){
+ const insert=db.prepare('INSERT INTO leagueSeats VALUES(?,?,?,?)')
+ const update=db.prepare('UPDATE offices SET division=?,place=? WHERE owner=?')
+ db.exec('SAVEPOINT pyramid')
+ try{
+  db.exec('DELETE FROM leagueSeats WHERE NOT EXISTS(SELECT 1 FROM offices o LEFT JOIN clubControl USING(owner) WHERE o.owner=leagueSeats.owner AND o.country=leagueSeats.country AND guest=0 AND coalesce(bot,0)=0)')
+  const all=db.prepare('SELECT * FROM leagueSeats').all()
+  const occupied=new Set()
+  const depth={}
+  for(const r of all)depth[r.country]=Math.max(depth[r.country]||3,tier(r.slot))
+  const old=all.filter(r=>r.season<number)
+  if(old.length){
+   db.prepare('DELETE FROM leagueSeats WHERE season<?').run(number)
+   const {calendar,season}=require('./fixtures')
+   const start=db.prepare('SELECT kickoff FROM calendar WHERE season=8').get().kickoff
+   const tables=new Map()
+   const archive=db.prepare('INSERT OR IGNORE INTO leagueArchive VALUES(?,?,?)')
+   for(const r of old){
+    const group=r.country+':'+r.season+':'+Math.floor(r.slot/16)
+    if(!tables.has(group)){
+     const cal=calendar(start,start+(r.season-8)*season)
+     attach(db,{...r,slot:r.slot-r.slot%16},cal,Infinity)
+     cal.rounds.forEach(g=>g.at=Math.min(g.at,Date.now()-7200001))
+     tables.set(group,leagueData(8,cal,{}).table)
+    }
+    // Persist the same final ranking used by promotion, before moving the club.
+    const local=r.slot%16
+    const rows=tables.get(group).map(({id,played,pts})=>({id:id===local?0:id===0?local:id,played,pts}))
+    archive.run(r.owner,r.season,JSON.stringify(rows))
+    const place=rows.findIndex(c=>!c.id)+1
+    r.slot=movement(r.slot,place,depth[r.country])
+    update.run(tier(r.slot),place,r.owner)
+    insert.run(r.owner,r.country,r.slot,number)
+   }
+  }
+  for(const r of all)occupied.add(r.country+r.slot)
+  for(const r of db.prepare('SELECT owner,country FROM offices LEFT JOIN clubControl USING(owner) WHERE guest=0 AND coalesce(bot,0)=0 AND owner NOT IN (SELECT owner FROM leagueSeats) ORDER BY joined,owner').all()){
+   let slot=0
+   while(occupied.has(r.country+slot))slot++
+   occupied.add(r.country+slot)
+   insert.run(r.owner,r.country,slot,number)
+   update.run(tier(slot),slot%16+1,r.owner)
+  }
+  db.exec('RELEASE pyramid')
+ }catch(err){db.exec('ROLLBACK TO pyramid; RELEASE pyramid');throw err}
+ return db.prepare('SELECT owner,country,slot FROM leagueSeats ORDER BY country,slot').all()
+}
+function seat(db,user){
+ if(!db.prepare("SELECT 1 FROM sqlite_master WHERE name='leagueSeats'").get())return
+ return db.prepare('SELECT * FROM leagueSeats WHERE owner=?').get(user)
+}
+function attach(db,me,cal,now){
+ if(!me||cal.number!==me.season)return
+ cal.seat=me.slot%16
+ cal.shared={}
+ for(const [i,g] of cal.rounds.entries()){
+  const pair=pairings48(i,cal.seat)[0]
+  g.opponent=pair.home||pair.away
+ }
+ const results=db.prepare('SELECT round,home,score FROM leagueGames WHERE country=? AND division=? AND season=?').all(me.country,me.slot>>4,me.season)
+ for(const g of results)if(cal.rounds[g.round-1].at+7200000<=now)cal.shared[(g.round-1)+'-'+g.home]=JSON.parse(g.score)
+}
+// Freeze the two lineups together. Each coach sees their own side first.
+function match(db,me,round,at,side,crew,weather){
+ const {home,away,canonical}=pairings48(round-1,me.slot%16)[0]
+ const index=home||away
+ const other=me.slot-me.slot%16+(index===me.slot%16?0:index)
+ const key=[me.country,me.slot>>4,me.season,round,canonical]
+ const prior=db.prepare('SELECT snapshot FROM leagueGames WHERE country=? AND division=? AND season=? AND round=? AND home=?').get(...key)
+ if(prior?.snapshot){
+  const game=JSON.parse(prior.snapshot)
+  if(home){
+   game.sides.reverse()
+   for(const e of game.events){
+    if(e.side!=null)e.side=1-e.side
+    e.score.reverse()
+   }
+  }
+  return game
+ }
+ const manager=db.prepare('SELECT owner FROM leagueSeats WHERE country=? AND slot=?').get(me.country,other)
+ const engine=require('./public/engine')
+ const rival=manager&&require('./fixtures').lineup(db,manager.owner,at,'league-'+me.season+'-'+round)
+ const sides=[{...side,weather},{...(rival||engine.rival(index)),weather}]
+ const events=engine.simulate(sides,at,crew)
+ const game={sides,events,crew,weather}
+ const score=events.at(-1).score.slice()
+ if(home)score.reverse()
+ const snapshot=JSON.stringify({...game,sides:home?sides.slice().reverse():sides,events:home?events.map(e=>({...e,side:e.side==null?undefined:1-e.side,score:e.score.slice().reverse()})):events})
+ db.prepare('INSERT OR IGNORE INTO leagueGames(country,division,season,round,home,score,snapshot,finish) VALUES(?,?,?,?,?,?,?,?)').run(...key,JSON.stringify(score),snapshot,at)
+ return game
+}
+module.exports={setup,arrange,movement,tier,seat,attach,match}
+
+// Other fixtures in the same group use the same kickoff sheet as the two coaches.
+function streams(db,me,cal,now){
+ if(!me)return
+ const g=cal.rounds.find(r=>r.at<=now&&r.at+7200000>now)
+ if(!g)return
+ const pairs=pairings48(g.round-1,me.slot%16)
+ const result={}
+ for(const row of db.prepare('SELECT home,snapshot FROM leagueGames WHERE country=? AND division=? AND season=? AND round=? AND snapshot IS NOT NULL').all(me.country,me.slot>>4,me.season,g.round)){
+  const i=pairs.findIndex(m=>m.canonical===row.home)
+  if(i>0)result[g.fixture+'-'+i]=require('./reports').broadcast({...JSON.parse(row.snapshot),at:g.at+7200000})
+ }
+ return result
+}
+module.exports.streams=streams
+
+// Published results only. Never expose a frozen score while the match is live.
+function worldStats(db,cal,now){
+ const online=db.prepare('SELECT owner FROM leagueSeats JOIN users ON name=owner WHERE seen>? ORDER BY owner').all(now-45000).map(r=>r.owner)
+ const rows=new Map(),pairs=new Map()
+ function add(country,slot,gf,ga){
+  const key=country+':'+slot
+  if(!rows.has(key))rows.set(key,{country,slot,won:0,drawn:0,lost:0,gf:0,ga:0})
+  const r=rows.get(key)
+  r.gf+=gf;r.ga+=ga
+  r[gf===ga?'drawn':gf>ga?'won':'lost']++
+ }
+ for(const g of db.prepare('SELECT country,division,round,home,score,finish FROM leagueGames WHERE season=? AND score IS NOT NULL').iterate(cal.number)){
+  if((g.finish??cal.rounds[g.round-1].at+7200000)>now)continue
+  if(!pairs.has(g.round))pairs.set(g.round,pairings48(g.round-1))
+  const away=pairs.get(g.round).find(m=>m.home===g.home).away
+  const [a,b]=JSON.parse(g.score)
+  add(g.country,g.division*16+g.home,a,b)
+  add(g.country,g.division*16+away,b,a)
+ }
+ return {online,rows:[...rows.values()]}
+}
+module.exports.worldStats=worldStats

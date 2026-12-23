@@ -58,8 +58,25 @@ function marketPrice(id){
   const rating=p.total+3*p.skills[p.role]-2*p.age
   return Math.max(20,(rating-85)*3+randomFor(id*9871)(8))*50000
 }
+// 23 out of 36 players with a trait is the nearest whole squad to 65%.
 function specialtyFor(id,role){
-  const pool=[[4,5,8,10],[1,4,5,0,6,8,9],[2,3,4,0,7,8,9,10],[0,1,3,5,6,7,8],[0,2,3,6,7,8,10]][role]
-  return pool[randomFor(id*7919)(pool.length)]
+ if(role===0)return null
+ const n=randomFor(Math.imul(id,73856093))(100)
+ return n<35?null:Math.floor((n-35)/13)
 }
-if(typeof module!=='undefined')module.exports={specialtyFor,playerName,playerSalary,basePlayer,trainingHours,boostCap,randomFor,marketPrice}
+function academySquad48(seed){
+ const rand=randomFor(seed),team={}
+ const roles='011112222330111122223301111222233123'
+ const outfield=[]
+ for(let i=0;i<36;i++){
+   const id=i===35?900001:i+1,role=Number(roles[i])
+   const face=10000000+rand(900000000)
+   const skills=Array.from({length:7},(_,k)=>k===role?8:rand(10)<8?rand(5):5+rand(3))
+   team[id]={...basePlayer(i%35+1),id,face,role,num:i+1,name:names[i]||'Lewis Campbell',age:17+rand(11),skills,total:skills.reduce((a,b)=>a+b,0),specialty:null}
+   if(role)outfield.push(id)
+ }
+ const shift=rand(5)
+ for(let i=0;i<23;i++)team[outfield.splice(rand(outfield.length),1)[0]].specialty=(shift+i)%5
+ return team
+}
+if(typeof module!=='undefined')module.exports={academySquad48,specialtyFor,playerName,playerSalary,basePlayer,trainingHours,boostCap,randomFor,marketPrice}
