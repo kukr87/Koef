@@ -65,7 +65,7 @@ const botKick48=`<g stroke="#0b1424" stroke-width="3" stroke-linejoin="round" st
  </g>`
 function botMark48(){return `<svg class="crest" viewBox="-2 0 109 104" aria-label="BOT">${botKick48}</svg>`}
 let metalSerial48=0
-function robot48(mini,kit){
+function robot48(mini,kit,coachLook=null){
  const id='alloy'+(++metalSerial48),metal='url(#'+id+')'
  const half=[-1,1].map(d=>`<g transform="scale(${d} 1)">
   <rect x="42" y="57" width="14" height="39" rx="5" fill="${metal}"/>
@@ -78,9 +78,9 @@ function robot48(mini,kit){
   <path stroke="#38869d" stroke-width="7" d="M9 74L33 69"/><path stroke="#87ffff" stroke-width="4" d="M9 74L33 69"/>
   <path stroke="#fff" d="M16 73L27 71"/>
  </g>`).join('')
- return `<svg class="portrait" viewBox="${mini?'-85 0 170 170':'-134 0 268 348'}">
+ return `<svg class="portrait" viewBox="${mini?'-85 0 170 170':coachLook?'-130 0 260 272':'-134 0 268 348'}">
  <defs><linearGradient id="${id}"><stop stop-color="#334357"/><stop offset=".18" stop-color="#8298aa"/><stop offset=".36" stop-color="#fff"/><stop offset=".53" stop-color="#ccdeef"/><stop offset=".8" stop-color="#647b94"/><stop offset="1" stop-color="#24344c"/></linearGradient></defs>
- ${entranceKit41({color:'#314567',club:1,...kit,bot:true},metal)}
+ ${coachLook?managerKit(coachLook,metal):entranceKit41({color:'#314567',club:1,...kit,bot:true},metal)}
  <g stroke="#101b2a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
  <path fill="${metal}" d="M-46 54Q-44 15 0 15T46 54V97L20 128 12 134H-12L-20 128 -46 97Z"/>
  <path fill="#34495f" d="M-16 19L-10 46 0 53 10 46 16 19Q0 14-16 19"/>

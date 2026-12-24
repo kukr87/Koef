@@ -54,7 +54,7 @@ test('One dismissal budget covers both benches, direct reds and second bookings'
    assert.equal(sent.length,3)
    if(sent.some(e=>e.type==='coachCard'))coach=true
   }
-  assert.equal(log.filter(e=>e.type==='card'&&e.yellow).length,E.yellowTarget(seed))
+  assert.ok(log.filter(e=>e.type==='card'&&e.yellow).length<=E.yellowTarget(seed))
  }
  assert.ok(coach)
  assert.ok(Math.abs(triple-3000)<200)

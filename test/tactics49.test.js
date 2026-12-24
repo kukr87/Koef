@@ -82,7 +82,10 @@ test('Pressing can break up every attack of the weaker team, without a guarantee
   return [0,1].map(i=>log.filter(e=>e.side===i&&e.type==='shot').length)
  }
  for(const [seed,expected] of [[564,[6,1]],[141,[6,0]]]){
-  assert.deepEqual(shots(seed,0),[10,3])
-  assert.deepEqual(shots(seed,1),expected)
+  for(const bot of [false,true]){
+   pair.forEach(team=>team.bot=bot)
+   assert.deepEqual(shots(seed,0),[10,3])
+   assert.deepEqual(shots(seed,1),bot&&seed===141?[5,0]:expected)
+  }
  }
 })

@@ -267,6 +267,8 @@ const MatchEngine=(()=>{
    for(const ch of String(key))n=(Math.imul(n,31)+ch.codePointAt(0))>>>0
    return n%5
  }
+ // Bot discipline is sampled separately from attacks, officiating and medical rolls.
+ const botCardFactor=3,botInjuryFactor=6
  function touchline(teams,seed){
    const rng=random(Math.imul(seed^(seed>>>16),0x6d2b79f5))
    const roll=rng(100),second=roll<5
@@ -276,7 +278,9 @@ const MatchEngine=(()=>{
      return (temper===1||temper===3)===(roll<15)
    })
    if(!candidates.length)return null
-   return {side:candidates[rng(candidates.length)],second,reason:rng(3)}
+   const side=candidates[rng(candidates.length)]
+   if(teams[side].bot&&rng(botCardFactor)!==0)return null
+   return {side,second,reason:rng(3)}
  }
  function upsetSide(stats,seed){
    const [a,b]=stats.map(s=>s.total)
@@ -376,6 +380,8 @@ const MatchEngine=(()=>{
      for(const index of pick(n))counterSlots.set(index,side)
    }
    const cards=random(Math.imul(seed,1597334677))
+   const disciplineRoll=random(Math.imul(seed^(seed>>>16),0x3c6ef373))
+   const avoidsCard=t=>t.bot&&disciplineRoll(botCardFactor)!==0
    const medical=random(Math.imul(seed,2654435761))
    const injury=2+medical(87)
    // Reserve two extra incidents for fouls, VAR reversals and direct reds.
@@ -434,7 +440,7 @@ const MatchEngine=(()=>{
          }
          record(minute,reason,{side,out,id,i,...extra})
        }
-       if(minute===injury&&hurtSide===side&&riskRoll<injuryRisk(t.weekMinutes?.[t.lineup[hurtSlot]]||0,t.doctor,t.assistant)){
+       if(minute===injury&&hurtSide===side&&riskRoll*(t.bot?botInjuryFactor:1)<injuryRisk(t.weekMinutes?.[t.lineup[hurtSlot]]||0,t.doctor,t.assistant)){
          const i=hurtSlot,role=layout(t.formation,t.zones)[i].role
          const reserve=[t.bench[role],...t.bench].find(available)
          if(reserve)change(t.lineup[i],reserve,'injury')
@@ -459,6 +465,11 @@ const MatchEngine=(()=>{
        const required=warningsLeft>sanctions.size
        const mustSendOff=triple&&redsLeft>0&&warningsLeft+redsLeft>sanctions.size
        const truth=mustSendOff?'red':required?'yellow':redsLeft&&force<7?'red':warningsLeft&&force<75?'yellow':force<96?'foul':'play'
+       // Drop the incident instead of assigning the warning to the other club.
+       if(!mustSendOff&&avoidsCard(t)){
+         if(truth==='yellow')warningsLeft--
+         continue
+       }
        const decision=call('tackle',truth,minute,0,mustSendOff||required||!warningsLeft||!redsLeft)
        if(!['yellow','red'].includes(decision.final)){
          record(minute,'foul',{side,id,decision})
@@ -526,7 +537,7 @@ const MatchEngine=(()=>{
        let decision
        if(setPiece===2){
          const incident=video(100)
-         decision=call('box',incident<68?'penalty':warningsLeft&&incident<86?'dive':'play',minute)
+         decision=call('box',incident<68?'penalty':warningsLeft&&incident<86&&!avoidsCard(t)?'dive':'play',minute)
          if(decision.final!=='penalty')deadBall.add(fallback)
          if(decision.final==='dive'){
            warningsLeft--

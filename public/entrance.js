@@ -42,9 +42,12 @@ function playerCard45(p,kit,slot){
      <div class="name41"><small>${esc(parts.join(' '))}</small><strong>${esc(surname)}</strong></div>
      <b>${p.num}</b></div>`
  }
+function coachPortrait78(side,coach){
+ return side.bot?robot48(false,null,coach.look):portrait(coach.id,0,false,coach.look,'head45')
+}
 function lineCards41({side,line,index,label,players,coach}){
  if(coach){
-   const face=portrait(coach.id,0,false,coach.look,'head45')
+   const face=coachPortrait78(side,coach)
    const card=`<div class="star41 official44">${face}<div class="name41"><small>${terms('temperaments')[side.coachTemper??MatchEngine.coachTemper(side.name)]}</small><strong>${esc(coach.name)}</strong></div></div>`
    return presentation44(index,kitColor(teams.indexOf(side.name))||kitColor(1),fixtureBadge20(side)+' '+esc(side.name),tr('head45'),card)
  }
@@ -161,7 +164,7 @@ function highlight45(game,log){
  if(e.type==='coachCard'){
    const head=headCoach45(side.name)
    return `<div class="moment45" style="--shirt:${kit.color};--offset:-${elapsed}ms">
-    <div class="star41 official44">${portrait(head.id,0,false,head.look,'head45')}<div class="name41"><small>${tr('head45')}</small><strong>${esc(head.name)}</strong></div></div>
+    <div class="star41 official44">${coachPortrait78(side,head)}<div class="name41"><small>${tr('head45')}</small><strong>${esc(head.name)}</strong></div></div>
     <div class="caption45"><div>${fixtureBadge20(side)} ${esc(side.name)} · ${clockLabel47(e.minute)}′</div>${warning46(e.second)}${e.second?'<b>'+tr('loss61')+'</b>':''}</div></div>`
  }
  const total=e.goal?priorGoals45(game,side,player)+goals:0

@@ -106,7 +106,7 @@ function headCoach45(name){
 function coachCard(){
  const coach=data.coach
  const head=headCoach45(teams[0])
- const face=portrait(head.id,0,true,head.look,'coach')
+ const face=data.club.bot?robot48(true,null,head.look):portrait(head.id,0,true,head.look,'coach')
  return card(tr('coachTitle'),`<div class="coachInfo"><span class="face">${face}</span><b>${head.name}</b></div>${row(tr('temper'),terms('temperaments')[MatchEngine.coachTemper(data.user)])}${blocks(tr('coachLvl'),coach.level,5)}${blocks(tr('leader'),coach.leadership,10)}`,10)
 }
 function coachAside(){

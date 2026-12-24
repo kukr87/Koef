@@ -30,7 +30,7 @@ test('Factual reviews use radio. Only a potential direct red or a penalty sends 
 })
 test('Final decisions govern score, dismissals, attempts and five minute playback',()=>{
  const sides=[engine.rival(2),engine.rival(4)],found=new Set()
- for(let seed=1;seed<=1200;seed++){
+ for(let seed=1;seed<=2500;seed++){
    const events=engine.simulate(sides,seed,crew)
    const times=justice.clock({events})
    assert.equal(times.at(-1),300000)
