@@ -13,8 +13,16 @@ function setup(db){
  require('./officials').setup(db)
  db.exec(`CREATE TABLE IF NOT EXISTS friendlies(id INTEGER PRIMARY KEY,host TEXT,guest TEXT,at INTEGER,status INTEGER DEFAULT 0,result TEXT,UNIQUE(host,guest,at));
  CREATE TABLE IF NOT EXISTS broadcasts(id INTEGER PRIMARY KEY,snapshot TEXT);
- CREATE TABLE IF NOT EXISTS pool(owner TEXT PRIMARY KEY,country TEXT,preference TEXT,at INTEGER,joined INTEGER);
+ CREATE TABLE IF NOT EXISTS pool(owner TEXT,country TEXT,preference TEXT,at INTEGER,joined INTEGER,PRIMARY KEY(owner,at));
  CREATE INDEX IF NOT EXISTS friendlyDate ON friendlies(at,status);`)
+ if(!db.prepare('PRAGMA table_info(pool)').all().find(c=>c.name==='at').pk){
+   db.exec(`BEGIN IMMEDIATE;
+     ALTER TABLE pool RENAME TO oldPool;
+     CREATE TABLE pool(owner TEXT,country TEXT,preference TEXT,at INTEGER,joined INTEGER,PRIMARY KEY(owner,at));
+     INSERT INTO pool SELECT * FROM oldPool;
+     DROP TABLE oldPool;
+     COMMIT;`)
+ }
  const row=db.prepare('SELECT kickoff FROM calendar WHERE season=8').get()
  const d=new Date(row.kickoff)
  d.setUTCDate(d.getUTCDate()+(11-d.getUTCDay())%7)
@@ -86,6 +94,10 @@ function settle(db,now){
    db.prepare('UPDATE friendlies SET result=? WHERE id=?').run(JSON.stringify(result),game.id)
  }
 }
+function bookFriendly(db,host,guest,at){
+ db.prepare('DELETE FROM friendlies WHERE status=0 AND abs(at-?)<86400000 AND (host IN (?,?) OR guest IN (?,?))').run(at,host,guest,host,guest)
+ db.prepare('DELETE FROM pool WHERE abs(at-?)<86400000 AND owner IN (?,?)').run(at,host,guest)
+}
 function manage(db,user,request,now,bot){
  const kickoff=db.prepare('SELECT kickoff FROM calendar WHERE season=8').get().kickoff
  const zone=zoneOf(db,user),cal=calendar(kickoff,now,zone)
@@ -103,28 +115,28 @@ function manage(db,user,request,now,bot){
      if(action==='cancel26')db.prepare('DELETE FROM friendlies WHERE id=?').run(id)
      else{
        if(g.guest!==user||!freeSlot(db,g.host,g.at,kickoff)||!freeSlot(db,user,g.at,kickoff,true))return invalid
-       db.prepare('DELETE FROM pool WHERE owner IN (?,?)').run(g.host,user)
        db.prepare('UPDATE friendlies SET status=1 WHERE id=?').run(id)
-       db.prepare('DELETE FROM friendlies WHERE status=0 AND at=? AND (host IN (?,?) OR guest IN (?,?))').run(g.at,user,g.host,user,g.host)
+       bookFriendly(db,g.host,user,g.at)
      }
    }
  }
  const dates=[...cal.tuesdays,...calendar(kickoff,cal.start+season,zone).tuesdays].filter(s=>s.at>now&&s.at<=now+season&&freeSlot(db,user,s.at,kickoff)).map(s=>s.at)
  db.prepare('DELETE FROM pool WHERE at<=?').run(now)
- if(action==='leavePool')db.prepare('DELETE FROM pool WHERE owner=?').run(user)
+ if(action==='leavePool')db.prepare('DELETE FROM pool WHERE owner=? AND at=?').run(user,at??dates[0]??0)
  if(action==='pool'){
    const preference=request.preference||''
    if(bot||!dates.length||preference&&!Object.hasOwn(require('./public/countries'),preference))return invalid
    const country=db.prepare('SELECT country FROM offices WHERE owner=?').get(user).country
-   const at=dates[0]
-   const match=db.prepare("SELECT * FROM pool WHERE owner<>? AND (preference='' OR preference=?) AND (?='' OR country=?) ORDER BY joined,rowid").all(user,country,preference,preference).find(m=>Math.abs(m.at-at)<day&&freeSlot(db,m.owner,m.at,kickoff))
-   if(!match)db.prepare('INSERT OR REPLACE INTO pool VALUES(?,?,?,?,?)').run(user,country,preference,at,now)
+   const at=request.at??dates[0]
+   if(!dates.includes(at))return invalid
+   const match=db.prepare("SELECT * FROM pool WHERE owner<>? AND (preference='' OR preference=?) AND (?='' OR country=?) ORDER BY joined,rowid").all(user,country,preference,preference).find(m=>Math.abs(m.at-at)<day&&freeSlot(db,user,m.at,kickoff,true)&&freeSlot(db,m.owner,m.at,kickoff))
+   if(!match)db.prepare('INSERT INTO pool VALUES(?,?,?,?,?) ON CONFLICT(owner,at) DO UPDATE SET preference=excluded.preference,country=excluded.country,joined=excluded.joined WHERE preference<>excluded.preference OR country<>excluded.country').run(user,country,preference,at,now)
    else{
+     bookFriendly(db,match.owner,user,match.at)
      db.prepare('INSERT INTO friendlies(host,guest,at,status) VALUES(?,?,?,1)').run(match.owner,user,match.at)
-     db.prepare('DELETE FROM pool WHERE owner IN (?,?)').run(user,match.owner)
    }
  }
- const queue=db.prepare('SELECT * FROM pool WHERE owner=?').get(user)
+ const queues=db.prepare('SELECT * FROM pool WHERE owner=? ORDER BY at').all(user)
  const games=db.prepare('SELECT * FROM friendlies WHERE (host=? OR guest=?) AND (at>? OR (status=1 AND at>?)) ORDER BY at').all(user,user,now,now-season).map(({result,...g})=>({...g,record:JSON.parse(result||"[]")[g.host===user?0:1],score:JSON.parse(result||'[]')[0]?.score}))
  for(const g of games){
    const raw=db.prepare('SELECT snapshot FROM broadcasts WHERE id=?').get(g.id)
@@ -145,6 +157,6 @@ function manage(db,user,request,now,bot){
      }))
    }))}
  }
- return {...cal,dates,games,queue}
+ return {...cal,dates,games,queues,queue:queues[0]}
 }
-module.exports={homeColor,awayColor,lineup,zoneOf,setup,manage,settle,calendar,week,season,duration}
+module.exports={freeSlot,homeColor,awayColor,lineup,zoneOf,setup,manage,settle,calendar,week,season,duration}

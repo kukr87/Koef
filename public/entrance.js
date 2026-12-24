@@ -86,7 +86,7 @@ function entranceKit41(kit,skin){
  <path fill="${skin}" d="M-27 105L-31 145Q0 195 31 145L27 105"/>
  ${kit.bot?`<g stroke="#142435" fill="none"><path stroke-width="6" d="M-24 113V146M24 113V146M-15 119V151M15 119V151"/><path d="M-13 137H13M-13 143H13M-13 149H13M-9 155H9"/><path stroke="#89f7ff" d="M-23 124V141M23 124V141"/></g>`:` <path fill="#4c1926" opacity=".5" stroke="none" d="M-27 118L-29 143 10 157 29 134 26 113Z"/>`}
  <path fill="${ink}" d="M-30 140L0 164 30 140 40 145Q25 169 0 177Q-25 169-40 145Z"/>
- ${kit.staff?kit.ref?'<path fill="#252832" d="M-54 199H-17V224L-36 229 -54 224ZM15 199H52V224H15Z"/><path fill="white" d="M20 202H47V219H20Z"/>':'<path fill="#f5f7ff" d="M-29 144L0 165 29 144 0 262Z"/><path fill="#b03446" d="M-9 166H9L4 181 11 222 0 260 -11 222 -4 181Z"/><path fill="#405379" d="M-30 137L-58 178 -38 190 -52 199 0 269ZM30 137L58 178 38 190 52 199 0 269Z"/>':`<g transform="translate(22 179) scale(.43)">${crest}</g>
+ ${kit.staff?kit.ref?'<path fill="#252832" d="M-54 199H-17V224L-36 229 -54 224ZM15 199H52V224H15Z"/><path fill="white" d="M20 202H47V219H20Z"/><text x="0" y="256" text-anchor="middle" fill="#141e2e" stroke="none" font-family="Arial" font-weight="900" font-size="29">Referee</text>':'<path fill="#f5f7ff" d="M-29 144L0 165 29 144 0 262Z"/><path fill="#b03446" d="M-9 166H9L4 181 11 222 0 260 -11 222 -4 181Z"/><path fill="#405379" d="M-30 137L-58 178 -38 190 -52 199 0 269ZM30 137L58 178 38 190 52 199 0 269Z"/>':`<g transform="translate(22 179) scale(.43)">${crest}</g>
  ${kit.bot?'':sponsorMark(0,256,132,ink,sponsor)}`}
  </g>`
 }

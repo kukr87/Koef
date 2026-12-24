@@ -90,7 +90,9 @@ function cupPage(stage=page===73?0:stage34){
    if(mine)groups.unshift(html)
    else groups.push(html)
  }
- return `<article class="drawBox"><h2>${icon(13)}${title}</h2>${intro}${premium?'':'<div class="tools">'+roundName(games.length)+' · '+date26(data.schedule.tuesdays[5+stage].at)+' · 14:00'+'</div>'}<div class="roundTabs">${tabs}</div>${groups.join('')}</article>`
+ const at=data.schedule.tuesdays[5+stage]?.at
+ const friendly=!premium&&data.schedule.dates.includes(at)?friendlySlot79(at):''
+ return `<article class="drawBox"><h2>${icon(13)}${title}</h2>${friendly}${intro}${premium?'':'<div class="tools">'+roundName(games.length)+' · '+date26(data.schedule.tuesdays[5+stage].at)+' · 14:00'+'</div>'}<div class="roundTabs">${tabs}</div>${groups.join('')}</article>`
 }
 function premiumAside(){
  return card(tr('participants'),data.participants.map((name,i)=>row(esc(name),i+1)).join('')||row(tr('waiting')),1)

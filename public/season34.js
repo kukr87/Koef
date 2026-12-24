@@ -8,6 +8,8 @@ counter34|Контратаки|Counters|Contres|Contras|Konter|Contra-ataques
 copy34|Скопировать ID|Copy ID|Copier ID|Copiar ID|ID kopieren|Copiar ID
 watch34|Добавить в Лайв|Add to Live|Ajouter au direct|Añadir a En vivo|Zu Live hinzufügen|Adicionar ao vivo
 unwatch34|Убрать из Лайва|Remove from Live|Retirer du direct|Quitar de En vivo|Aus Live entfernen|Remover do vivo
+waiting79|В очереди|In queue|En attente|En cola|In Warteschlange|Na fila
+busy79|Нет общих свободных дат|No shared dates available|Aucune date commune|Sin fechas comunes|Keine gemeinsamen Termine|Sem datas comuns
 locked34|Доступно после вылета из кубка|Available after cup elimination|Après élimination en coupe|Tras la eliminación de copa|Nach dem Pokalaus|Após eliminação na copa
 pool34|Найти соперника|Find opponent|Chercher un adversaire|Buscar rival|Gegner suchen|Buscar adversário
 any34|Любая страна|Any country|Tous pays|Cualquier país|Alle Länder|Qualquer país
@@ -73,14 +75,46 @@ function gameName34(g){
  return tr('friendly26')+' · '+esc(g.host===data.user?g.guest:g.host)
 }
 function clubCalendar34(){
- return card(tr('calendar26')+' · '+season48(),allGames34().map(g=>{
+ return card(tr('calendar26')+' · '+season48(),[...allGames34(),...data.schedule.dates.map(at=>({at,open:true}))].sort((a,b)=>a.at-b.at).map(g=>{
+  if(g.open)return friendlySlot79(g.at)
   const score=g.status?(g.host===data.user?g.score:g.score?.slice().reverse()):data.coach.scores[g.round?'league'+g.round:'cup'+g.cup]
   return row(matchId37(g.fixture+(g.round?'-0':''))+gameName34(g)+'<small>'+date26(g.at)+' · '+time34(g.at)+'</small>',score?score.join(' : '):g.at>Date.now()?planButton(!g.round,false,g.fixture):g.round&&g.round<=currentRound26()?oldScore26(g.round):'● LIVE')
   }).join(''),15)+friendlies26()+demoList38()
 }
-function pool34(){
- const queue=data.schedule.queue
- return queue?row(date26(queue.at),'<button class="action18" onclick="api(\'leavePool\')">×</button>'):`<form class="invite26" onsubmit="event.preventDefault();api('pool',{preference:this.preference.value})"><select name="preference"><option value="">${tr('any34')}</option>${Object.keys(countries).map(c=>option16(c,nationName(c),'')).join('')}</select><button>${tr('pool34')}</button></form>`
+function incoming79(d){
+ return (d.schedule?.games||[]).filter(g=>!g.status&&g.guest===d.user&&g.at>Date.now())
+}
+function notices79(d){
+ return JSON.stringify([d.schedule?.games.map(g=>[g.id,g.host,g.guest,g.at,g.status]),d.schedule?.queues,d.schedule?.dates,d.office?.visitor?.friendlyDates,d.social?.sent,d.social?.invitations,d.friends?.map(f=>f.name)])
+}
+function replies79(g){
+ return ['accept26','cancel26'].map((a,i)=>`<button class="action18" onclick="api('${a}',{id:${g.id}})">${tr(i?'decline19':'accept19')}</button>`).join('')
+}
+function friendlySlot79(at){
+ const waiting=data.schedule.queues.some(q=>q.at===at)
+ return row(tr('friendly26')+'<small>'+date26(at)+' · '+time34(at)+'</small>',`<button class="action18" onclick="choose79(${at})">${tr(waiting?'waiting79':'pool34')} ›</button>`)
+}
+function choose79(at){
+ const queue=data.schedule.queues.find(q=>q.at===at)
+ const pool=queue?row(tr('waiting79')+' · '+(queue.preference?nationName(queue.preference):tr('any34')),`<button class="action18" onclick="this.closest('dialog').close();api('leavePool',{at:${at}})">${tr('cancel19')}</button>`):
+ `<form class="invite26" onsubmit="event.preventDefault();this.closest('dialog').close();api('pool',{at:${at},preference:this.preference.value})"><select name="preference"><option value="">${tr('any34')}</option>${Object.keys(countries).map(c=>option16(c,nationName(c),'')).join('')}</select><button>${tr('pool34')}</button></form>`
+ popup(tr('friendly26')+' · '+date26(at)+' · '+time34(at),pool+`<form class="invite26" onsubmit="event.preventDefault();this.closest('dialog').close();api('invite26',{guest:this.guest.value.trim(),at:${at}})"><input name="guest" required maxlength="16" placeholder="${t(48)}"><button>${tr('invite26')}</button></form>`)
+}
+function actions79(name,dates){
+ const icon=path=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`
+ const group=icon('<circle cx="8" cy="7" r="3.5"/><path d="M1 20v-2a7 5 0 0 1 14 0v2M14 4q6 3 0 6M18 12v8m-4-4h8"/>')
+ const mail=icon('<rect x="2" y="5" width="20" height="14" rx="3"/><path d="m3 7 9 7 9-7"/>')
+ const boot=icon('<path d="M3 5q4 5 7 0l5 6q8 1 7 5l-2 1H3Q1 13 3 5ZM5 18v2m4-2v2m7-2v2m3-2v2M10 10l2-2m0 4 2-2"/>')
+ const linked=data.friends.some(f=>f.name===name),sent=data.social.sent.includes(name)
+ const friend=data.social.invitations.includes(name)?['accept','decline'].map(a=>`<button onclick="api('${a}',{target:'${name}'})">${group}${tr(a+'19')}</button>`).join(''):
+ `<button ${linked||sent?'disabled':''} onclick="api('friend',{target:'${name}'})">${group}${linked?'✓ '+t(8):sent?tr('sent19'):t(50)}</button>`
+ const pending=data.schedule.games.filter(g=>!g.status&&(g.host===name||g.guest===name))
+ const free=dates.filter(at=>!pending.some(g=>Math.abs(g.at-at)<dayMS))
+ return `<div class="manager79">${friend}<button onclick="recipient='${name}';go(9)">${mail}${labels[9][lang]}</button>
+ ${pending.map(g=>row(date26(g.at),g.host===name?replies79(g):tr('sent19'))).join('')}
+ ${free.length?'<select>'+free.map(at=>option16(at,date26(at)+' · '+time34(at),free[0])).join('')+'</select>':''}
+ <button ${free.length?'':'disabled'} onclick="api('invite26',{at:+this.previousElementSibling.value,guest:'${name}'})">${boot}${tr('friendly26')}</button>
+ ${free.length?'':'<small>'+tr(data.coach.eliminated[data.schedule.number]?'busy79':'locked34')+'</small>'}</div>`
 }
 function trainingWeek34(skill){
  const {next,records}=data.coach
@@ -221,7 +255,5 @@ function visitorClub34(v){
 function visitorAside34(){
  const v=data.marketplace.visitor,o=data.office.visitor
  if(!v||!o)return ''
- const friend=data.friends.some(f=>f.name===v.name)||data.social.sent.includes(v.name)
- const at=data.schedule.dates[0]
- return card(esc(v.name),`<button class="more" ${friend?'disabled':''} onclick="api('friend',{target:'${v.name}'})">${friend?'✓':'＋'} ${t(50)}</button><button class="more" onclick="recipient='${v.name}';go(9)">${labels[9][lang]} →</button><button class="more" ${at?'':'disabled'} onclick="api('invite26',{at:${at},guest:'${v.name}'})">${tr('friendly26')} →</button>`,8)+card(tr('clubHistory'),seasons.map(seasonRow).join(''),15)+card(t(34),standings(6,visitorTable34(o)),12)+card(tr('deals'),o.trades.map(r=>row(esc(r.playerName),money(r.price))).join('')||row(t(52)),3)+card(tr('awards'),honoursPage(),13)+card(tr('uniform'),kits(o.colors||[o.kit||'#113675','#113675','#f6f9ff','#135fee'],false,o.patterns||[0,0]),11)
+ return card(esc(v.name),actions79(v.name,o.friendlyDates),8)+card(tr('clubHistory'),seasons.map(seasonRow).join(''),15)+card(t(34),standings(6,visitorTable34(o)),12)+card(tr('deals'),o.trades.map(r=>row(esc(r.playerName),money(r.price))).join('')||row(t(52)),3)+card(tr('awards'),honoursPage(),13)+card(tr('uniform'),kits(o.colors||[o.kit||'#113675','#113675','#f6f9ff','#135fee'],false,o.patterns||[0,0]),11)
 }

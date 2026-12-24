@@ -103,6 +103,7 @@ function friendsPage(){
  const act=(a,name,label)=>`<button class="action18" onclick="api('${a}',{target:'${name}'})">${label}</button>`
  const item=p=>({build:terms('stands')[p.detail],buy:listings[p.detail-1]?.name,press:p.detail,thread:p.detail,scout:scoutNames[p.detail]||tr('trial27')})[p.kind]
  return `<form onsubmit="submitData(event,'friend')"><button type="button" class="lookup22" onclick="visitManager22(this.form.elements.target.value)">${icon(2)} ${t(11)}</button>${input('target',48)}<button>＋ ${t(50)}</button></form>`+
+ (incoming79(data).length?'<h2>'+tr('friendly26')+'</h2>'+incoming79(data).map(g=>row(esc(g.host)+'<small>'+date26(g.at)+' · '+time34(g.at)+'</small>',replies79(g))).join(''):'')+
  (s.invitations.length?`<h2>${tr('requests19')}</h2>`+s.invitations.map(n=>friendRow(n,act('accept',n,tr('accept19'))+act('decline',n,tr('decline19')),'in')).join(''):'')+
  (s.sent.length?`<h2>${tr('sent19')}</h2>`+s.sent.map(n=>friendRow(n,act('cancelInvite',n,tr('cancel19')),'out')).join(''):'')+
  `<h2>${t(8)} · ${data.friends.length}${data.club.premium?'':' / 10'}</h2>`+

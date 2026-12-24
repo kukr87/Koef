@@ -45,3 +45,12 @@ div.playerCard[onclick]{cursor:pointer}
 .center .perk .paidPlan{color:#f3d36b}
 main.orderPage22{width:min(94%,1280px);grid-template-columns:minmax(0,21fr) minmax(0,54fr) minmax(0,25fr);gap:20px;padding:26px 0}
  main.orderPage22 .work27{display:contents}
+
+.manager79{display:grid;gap:8px;padding:12px}
+.manager79 button,.manager79 select{display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid #bbd4ed;border-radius:10px;font-weight:700;color:#17416b;background:linear-gradient(#fff,#eaf4ff);cursor:pointer}
+.manager79 svg{width:32px;height:32px;padding:5px;border-radius:9px;color:white;background:linear-gradient(135deg,#399cfd,#1542a3)}
+.manager79 button:nth-last-of-type(2) svg{background:linear-gradient(135deg,#a388fa,#5436be)}
+.manager79 button:last-of-type svg{background:linear-gradient(135deg,#16bca0,#006650)}
+.manager79 button:disabled{opacity:.64;cursor:default}
+.manager79 button:enabled:hover{border-color:#3386db;box-shadow:0 3px 9px #13427424}
+.manager79 .row b{display:grid;gap:3px}

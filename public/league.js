@@ -28,7 +28,7 @@ function managerFacts(){
  const place=leagueData(8).table.findIndex(c=>c.id===0)+1
  const circle=n=>`<span class="count29">${n}</span>`
  const r=currentRound26(),schedule=data.schedule
- const matches=[]
+ const matches=schedule.dates.map(at=>({at,open:true}))
  if(r)matches.push({key:schedule.rounds[r-1].fixture+"-0",at:schedule.rounds[r-1].at,op:schedule.rounds[r-1].opponent,score:oldScore26(r)})
  if(r<30)matches.push({key:schedule.rounds[r].fixture+"-0",at:schedule.rounds[r].at,op:nextOpponent26()})
  for(const g of schedule.games.filter(g=>g.status===1)){
@@ -48,6 +48,7 @@ function managerFacts(){
  matches.sort((a,b)=>a.at-b.at)
  function tile(g,label){
    if(!g)return ''
+   if(g.open)return friendlySlot79(g.at)
    return `<div class="managerNext" data-match="${data.schedule.matchIds[g.key]}"><small>${label} · ${new Date(g.at).toLocaleDateString(locale(),{day:'2-digit',month:'2-digit',timeZone:data.schedule.zone})}</small><strong>${g.op!=null?badge(g.op):icon(0)}<span>${esc(g.name||teams[g.op])}</span><time>${g.score||time34(g.at)}</time></strong></div>`
  }
  return row(icon(20)+t(43),money(data.perks.balance))+row(icon(12)+tr('place'),circle(place))+row(icon(11)+t(11),circle(roster().length))+

@@ -215,9 +215,11 @@ if(request.viewOwner&&typeof request.viewOwner==='string'){
    const c=get('SELECT stadium,fans FROM clubs WHERE owner=?',v)||{}
    const look=get('SELECT shield,letter,kit FROM identity WHERE owner=?',v)||{}
    const state=JSON.parse(get('SELECT state FROM coaching WHERE owner=?',v)?.state||'{}')
-   const calendar=fixtures.calendar(get('SELECT kickoff FROM calendar WHERE season=8').kickoff,now,fixtures.zoneOf(db,v))
+   const kickoff=get('SELECT kickoff FROM calendar WHERE season=8').kickoff
+   const calendar=fixtures.calendar(kickoff,now,fixtures.zoneOf(db,v))
+   const friendlyDates=schedule.dates.filter(at=>fixtures.freeSlot(db,v,at,kickoff,true))
    const scores=Object.fromEntries(Object.entries(state.appearances||{}).filter(([key])=>key.startsWith(calendar.number+'-league')).map(([key,g])=>[key.split('-')[1],g.score]))
-   office.visitor={scores,calendar,...c,...look,country:o.country,division:o.sponsor.division,count:o.count,capacity:o.capacity,joined:o.joined,...uniform46(v),trades:auction.finance(db,v).trades}
+   office.visitor={friendlyDates,scores,calendar,...c,...look,country:o.country,division:o.sponsor.division,count:o.count,capacity:o.capacity,joined:o.joined,...uniform46(v),trades:auction.finance(db,v).trades}
  }
 }
 const perks=premiumTools.benefits(db,user,premium,JSON.parse(raw),Date.now(),coach,office)

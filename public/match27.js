@@ -14,7 +14,7 @@ function refKit27(skin){
  <path fill="${skin}" d="M-28 105L-32 145 0 171 32 145 28 105Z"/>
  <path fill="#182539" d="M-34 135L0 166 34 135 46 145 21 169 0 173 -21 169 -46 145Z"/>
  <path fill="#ffe07e" d="M-82 178H-27V207H-82Z"/><path d="M-82 184H-27M0 168V204M-93 156L-42 143M93 156L42 143" stroke-width="6"/>
- <path fill="#f6f7f8" d="M29 178H70V197L50 212 29 197Z"/><path d="M37 186H62M41 194H59" stroke="#267a98"/></g>`
+ <path fill="#f6f7f8" d="M29 178H70V197L50 212 29 197Z"/><path d="M37 186H62M41 194H59" stroke="#267a98"/><text x="0" y="246" text-anchor="middle" fill="#141e2e" stroke="none" font-family="Arial" font-weight="900" font-size="29">Referee</text></g>`
 }
 function starter27(){
  const ids=data.office.trial

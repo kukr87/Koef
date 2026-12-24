@@ -66,8 +66,8 @@ function date26(at){
 function friendlies26(){
  const {games,dates}=data.schedule
  if(!data.coach.eliminated?.[data.schedule.number])return card(tr('friendly26'),row(tr('locked34')),15)
- const invite=dates.length?`<form class="invite26" onsubmit="event.preventDefault();api('invite26',{guest:this.guest.value.trim(),at:+this.at.value})"><input name="guest" required maxlength="16" placeholder="${t(48)}"><select name="at">${dates.map(d=>option16(d,date26(d),dates[0])).join('')}</select><button>${tr('invite26')}</button></form>`:''
- return card(tr('friendly26'),pool34()+invite+games.map(g=>{
+ if(!games.length)return ''
+ return card(tr('friendly26'),games.map(g=>{
    const home=g.host===data.user
    const reply=(action,label)=>`<button class="reply26" onclick="api('${action}',{id:${g.id}})">${label}</button>`
    return row((g.status?matchId37('friendly-'+g.at):'')+esc(home?g.guest:g.host)+'<small>'+date26(g.at)+'</small>',g.score?(home?g.score:g.score.slice().reverse()).join(' : '):g.status?(g.at>Date.now()?'✓ '+planButton(true,false,'friendly-'+g.at):'● LIVE'):(!home?reply('accept26',tr('accept26')):'')+reply('cancel26','×'))

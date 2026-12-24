@@ -116,3 +116,26 @@ test('Stadium, roof and weekly financier reserve use one ledger',()=>{
  assert.equal(act('roof').error,1)
  db.close()
 })
+
+test('Dated queues preserve seniority and clear only conflicting requests',()=>{
+ const db=database(),now=thu-dayMS
+ for(const name of ['a','b','c'])coach.coach(db,name,now,{},false)
+ db.exec("UPDATE coaching SET state=json_set(state,'$.eliminated.8',1)")
+ const call=(user,action,at,extra={},delta=0)=>fixtures.manage(db,user,{action,at,...extra},now+delta,false)
+ const [first,second]=call('a','check').dates
+ assert.ok(second)
+ assert.equal(call('a','pool',second+1).error,10)
+ call('a','pool',first)
+ call('a','pool',second)
+ assert.equal(call('a','pool',second,{},200).queues[1].joined,now)
+ call('a','invite26',second,{guest:'b'})
+ call('c','invite26',second,{guest:'b'})
+ const games=call('b','pool',second).games
+ assert.equal(games.length,1)
+ assert.equal(games[0].status,1)
+ assert.equal(games[0].host,'a')
+ assert.equal(call('a','check').queue.at,first)
+ const invite=call('c','invite26',first,{guest:'a'}).games[0]
+ assert.equal(call('a','accept26',first,{id:invite.id}).queue,undefined)
+ db.close()
+})
