@@ -56,3 +56,24 @@ test('Flags follow each side’s clock and flares celebrate every valid goal',()
   }
  }
 })
+test('Away supporters use the visiting shirt colour only while the kit is active',()=>{
+ const {awayColor}=require('../fixtures')
+ const db=new DatabaseSync(':memory:')
+ db.exec(`CREATE TABLE identity(owner,kit,premiumUntil); CREATE TABLE uniforms(owner,colors);
+ INSERT INTO identity VALUES('a','#123456',150),('b','#123456',150);
+ INSERT INTO uniforms VALUES('a','{"colors":["#123456","#111111","#22aaff","#ffffff"]}'),('b','["#123456","#111111","#cc11ff","#ffffff"]')`)
+ assert.equal(awayColor(db,'a',100),'#22aaff')
+ assert.equal(awayColor(db,'b',100),'#cc11ff')
+ assert.equal(awayColor(db,'a',150),'#f6f9ff')
+ db.close()
+})
+test('Stand colours follow the actual home and visiting shirts in either listing order',()=>{
+ const ctx={module:{},dictionary:{},teams:['Alpha','Beta'],esc:encodeURIComponent,
+  data:{club:{premium:true,colors:['#dc1525','#111111','#ff6622','#ffffff']},office:{country:'GB',sponsor:{division:1}}},
+  countries:{GB:{brands:['Test']}},fullTime47:()=>93,time32:(_,m)=>m*3000}
+ for(const file of ['entrance','stands'])require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../public/'+file),'utf8'),ctx)
+ const colors=sides=>JSON.parse(decodeURIComponent(ctx.stands51({started:0,events:[]},sides).match(/data-clubs="([^"]+)"/)[1])).map(c=>c.color)
+ const a={name:'Alpha',homeColor:'#112233'},b={name:'Beta',homeColor:'#118844',awayColor:'#ededed'}
+ assert.deepEqual(colors([a,{...b,awayKit:true}]),['#dc1525','#ededed'])
+ assert.deepEqual(colors([{...a,awayKit:true},b]),['#118844','#ff6622'])
+})

@@ -110,3 +110,8 @@
 .history63 .line .crest{width:17px;height:19px;flex:none}
 .history63 .head{color:#bcb7a4;font-size:11px}
 .history63 .mine{background:#ffd47111;color:#ffdb7a;border-radius:6px}
+
+.sort74{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;background:#182432;font-size:13px;font-weight:700;color:#dce7f3;border-radius:12px 12px 0 0}
+.sort74 select{font:inherit;color:#ffe09a;background:#101926;border:1px solid #536278;padding:9px 14px;border-radius:8px;max-width:65%}
+.teamList38.ranked74>div,.teamList38.ranked74>button{grid-template-columns:minmax(0,1fr) 32%}
+.teamList38.ranked74>div span:last-child{color:#ffda70;overflow-wrap:anywhere}

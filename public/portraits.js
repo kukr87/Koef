@@ -1,9 +1,10 @@
+const portraitSkin74=['#f5b27e','#bd734e','#955337','#e29b64','#824632','#ffcb9b','#c68558']
 function portrait(id,num,mini=false,look=null,slot="",entrance=null,person=null){
   if(person?.bot)return robot48(mini,entrance)
   if(String(slot).startsWith('ref27'))entrance={staff:true,ref:true,color:'#ffc52d',club:0}
   const rand=randomFor(id*7331),pick=a=>a[rand(a.length)]
   const choose=(index,options)=>look?options[look[index]]:pick(options)
-  const skin=choose(0,['#f5b27e','#bd734e','#955337','#e29b64','#824632','#ffcb9b','#c68558'])
+  const skin=choose(0,portraitSkin74)
   const hair=choose(1,['#251b20','#513023','#181921','#8b4326','#b57a42','#352328'])
   const iris=choose(3,['#6b4831','#488399','#49624e','#342421'])
   const jaw=look?22:17+rand(13),ear=8+rand(5),eye=look?6:5+rand(3),tilt=look?[0,3,14,-12][look[6]]:rand(19)-10
@@ -44,7 +45,7 @@ function portrait(id,num,mini=false,look=null,slot="",entrance=null,person=null)
   <g transform="translate(31 192) scale(.44)">${shieldArt(0)}</g>
   ${!mini?sponsorMark(0,250,112,kitInk()):''}<text x="-44" y="216" text-anchor="middle" font-family="Arial" font-weight="900" font-size="24" fill="${kitInk()}">${num??''}</text>
   `}
-  <g transform="scale(${look?1:.93+rand(13)/100} 1)">
+  <g ${slot==='studio'?'class="head74"':''} transform="scale(${look?1:.93+rand(13)/100} 1)">
   ${both(()=>`<ellipse cx="43" cy="86" rx="${ear}" ry="16" transform="rotate(14 43 86)" fill="${skin}" stroke="#38202a" stroke-width="2"/><path d="M44 82Q54 72 46 92" stroke="#632e2e" fill="none" stroke-width="3"/>`)}
   <path fill="url(#s${key})" stroke="#271721" stroke-width="2" d="${facePath}"/>
   <path fill="#5b2029" opacity=".29" d="M-43 67L-35 46 12 40 30 52 26 68 39 67 31 91 16 99 29 101 19 126 8 137 38 114 45 60 29 30 -41 34Z"/>

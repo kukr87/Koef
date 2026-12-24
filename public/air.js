@@ -46,7 +46,8 @@ function speech20(game,view,quiet,pre=null){
  const last=view.log.at(-1)
  const [,look]=hosts20[game.host??0]
  const elapsed=pre?pre.elapsed:Date.now()-game.started-time32(game,last.minute)-(game.key&&last.minute===0?entranceMs41:0)
- if(last.decision&&!quiet)return speech32(last,view.sides,elapsed,look)
+ const studio=voice16(reaction74(game,view.log),look)
+ if(last.decision&&!quiet)return speech32(last,view.sides,elapsed,studio)
  const preface=terms('weather26')[game.weather??0]+', '+game.temp+' °C. '+tr('welcome26')+' '+game.sides.map(t=>t.name+' ('+t.formation+', '+terms('styles')[t.tactic]+')').join(' — ')+'.'
  const crew=pre?.index===-1?assignment31(game):null
  const officials=crew?' '+tr('main27')+' — '+ref31(crew,crew.index,0).name+'. '+tr('assist27')+' — '+[1,2].map(role=>ref31(crew,crew.index,role).name).join(', ')+'.':''
@@ -59,7 +60,22 @@ function speech20(game,view,quiet,pre=null){
  const speechEnd=!shot||elapsed<reveal22?intro.length*step:elapsed<decision?reveal22+outcome.length*26:decision+flag.length*26
  const delay=speechEnd-elapsed
  const speaking=!quiet&&delay>0
- return `<div class="broadcaster ${speaking?'speaker22':''}" style="--cycles:${Math.max(0,delay)/240}">${voice16(last.goal&&elapsed>=reveal22&&elapsed<5550,look)}<div><p class="words20">${quiet?'':text}</p></div></div>`
+ return `<div class="broadcaster ${speaking?'speaker22':''}" style="--cycles:${Math.max(0,delay)/240}">${studio}<div><p class="words20">${quiet?'':text}</p></div></div>`
+}
+function substitutions75(sides,log){
+ const changes=log.filter(e=>e.type==='sub'||e.type==='injury')
+ if(!changes.length)return ''
+ return `<section class="subs75" aria-label="${tr('subs20')}">${sides.map((s,side)=>{
+  const rows=changes.filter(e=>e.side===side).map(e=>{
+   const out=s.players[e.out],incoming=s.players[e.id]
+   const injury=e.type==='injury'?`<small><i>✚</i> ${tr('return21')} · ${e.recoveryHours?hours21(e.recoveryHours):e.weeks+' '+tr('week')}</small>`:''
+   return `<div class="sub75"><time>${clockLabel47(e.minute)}′</time>
+    ${miniPlayer(out,'off75-'+side+'-'+e.minute+'-')}
+    <div><div><b>↓</b> ${out.num} · ${esc(out.name)}</div>
+     <div><b>↑</b> ${incoming.num} · ${esc(incoming.name)}</div>${injury}</div></div>`
+  }).join('')
+  return `<div><h4>${esc(s.name)}</h4>${rows||'<div class="noSub75">—</div>'}</div>`
+ }).join('')}</section>`
 }
 function changes20(view,end=false){
  const changes=view.log.filter(e=>e.type==='sub'||e.type==='injury')
@@ -123,8 +139,8 @@ function launchDemo(index=0,scheduled=null){
      const rival=rivalSheet(1)
      for(const s of sides)if(s.bot)Object.values(s.players).forEach((p,i)=>p.name=Object.values(rival.players)[i].name)
    }
-   const weather=live?live.weather:MatchEngine.weatherAt(started,pair[0].id),temp=[16,5,8,29,-5,-5][weather]+randomFor(Math.imul(started,8153))([12,14,14,11,8,6][weather])
-   sides.forEach(t=>t.weather=weather)
+   const weather=live?.weather??MatchEngine.weatherAt(started,pair[0].id)
+   const temp=MatchEngine.setWeather(sides,started,weather)
    sides[1].awayKit=true
    const own=sides.find(t=>t.name===teams[0])
    if(own){

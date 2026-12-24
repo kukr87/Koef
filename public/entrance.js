@@ -27,7 +27,8 @@ function entrance41(game,now=Date.now()){
 function shirt45(side,line){
  const club=teams.indexOf(side.name)
  const away=side.awayKit
- const color=line===0?'#07866c':club===0&&data.club.premium&&data.club.colors?data.club.colors[away?2:0]:away?'#f6f9ff':'#135fee'
+ const own=club===0&&data.club.premium&&data.club.colors
+ const color=line===0?'#07866c':own?own[away?2:0]:away?side.awayColor||'#f6f9ff':side.homeColor||'#135fee'
  const office=data.office
  const tier=side.tier??(club<0?nationalSeeds().find(c=>c.name===side.name)?.tier:null)??office.sponsor.division
  const brands=countries[side.country||office.country]?.brands
@@ -118,7 +119,7 @@ function priorGoals45(game,side,p){
 function moment45(game,log,now=Date.now()){
  for(let i=log.length-1;i>=0;i--){
    const e=log[i]
-   if(!(e.type==='coachCard'||e.type==='shot'&&e.goal&&!e.offside||e.type==='card'&&(e.yellow||e.dismissed)))continue
+   if(!(e.type==='injury'||e.type==='coachCard'||e.type==='shot'&&e.goal&&!e.offside||e.type==='card'&&(e.yellow||e.dismissed)))continue
    const elapsed=now-game.started-time32(game,e.minute)-revealDelay45(game,e)-(e.goal?GoalReplay.duration:0)
    if(elapsed<0)continue
    if(elapsed>=3200)return null
@@ -143,8 +144,20 @@ function warning46(second){
 function highlight45(game,log){
  const moment=moment45(game,log)
  if(!moment)return ''
- const {e,elapsed,goals}=moment,side=game.sides[e.side],player=side.players[e.id]
- const kit=shirt45(side,side.lineup[0]===e.id?0:1)
+ const {e,elapsed,goals}=moment,side=game.sides[e.side],id=e.type==='injury'?e.out:e.id,player=side.players[id]
+ const kit=shirt45(side,side.lineup[0]===id?0:1)
+ if(e.type==='injury'){
+  return `<div class="moment45" style="--shirt:${kit.color};--offset:-${elapsed}ms">
+   ${playerCard45(player,kit,'event45')}
+   <div class="caption45"><div>${fixtureBadge20(side)} ${esc(side.name)} · ${clockLabel47(e.minute)}′</div>
+    <strong class="injury74">${terms('whistles')[5]}</strong>
+    <div class="weeks74"><svg viewBox="0 0 84 84" aria-hidden="true"><g transform="rotate(-45 42 42)">
+     <rect x="1" y="26" width="82" height="32" rx="14" fill="#ffca91"/>
+     <rect x="28" y="28" width="28" height="28" rx="5" fill="#fff1df"/>
+     <path stroke="#d04936" stroke-width="5" d="M42 33v18M33 42h18"/>
+     <path stroke="#af6648" stroke-linecap="round" stroke-width="4" d="M12 38h0m8 0h0m-8 8h0m8 0h0M64 38h0m8 0h0m-8 8h0m8 0h0"/></g></svg>
+     <b>${e.weeks} ${tr('week')}</b></div></div></div>`
+ }
  if(e.type==='coachCard'){
    const head=headCoach45(side.name)
    return `<div class="moment45" style="--shirt:${kit.color};--offset:-${elapsed}ms">
@@ -167,7 +180,7 @@ function weather47(game){
  const sun='<circle cx="40" cy="40" r="18" fill="currentColor"/>'+Array.from({length:8},(_,i)=>`<path transform="rotate(${i*45} 40 40)" d="M40 6V14"/>`).join('')
  const cloud='<path fill="currentColor" d="M19 53a13 13 0 0 1-1-26 21 21 0 0 1 41 4 11 11 0 0 1 1 22Z"/>'
  const frost='<path d="M40 7V73M11 23L69 57M11 57L69 23M27 13L40 25 53 13M27 67L40 55 53 67M12 38L25 32 22 17M68 42L55 48 58 63M22 63L25 48 12 42M58 17L55 32 68 38"/>'
- const symbol=[sun,cloud+'<path d="M25 61l-4 9m19-9-4 9m19-9-4 9"/>',cloud,sun+'<path d="M60 60q8-8 0-15t0-15M70 60q8-8 0-15t0-15"/>',frost,cloud+'<path d="M21 62v4M40 65v4M58 61v4"/>'][weather]
+ const symbol=[sun,cloud+'<path d="M25 61l-4 9m19-9-4 9m19-9-4 9"/>',cloud,sun+'<path d="M60 60q8-8 0-15t0-15M70 60q8-8 0-15t0-15"/>',frost,cloud+'<path d="M21 62v4M40 65v4M58 61v4"/>','<path d="M14 22H52M25 34H68M9 46H55M20 58H64"/>'][weather]
  const teams=game.sides.map(s=>`<div>${fixtureBadge20(s)}<b>${esc(s.name)}</b><small>${s.formation} · ${terms('styles')[s.tactic]}</small></div>`).join('')
  return `<section class="stage41 weather47 sky${weather}"><header>${esc(game.stadium)}</header>
  <div class="row41">${teams}<div class="sky47"><svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round">${symbol}</svg><b>${game.temp} °C</b><small>${terms('weather26')[weather]}</small></div></div></section>`

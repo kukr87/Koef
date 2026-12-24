@@ -71,7 +71,7 @@ const MatchEngine=(()=>{
      if(tactic===2&&line!==1&&line!==2)return
      const id=team.lineup[i],p=team.players[id]
      if(!p||team.dismissed?.includes(id))return
-     sum+=p.skills[skill]
+     sum+=matchSkills(p,team)[skill]
      count++
    })
    return count?Math.min(25,Math.round(sum/count)):0
@@ -87,10 +87,10 @@ const MatchEngine=(()=>{
    const draw=random(Math.imul(seed^(seed>>>16),0x6a09e667)>>>0)
    return Math.max(0,Math.floor(level/5)-Number(draw(4)===0))
  }
- function playerStars(p,line,condition=1){
+ function playerStars(p,line,condition=1,skills=p.skills){
    // 50% positional skill, 20% all seven skills, 15% each fitness and stamina.
-   const average=p.skills.reduce((a,b)=>a+b,0)/7
-   const score=(10*p.skills[line]+4*average+3*p.fitness+3*p.stamina)/50
+   const average=skills.reduce((a,b)=>a+b,0)/7
+   const score=(10*skills[line]+4*average+3*p.fitness+3*p.stamina)/50
    // Only a perfect rating may display 10.0, even after decimal rounding.
    return Math.min(score>=10?10:9.9,score*condition)
  }
@@ -113,13 +113,11 @@ const MatchEngine=(()=>{
    team.lineup.forEach((id,i)=>{
      if(team.dismissed?.includes(id)){stars.push(0);return}
      const p=team.players[id],s=pos[i],m=team.moves[i]
-     const [g,d,h,a,w,pass]=p.skills
+     const skills=matchSkills(p,team)
+     const [g,d,h,a,w,pass]=skills
      const elapsed=Math.max(0,minute-(team.entered?.[id]||0))
      const condition=Math.max(.5,1-elapsed/90*(.265-.008*p.stamina+.018*Math.max(0,(p.age??25)-33))*pace)
-     const climate=team.weather
-     const weatherMod=[1,4,5].includes(climate)?(p.specialty===1?1.05:[0,2].includes(p.specialty)?.95:1):
-       climate===3?([0,1].includes(p.specialty)?.95:p.specialty===2?1.05:1):1
-     const scale=condition*(1+(p.fitness-20)*.012)*weatherMod
+     const scale=condition*(1+(p.fitness-20)*.012)
      // Each player has a separate seven-zone budget. Apply tactical
      // multipliers first, then redistribute only that player's contribution.
      const v=Array(7).fill(0)
@@ -164,7 +162,7 @@ const MatchEngine=(()=>{
        shift(from,to,.5*w/25)
      }
      v.forEach((value,k)=>z[k]+=value*scale)
-     stars.push(playerStars(p,s.line,condition))
+     stars.push(playerStars(p,s.line,condition,skills))
    })
    if(team.coachOff)for(let k=0;k<7;k++)z[k]*=.9
    z[3]*=midfield(team.spirit??10)*effort
@@ -224,7 +222,31 @@ const MatchEngine=(()=>{
  }
  function weatherAt(seed,venue=0){
    seed^=Math.imul(venue,0x27d4eb2d)
-   return random(Math.imul(seed^(seed>>>16),0x27d4eb2d))(6)
+   return random(Math.imul(seed^(seed>>>16),0x27d4eb2d))(7)
+ }
+ function temperatureAt(start,weather){
+   return [16,5,8,29,-5,-5,2][weather]+random(Math.imul(start,8153))([12,14,14,11,8,6,12][weather])
+ }
+ function setWeather(sides,start,weather){
+   const temp=temperatureAt(start,weather)
+   for(const side of sides)Object.assign(side,{weather,temp})
+   return temp
+ }
+ // A player's natural role selects the skill, even out of position.
+ function matchSkills(p,team){
+   const affected=p.specialty===0&&team.temp>30||
+     p.specialty===2&&team.temp<=-1||
+     p.specialty===1&&team.weather===1||
+     p.specialty===4&&team.weather===6
+   if(!affected||!Number.isInteger(p.role))return p.skills
+   const skills=p.skills.slice()
+   skills[p.role]*=.9
+   return skills
+ }
+ function redLimit(seed,teams){
+   // Mix in the lineups so simultaneous kickoffs do not share the draw.
+   for(const team of teams)for(const id of team.lineup)seed=Math.imul(seed^id,16777619)
+   return random(Math.imul(seed^(seed>>>16),0x5341f125))(100)<3?3:2
  }
  function yellowTarget(seed){
    const roll=random(Math.imul(seed^(seed>>>16),0x45d9f3b))(100)
@@ -373,6 +395,15 @@ const MatchEngine=(()=>{
        coachStops.set(last,{...conduct,reason:1+conduct.reason%2})
      }else coachStops.set(minutes[pick],conduct)
    }
+   // Count a scheduled coach dismissal before distributing player cards.
+   const limit=redLimit(seed,teams)
+   let redsLeft=limit-Number(!!conduct?.second)
+   // Reserve enough incidents for the rare three-dismissal match.
+   const triple=limit===3
+   if(triple){
+     const available=stops.filter(m=>!coachStops.has(m))
+     for(let i=0;i<redsLeft;i++)sanctions.add(available.splice(cards(available.length),1)[0])
+   }
    const loads=teams.flatMap((t,side)=>t.lineup.map((id,slot)=>({side,slot,w:1+Math.min(270,t.weekMinutes?.[id]||0)/90})))
    let ticket=medical(loads.reduce((n,p)=>n+p.w,0)*100)/100
    const {side:hurtSide,slot:hurtSlot}=loads.find(p=>(ticket-=p.w)<0)||loads[0]
@@ -420,14 +451,15 @@ const MatchEngine=(()=>{
      }
      if(sanctions.delete(minute)){
        const side=cards(2),t=teams[side]
-       const eligible=t.lineup.filter(id=>!t.dismissed?.includes(id))
+       const eligible=t.lineup.filter(id=>!t.dismissed?.includes(id)&&(redsLeft||!t.bookings?.[id]))
        const id=eligible[cards(eligible.length)]
        const force=cards(100)
        // Use unambiguous incidents at either boundary. Otherwise the referee
        // and VAR can still change the sanction, including a straight red.
        const required=warningsLeft>sanctions.size
-       const truth=required?'yellow':force<7?'red':warningsLeft&&force<75?'yellow':force<96?'foul':'play'
-       const decision=call('tackle',truth,minute,0,required||!warningsLeft)
+       const mustSendOff=triple&&redsLeft>0&&warningsLeft+redsLeft>sanctions.size
+       const truth=mustSendOff?'red':required?'yellow':redsLeft&&force<7?'red':warningsLeft&&force<75?'yellow':force<96?'foul':'play'
+       const decision=call('tackle',truth,minute,0,mustSendOff||required||!warningsLeft||!redsLeft)
        if(!['yellow','red'].includes(decision.final)){
          record(minute,'foul',{side,id,decision})
          continue
@@ -436,6 +468,7 @@ const MatchEngine=(()=>{
        if(yellow)warningsLeft--
        const second=yellow&&!!t.bookings?.[id]
        const event={side,id,decision,yellow,second,dismissed:!yellow||second}
+       if(event.dismissed)redsLeft--
        discipline(t,event)
        record(minute,'card',event)
      }
@@ -497,7 +530,10 @@ const MatchEngine=(()=>{
          if(decision.final!=='penalty')deadBall.add(fallback)
          if(decision.final==='dive'){
            warningsLeft--
-           const actor=forwards[0],second=!!t.bookings?.[actor]
+           const unbooked=id=>!t.bookings?.[id]
+           const actor=redsLeft?forwards[0]:forwards.find(unbooked)??active.find(unbooked)
+           const second=!!t.bookings?.[actor]
+           if(second)redsLeft--
            const warning={side,id:actor,yellow:true,second,dismissed:second,decision,appeal:true}
            discipline(t,warning)
            record(minute,'card',warning)
@@ -555,6 +591,6 @@ const MatchEngine=(()=>{
    if(finished)summary.stats.forEach((s,i)=>s.departed=departed[i])
    return {sides,log,score:log.at(-1).score,attempts,...summary}
  }
- return {conversion,coachTemper,touchline,upsetSide,finishingPool,yellowTarget,specialtyPool,xpChance,moodAfter,experienceGain,scheduledFraction,weatherAt,stoppage,counterLevel,tacticLevel,centerPercent,directionBonus,counterQuota,playerStars,midfield,standard,rival,playedMinutes,injuryRisk,recoveryHours,layout,valid,rate,preview,simulate,atMinute,share}
+ return {conversion,coachTemper,touchline,upsetSide,finishingPool,yellowTarget,specialtyPool,xpChance,moodAfter,experienceGain,scheduledFraction,weatherAt,temperatureAt,setWeather,matchSkills,redLimit,stoppage,counterLevel,tacticLevel,centerPercent,directionBonus,counterQuota,playerStars,midfield,standard,rival,playedMinutes,injuryRisk,recoveryHours,layout,valid,rate,preview,simulate,atMinute,share}
 })()
 if(typeof module!=='undefined')module.exports=MatchEngine

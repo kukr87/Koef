@@ -1,6 +1,6 @@
 // Absolute times keep celebrations in sync across scoreboard refreshes.
 const cheerDuration51=4000
-function cheerTimes51(game){
+function cheerTimes51(game,reversed=false){
  const end=game.end??fullTime47(game)
  const time=m=>game.end?MatchEngine.scheduledFraction(m,end)*7200000:time32(game,m)
  const cues=[]
@@ -12,15 +12,16 @@ function cheerTimes51(game){
  let homeGoals=0
  for(const event of game.events){
   if(event.type!=='shot')continue
+  const team=reversed?1-event.side:event.side
   const at=game.started+time(event.minute)
   const reveal=at+revealDelay45(game,event)
   const scored=GoalReplay.valid(event)
   const reaction=scored?reveal+GoalReplay.duration:reveal
-  cues.push({kind:'build',at,duration:reveal-at,team:event.side})
+  cues.push({kind:'build',at,duration:reveal-at,team})
   if(scored){
-   cues.push({kind:'goal',at:reaction,team:event.side,sector:event.side?3:homeGoals++%3})
+   cues.push({kind:'goal',at:reaction,team,sector:team?3:homeGoals++%3})
   }else{
-   cues.push({kind:'miss',at:reaction,duration:3000,team:event.side})
+   cues.push({kind:'miss',at:reaction,duration:3000,team})
   }
  }
  return cues.sort((a,b)=>a.at-b.at)
@@ -34,10 +35,11 @@ function reaction51(active,side){
  return active.findLast(e=>e.team===side)||active.findLast(e=>e.kind==='ovation')
 }
 function stands51(game,sides){
- const times=esc(JSON.stringify(cheerTimes51(game)))
- const clubs=sides.map(s=>{
-   const i=teams.indexOf(s.name)
-   const color=s.homeColor||kitColor(i)||kitColor(1)
+ // The viewer's team can be listed first even when playing away.
+ const reversed=sides[0].awayKit===true
+ const times=esc(JSON.stringify(cheerTimes51(game,reversed)))
+ const clubs=(reversed?[sides[1],sides[0]]:sides).map((s,sector)=>{
+   const color=shirt45({...s,awayKit:sector===1},1).color
    return {color,letter:Array.from(s.name)[0]||'T'}
  })
  return `<stadium-stand aria-hidden="true" data-times="${times}" data-clubs="${esc(JSON.stringify(clubs))}"></stadium-stand>`
@@ -79,16 +81,17 @@ else {
     const X=x+rand(5)+(row%2)*5,Y=y+rand(6)-3
     if(Math.abs(X-awayStart)<12||Math.abs(X-210)<8||Math.abs(X-420)<8)continue
     const kit=clubs[sideAt(X)].color
-    const shirt=[kit,kit,kit,'#e4dfcf','#242938','#455068','#171926'][rand(7)]
+    const shade=rand(7)
     const face=skin[rand(5)],hair=['#19151b','#35251e','#71402c','#1c1923','#d6aa67'][rand(5)]
     const r=3.5+rand(3)*.35
     dot(c,X,Y+11,8,'#070d18')
-    line(c,X-4,Y+10,X+4,Y+10,7,shirt)
-    line(c,X,Y+9,X,Y+16,10,shirt)
+    line(c,X-4,Y+10,X+4,Y+10,7,kit)
+    line(c,X,Y+9,X,Y+16,10,kit)
+    if(shade<3)line(c,X,Y+9,X,Y+16,9,shade===0?"#ffffff20":"#0713242b")
     if(rand(4)===0){
      for(const d of [-1,1]){
       line(c,X+5*d,Y+9,X+8*d,Y-4,2.8,face)
-      line(c,X+4*d,Y+9,X+7*d,Y+4,4,shirt)
+      line(c,X+4*d,Y+9,X+7*d,Y+4,4,kit)
       dot(c,X+8*d,Y-4,1.8,face)
      }
      if(rand(3)===0){
@@ -264,14 +267,13 @@ else {
     const lift=goal?14+9*jump:clap?10+4*jump:miss?10-9*Math.min(1,t):15*elapsed/duration
     const x=start+15+j*16+(row%2)*6,y=42+row*16-ramp*lift
     const skin=['#cc865b','#f8bf86','#895138','#eab28e'][phase%4]
-    const shirt=phase%4?kit:trim
     c.save();c.globalAlpha=ramp
-    line(c,x,y+7,x,y+17,10,shirt)
+    line(c,x,y+7,x,y+17,10,kit)
     for(const d of [-1,1]){
      const spread=clap?1.2+7*Math.abs(Math.sin(t*10+row*.4)):miss?5:8+2*jump
      const top=miss?-1:clap?-10:goal?-10-3*jump:4-11*elapsed/duration
      line(c,x+d*7,y+4,x+d*spread,y+top,2.6,skin)
-     line(c,x+d*4,y+9,x+d*7,y+4,4.4,shirt)
+     line(c,x+d*4,y+9,x+d*7,y+4,4.4,kit)
      dot(c,x+d*spread,y+top,1.8,skin)
     }
     dot(c,x,y+1,4.5,'#121421')

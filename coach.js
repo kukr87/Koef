@@ -82,7 +82,7 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
        const p=resolve(id)
        players[id]={...p,name:p.name||playerName(id),num:squad.find(q=>q.id===id)?.num||id,...ageAt(p,state.start[id],at),xp:state.xp[id]??p.xp??0,fitness:Math.min(25,p.fitness+(state.form[id]||0)),skills:p.skills.map((_,k)=>skillValue(p,k)),stamina:state.stamina[id]??p.stamina,specialty:p.specialty===undefined?specialtyFor(p.face||id,p.role):p.specialty}
      }
-     const side={coachTemper:engine.coachTemper(user),homeColor:fixtures.homeColor(db,user,at-fixtures.duration),formation,lineup,moves:Array(11).fill(0),effort:0,tactic:0,...order,players,bench,subs,experience:state.experience[formation]||0,doctor:staff[1],assistant:staff[2],spirit:Math.min(10,state.spirit+spiritGain[staff[0]])}
+     const side={coachTemper:engine.coachTemper(user),homeColor:fixtures.homeColor(db,user,at-fixtures.duration),awayColor:fixtures.awayColor(db,user,at-fixtures.duration),formation,lineup,moves:Array(11).fill(0),effort:0,tactic:0,...order,players,bench,subs,experience:state.experience[formation]||0,doctor:staff[1],assistant:staff[2],spirit:Math.min(10,state.spirit+spiritGain[staff[0]])}
      const weather=engine.weatherAt(at,opponent)
      const serial=Number(key.match(/\d+$/)[0])+(index?30:0)
      if(scheduled)crew=require('./officials').assign(db,user,user+':'+key,number,serial)
@@ -92,7 +92,8 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
        for(const [id,n] of trainingMinutes([game],6))side.weekMinutes[id]=(side.weekMinutes[id]||0)+n
      }
      const shared=state.live?.key===key?state.live:!index&&seat&&seat.season===number&&scheduled?pyramid.match(db,seat,serial,at,side,crew,weather):null
-     const sides=shared?.sides||[{...side,weather},{...engine.rival(opponent),weather}]
+     const sides=shared?.sides||[side,engine.rival(opponent)]
+     if(!shared)engine.setWeather(sides,at-fixtures.duration,weather)
      if(shared){
        crew=shared.crew
        formation=sides[0].formation

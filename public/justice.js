@@ -70,7 +70,7 @@ const Justice=(()=>{
    const replay=typeof module==='undefined'?GoalReplay:require('./goalReplay')
    const saveTime=3150+1500+replay.duration
    const goalTime=saveTime+3200
-   for(const e of game.events)times[e.minute]+=reviewTime(e)+(e.goal?goalTime:replay.isSave(e)?saveTime:e.type==='coachCard'?5700:e.type==='card'?3500:0)
+   for(const e of game.events)times[e.minute]+=reviewTime(e)+(e.goal?goalTime:replay.isSave(e)?saveTime:e.type==='coachCard'?5700:e.type==='card'?3500:e.type==='injury'?3200:0)
    const step=(300000-times.reduce((s,n)=>s+n,0))/end
    return times.map((n,i)=>{const t=step*i+extra;extra+=n;return i===end?300000:t})
  }

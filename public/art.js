@@ -171,15 +171,15 @@ function officeArt(){
  ${repeat18(4,i=>repeat18(i+3,n=>`<ellipse cx="${663+i*29}" cy="${321-i*5-n*5}" rx="16" ry="5" fill="#fdda68" stroke="#a66c1c" stroke-width="2"/>`))}
  </svg>`
 }
-function studioArt(celebrate,look,headphones,hand){
- return `<svg class="studio18 ${celebrate?'celebrate':''}" viewBox="0 0 480 300" role="img" aria-label="${tr('commentary')}">
+function studioArt(reaction,look,headphones,hand){
+ return `<svg class="studio18 ${reaction.kind}" style="--delay74:${reaction.delay}ms" viewBox="0 0 480 300" role="img" aria-label="${tr('commentary')}">
  <rect width="480" height="300" fill="#0c1a31"/>
  ${repeat18(8,i=>`<path d="M${i*67} 0l-90 300" stroke="#253e65" stroke-width="24"/>`)}
- <rect x="14" y="20" width="116" height="43" rx="8" fill="#d64042"/><text x="72" y="51" text-anchor="middle" font-size="29" font-weight="900" fill="#fff">● LIVE</text>
+ <rect x="350" y="20" width="116" height="43" rx="8" fill="#d64042"/><text x="408" y="51" text-anchor="middle" font-size="29" font-weight="900" fill="#fff">● LIVE</text>
  <path d="M0 96H480M0 109H480" stroke="#73bbfc" stroke-width="4"/>
  <rect x="112" y="43" width="246" height="231" rx="58" fill="#111b29" stroke="#608db8" stroke-width="7"/><path d="M126 222V104Q126 57 175 57H296Q344 57 344 104V222" fill="none" stroke="#324a69" stroke-width="12"/>
  ${artPerson(236,18,1,5,look,'studio')}
- <g transform="translate(236 18)">${headphones}${[-1,1].map(d=>`<g transform="scale(${d} 1)">${hand}</g>`).join('')}</g>
+ <g transform="translate(236 18)"><g class="head74">${headphones}</g>${hand}</g>
  <path d="M0 244H480V300H0Z" fill="#253951"/><path d="M0 244H480" stroke="#81baf5" stroke-width="5"/>
  <path d="M0 140H132L154 253H0Z" fill="#0a1020" stroke="#516b8f" stroke-width="6"/><path d="M60 250V276H107" fill="none" stroke="#121625" stroke-width="9"/>
  <ellipse cx="325" cy="266" rx="43" ry="8" fill="#0c1624"/>

@@ -38,10 +38,37 @@ function liveLink16(){
  const score=game.events.filter(e=>e.minute<=minute).at(pending20(game,minute)?-2:-1).score
  return `<button class="liveLink16" onclick="go(7,22)">${icon(13)}<strong>LIVE · ${clockLabel47(minute)}′</strong> ${game.sides[0].name} <b>${score.join(' : ')}</b> ${game.sides[1].name}</button>`
 }
-function voice16(celebrate,look){
+function reaction74(game,log,now=Date.now()){
+ for(let i=log.length-1;i>=0;i--){
+  const e=log[i]
+  let kind
+  if(GoalReplay.valid(e))kind=e.score[e.side]===5?'five74':'goal74'
+  else if(e.type==='injury')kind='hurt74'
+  else if(e.type==='coachCard'&&e.second||e.type==='card'&&e.dismissed)kind='shake74'
+  else continue
+  const delay=game.started+time32(game,e.minute)+revealDelay45(game,e)-now
+  if(delay<=-3200)break
+  if(delay<=0)return {kind,delay}
+ }
+ return {kind:'',delay:0}
+}
+function voice16(reaction,look){
  const headphones=`<g stroke="#0c172a" stroke-width="7" fill="none"><path d="M-56 80V62C-56 -14 56 -14 56 62V80"/><rect x="-64" y="63" width="16" height="39" rx="7" fill="#4c6685"/><rect x="48" y="63" width="16" height="39" rx="7" fill="#4c6685"/></g>`
- const hand=`<g class="wave16"><path fill="#233347" d="M64 236L72 188L93 95L121 100Q121 231 96 241Z"/><path fill="#bd734e" stroke="#271721" stroke-width="2" d="M94 98L84 82L85 58Q91 52 94 64L98 70L102 48Q108 42 112 50L125 62L121 84L115 98Z"/></g>`
- return studioArt(celebrate,look,headphones,hand)
+ const color=portraitSkin74[look[0]],suit=['#1a2e54','#185dcc','#364449','#753149','#84704b'][look[10]]
+ const palm=reaction.kind==='goal74'?
+  `<path d="M-15 2L-25-24Q-27-35-20-42L-12-47Q-7-51-2-47Q5-51 9-45Q19-46 21-35L22-16L14 3Z"/>
+   <path d="M-13-45L-11-32M-2-46L0-33M9-44L10-32M20-29Q3-35-5-27Q-7-20 8-20L13-14" fill="none" stroke="#54282e" opacity=".7"/>`:
+  `<path d="M-14 3Q-24-11-24-30L-30-55C-31-64-23-65-20-57L-14-38L-17-72C-17-81-7-81-6-73L-3-41L-2-81C-1-90 9-89 9-80L8-41L15-73C17-81 27-78 25-69L20-34L33-47C41-54 47-46 40-38L27-18Q24-9 14 3Z"/>
+   <path d="M-17-28Q-4-36 11-27M15-31Q2-18 9-7M-19-20L-5-16" stroke="#59272a" stroke-width="2" opacity=".42" fill="none"/>
+   <path d="M-26-54L-22-41M-12-71L-10-49M3-79V-53M20-70L16-49M35-43L26-33" stroke="#fff4cd" opacity=".35" fill="none"/>`
+ const hand=!reaction.kind||reaction.kind==='shake74'?'':`<g class="right74" stroke="#101c33" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+ <path fill="${suit}" d="M-85 157Q-109 152-135 174L-160 200Q-153 232-119 235L-79 209Z"/>
+ <g class="forearm74"><path fill="${suit}" d="M-161 209Q-164 235-117 221L-105 99L-146 94Z"/>
+ <path fill="#ffffff24" stroke="none" d="M-143 101L-158 207L-146 185L-134 100Z"/>
+ <g transform="translate(-125 97)" fill="${color}" stroke="#46232a">${palm}</g>
+ <path fill="#edf5ff" d="M-146 92L-104 95L-105 108L-147 104Z"/>
+ <path stroke="#e0b15e" d="M-115 117v2m-1 7v2m-1 7v2"/></g></g>`
+ return studioArt(reaction,look,headphones,hand)
 }
 function shotText24(event,team){
  const {variant,goal,counter,creative,lane,offside}=event
@@ -142,7 +169,7 @@ function liveMain16(state=liveView16()){
  const history=(quiet?log.slice():log.slice(0,-1)).reverse()
  const feed=history.length?`<div class="log16">${history.map(e=>event27(e,sides)).join('')}</div>`:'' 
  return `<article id="demo16" data-intro="${intro?.index??10}" data-minute="${minute}" data-pending="${state.pending}:${phase32(state.game,minute)}">${matchPicker20()}${liveScore16(view,minute)}
- <div class="tabs16">${tabs.map((label,i)=>`<button aria-pressed="${liveTab16===i}" onclick="liveTab16=${i};refresh16()">${label}</button>`).join('')}</div>${body}${speech20(state.game,view,quiet,intro)}${feed}${changes20(view)}</article>`
+ <div class="tabs16">${tabs.map((label,i)=>`<button aria-pressed="${liveTab16===i}" onclick="liveTab16=${i};refresh16()">${label}</button>`).join('')}</div>${body}${substitutions75(sides,log)}${speech20(state.game,view,quiet,intro)}${feed}</article>`
 }
 function liveAside16(state=liveView16()){
  if(state.minute===null)return '<div id="liveAside16"></div>'

@@ -133,7 +133,7 @@ function prepare38(ref,saved){
  }else{
   const ids=names.map(name=>teams.includes(name)?teams.indexOf(name):129+nationalSeeds().findIndex(c=>c.name===name))
   const sides=initial=ids.map(i=>rivalSheet(i))
-  sides.forEach(s=>s.weather=MatchEngine.weatherAt(started,ids[0]))
+  MatchEngine.setWeather(sides,started,MatchEngine.weatherAt(started,ids[0]))
   crew=Officials.assignment('GB',1,8,started>>>0)
   let log=MatchEngine.simulate(sides,started+7200000,crew)
   // Historical seed fixtures predate snapshots. Keep the published score authoritative.

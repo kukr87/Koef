@@ -117,11 +117,29 @@ function actions(p){
     <button ${p.listed?'disabled':''} onclick="releasePlayer(${p.id})"><svg class="icon" viewBox="0 0 24 24"><path d="M3 6H21M9 6V3H15V6M5 6L7 21H17L19 6M10 10V17M14 10V17"/></svg>${tr('release')}</button>
   </div>`
 }
+dictionary.position74=['Позиция','Position','Poste','Posición','Position','Posição']
+dictionary.sort74=['Сортировка','Sort by','Trier par','Ordenar por','Sortieren nach','Ordenar por']
+let squadSort74='position74'
+function rankedSquad74(team,key){
+ const index=skillKeys.indexOf(key)
+ const value=p=>index>=0?p.skills[index]:key==='xp34'?p.xp:p[key]
+ return team.map(p=>({p,value:value(p)})).sort((a,b)=>b.value-a.value)
+}
 function squadView(){
   const team=roster()
   if(!team.length)return row(tr('empty'))
   const player=team.find(p=>p.id===detailId)
-  if(!player)return ['keepers60','def','mid','atk'].map((key,role)=>{
+  const picker=`<label class="sort74">${tr('sort74')}<select onchange="squadSort74=this.value;render()">
+   ${['position74',...skillKeys,'xp34','fitness','stamina'].map(k=>`<option value="${k}" ${k===squadSort74?'selected':''}>${tr(k)}</option>`).join('')}
+  </select></label>`
+  if(!player&&squadSort74!=='position74'){
+    const ranked=rankedSquad74(team,squadSort74)
+    return picker+`<section class="teamList38 ranked74"><div><span>${tr('players')} <b>${team.length}</b></span><span>${tr(squadSort74)} ↓</span></div>
+    ${ranked.map(({p,value})=>`<button onclick="showPlayer(${p.id})">
+      <span><strong>${p.num}</strong>${miniPlayer(p,'squad38')}<span>${esc(p.name)}<small>${position(p)} · ${ageText(p.age)}${p.listed?' · '+tr('listed'):''}</small></span></span>
+      <b>${Number(value.toFixed(2))}</b></button>`).join('')}</section>`
+  }
+  if(!player)return picker+['keepers60','def','mid','atk'].map((key,role)=>{
     const group=team.filter(p=>roleGroup(p)===role)
     return `<section class="teamList38 line60">
       <div><span>${tr(key)} <b>${group.length}</b></span><span>${tr('fitness')}</span><span>${tr('stamina')}</span><span title="${tr('total')}">${tr('rating63')}</span></div>
@@ -131,7 +149,8 @@ function squadView(){
         <b title="${tr('total')}">${p.total}</b></button>`).join('')}
     </section>`
   }).join('')
-  const next=team[(team.indexOf(player)+1)%team.length]
+  const ordered=squadSort74==='position74'?team:rankedSquad74(team,squadSort74).map(r=>r.p)
+  const next=ordered[(ordered.indexOf(player)+1)%ordered.length]
   const controls=`<div class="playerNav">
     <button onclick="showPlayer(0)">← ${tr('back')}</button>
     <button onclick="showPlayer(${next.id})">${tr('nextPlayer')} →</button></div>`

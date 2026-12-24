@@ -77,7 +77,7 @@ const GoalReplay=(()=>{
    const p=[t,x,hip,x,neck]
    for(const s of [-1,1])p.push(x+s*(.26+.09*extend),hip*.5)
    for(const s of [-1,1])p.push(x+s*.34,.08+max(0,lift-.05))
-   for(const s of [-1,1])p.push(x+s*.32,(neck+hands)*.5-.07)
+   for(const s of [-1,1])p.push(x+s*(.32-.09*extend),(neck+hands)*.5-.07)
    for(const s of [-1,1])p.push(x+s*(.15+.47*(1-reach)),hands)
    return p
  }
@@ -101,11 +101,15 @@ const GoalReplay=(()=>{
  return points
  }
  function depthAt(t){return .94-.59*E(.9,2.5,t)}
+ // Reach into the pitch, then cradle the ball in front of the chest.
+ function reachDepth(t,v){
+   return .42+(v.high?.08:.26)*(E(.78,v.contact,t)-E(v.contact,v.contact+.87,t))
+ }
  function saveFlight(v,points){
    const t=v.contact,p=pose(t,v)
    function held(time){
      const hands=catchPose(time,v)
-     return [hands[17]+.15,hands[18],depthAt(time)+.05]
+     return [hands[17]+.15,hands[18],depthAt(time)+reachDepth(time,v)]
    }
    // Project the deflection from the fingertips of the extended arm.
    const i=v.high?8:9
@@ -174,7 +178,7 @@ const GoalReplay=(()=>{
  function camera(v,flight=trajectory(v)){
  // Look diagonally across the goal from the opposite side of the shot.
  // Pitching down crops the far field. Mirror the camera, not the player number.
- const yaw=.58*v.sign, tilt=.245, lateral=sin(yaw), forward=cos(yaw)
+ const yaw=(v.kind==='catch'?.93:.58)*v.sign, tilt=.245, lateral=sin(yaw), forward=cos(yaw)
  const focus=(v.side?1.02:.28)*v.sign
  const F=1510, distance=11.5
  function scaleAt(x,h,z){
@@ -254,7 +258,10 @@ function ball(x,h,z,spin){
  const z=depthAt(t),scale=scaleAt(points[1],points[2],z)/100
  c.save()
  c.scale(scale,scale)
- const p=i=>P(points[1+2*i],points[2+2*i],z).map(n=>n/scale),hip=p(0),neck=p(1)
+ const catching=v.kind==='catch'
+ const reach=catching?reachDepth(t,v):0
+ const lean=catching&&!v.high?(reach-.42)*.88:0
+ const p=i=>P(points[1+2*i],points[2+2*i],z+(i>=8?reach:i>=6?reach*.57:i===1?lean:0)).map(n=>n/scale),hip=p(0),neck=p(1)
  let angle=Math.atan2(neck[0]-hip[0],hip[1]-neck[1]),or='#08a976',dk='#16182a'
  let off=(q,x,y)=>[q[0]+x*cos(angle)-y*sin(angle),q[1]+x*sin(angle)+y*cos(angle)]
  let mix=(v,w,l)=>v.map((x,i)=>x+(w[i]-x)*l)
@@ -265,8 +272,16 @@ function ball(x,h,z,spin){
  tube(k,foot,13,or);tube(mix(k,foot,.16),mix(k,foot,.21),13,dk)
  tube(foot,[foot[0]+side*8-9*sin(angle),foot[1]+3],10,'#12162b')
  tube(off(hip,side*8,0),k,16,'#bd744b');tube(off(hip,side*8,-1),mix(hip,k,.56),21,dk)
+ if(!catching||side===v.sign)drawArm(shoulder,el,wrist,side)
+ }
+ function drawArm(shoulder,el,wrist,side){
  tube(shoulder,el,14,or);tube(el,wrist,11,or)
  let ang=Math.atan2(wrist[1]-el[1],wrist[0]-el[0])
+ if(v.kind==='catch'){
+   // Curl both gloves towards the centre of the ball.
+   const close=E(.78,v.contact,t)
+   ang=Math.atan2((1-close)*sin(ang),-side*close+(1-close)*cos(ang))
+ }
  c.save();c.translate(...wrist);c.rotate(ang);box(-5,-6,8,12,dk);oval(8,0,10,8,white)
  for(let j=-2;j<=1;j++)line([9,j*3+1],[19-abs(j)*1.4,j*3.6+1],white,3.6)
  line([5,3*side],[11,10*side],white,5);box(6,-5,3,10,blue);c.restore()
@@ -280,6 +295,10 @@ function ball(x,h,z,spin){
  for(let j=-2;j<=2;j++)oval(j*4,-85+abs(j),6,5,'#302839')
  path([[-10,-82],[0,-88],[10,-82],[1,-84]],'#514255')
  c.restore()
+ if(v.kind==='catch'){
+   const i=v.sign===1?0:1
+   drawArm(off(neck,-v.sign*17,9),p(6+i),p(8+i),-v.sign)
+ }
  c.restore()
 }
 function net(t){
@@ -310,7 +329,7 @@ return function render(t){
  }
  const held=v.kind==='catch'&&t>=flight.hit.t
  const spin=held?17:u*17+max(0,t-flight.hit.t)*8
- const behind=v.save?z>depthAt(t)&&(!held||t>=flight.hit.t+.25):z>.6
+ const behind=v.save?z>depthAt(t):z>.6
  if(behind)ball(x,h,z,spin)
  keeper(t)
  let frame=[P(-3.66,0,0),P(-3.66,2.44,0),P(3.66,2.44,0),P(3.66,0,0)]

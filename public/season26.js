@@ -3,7 +3,7 @@ calc26|Калькулятор тренировок|Training calculator|Calcul d�
 target26|Цель|Target|Objectif|Objetivo|Ziel|Meta
 sessions26|занятий|sessions|séances|sesiones|Einheiten|sessões
 limit26|До 36 лет цель недостижима|Target unreachable by 36|Objectif inaccessible avant 36 ans|Meta inalcanzable antes de los 36|Ziel bis 36 nicht erreichbar|Meta inalcançável até os 36
-weather26|Солнечно,Дождь,Облачно,Жара,Мороз,Снег|Sunny,Rain,Cloudy,Hot,Frost,Snow|Soleil,Pluie,Nuageux,Chaleur,Gel,Neige|Sol,Lluvia,Nublado,Calor,Helada,Nieve|Sonnig,Regen,Bewölkt,Heiß,Frost,Schnee|Sol,Chuva,Nublado,Calor,Geada,Neve
+weather26|Солнечно,Дождь,Облачно,Жара,Мороз,Снег,Туман|Sunny,Rain,Cloudy,Hot,Frost,Snow,Fog|Soleil,Pluie,Nuageux,Chaleur,Gel,Neige,Brouillard|Sol,Lluvia,Nublado,Calor,Helada,Nieve,Niebla|Sonnig,Regen,Bewölkt,Heiß,Frost,Schnee,Nebel|Sol,Chuva,Nublado,Calor,Geada,Neve,Nevoeiro
 dead26|Штрафной,Угловой,Пенальти|Free kick,Corner,Penalty|Coup franc,Corner,Penalty|Tiro libre,Córner,Penalti|Freistoß,Ecke,Elfmeter|Falta,Escanteio,Pênalti
 welcome26|Сегодня играют|Today's teams|Bienvenue ! Ce soir|¡Bienvenidos! Hoy juegan|Willkommen! Heute spielen|Boas-vindas! Hoje jogam
 friendly26|Товарищеский матч|Friendly|Match amical|Amistoso|Freundschaftsspiel|Amistoso

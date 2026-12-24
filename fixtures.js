@@ -45,6 +45,14 @@ function homeColor(db,name,at){
  const profile=db.prepare('SELECT * FROM identity WHERE owner=?').get(name)
  return profile?.premiumUntil>at&&profile.kit||'#135fee'
 }
+function awayColor(db,name,at){
+ const fallback='#f6f9ff'
+ if(db.prepare("SELECT count(*) n FROM sqlite_master WHERE type='table' AND name IN ('uniforms','identity')").get().n!==2)return fallback
+ const row=db.prepare('SELECT colors FROM uniforms JOIN identity USING(owner) WHERE owner=? AND premiumUntil>?').get(name,at)
+ if(!row)return fallback
+ const kit=JSON.parse(row.colors)
+ return (kit?.colors||kit)?.[2]||fallback
+}
 function lineup(db,name,at,fixture='friendly-'+at){
  const team=require('./auction').readTeam(db,name,at)
  const players=Object.fromEntries([...team].map(([id,p])=>[id,{...p,specialty:p.specialty===undefined?specialtyFor(p.face,p.role):p.specialty}]))
@@ -56,7 +64,7 @@ function lineup(db,name,at,fixture='friendly-'+at){
  const lineup=valid?order.lineup:autoEleven([...team.keys()],formation,id=>players[id])
  if(!lineup.every(Boolean))return null
  const bench=valid&&order.bench?order.bench.map(id=>team.has(id)?id:null):[...team.keys()].filter(id=>!lineup.includes(id)).slice(0,6)
- return {coachTemper:engine.coachTemper(name),homeColor:homeColor(db,name,at),formation,lineup,bench,players,moves:Array(11).fill(0),experience:state.experience?.[formation]||0,spirit:Math.min(10,(state.spirit||5)+require("./public/drills").spiritGain[staff[0]]),assistant:staff[2],tactic:0,effort:0,subs:[],...(valid?{...order,bench,subs:(order.subs||[]).filter(s=>team.has(s.in))}:{}),doctor:require('./office').staffLevels(db,name)[1]}
+ return {coachTemper:engine.coachTemper(name),homeColor:homeColor(db,name,at),awayColor:awayColor(db,name,at),formation,lineup,bench,players,moves:Array(11).fill(0),experience:state.experience?.[formation]||0,spirit:Math.min(10,(state.spirit||5)+require("./public/drills").spiritGain[staff[0]]),assistant:staff[2],tactic:0,effort:0,subs:[],...(valid?{...order,bench,subs:(order.subs||[]).filter(s=>team.has(s.in))}:{}),doctor:require('./office').staffLevels(db,name)[1]}
 }
 function settle(db,now){
  for(const game of db.prepare('SELECT * FROM friendlies WHERE status=1 AND result IS NULL AND at<=?').all(now)){
@@ -66,6 +74,7 @@ function settle(db,now){
    if(sides.every(Boolean)){
      const season=calendar(db.prepare('SELECT kickoff FROM calendar WHERE season=8').get().kickoff,game.at).number
      const crew=saved?.crew||require('./officials').assign(db,game.host,'friendly:'+game.id,season,game.id)
+     if(!saved)engine.setWeather(sides,game.at,engine.weatherAt(game.at,game.id))
      if(!saved)db.prepare('INSERT INTO broadcasts VALUES(?,?)').run(game.id,JSON.stringify({crew,sides}))
      if(game.at+duration>now)continue
      const log=engine.simulate(sides,game.at+game.id,crew)
@@ -129,7 +138,7 @@ function manage(db,user,request,now,bot){
    const cut=events.filter(e=>e.minute<=minute)
    const view=engine.atMinute(sides,cut,minute)
    g.live={crew,started:g.at,end,events:cut,minute,stats:view.stats,score:view.score,sides:view.sides.map((side,i)=>({
-     coachTemper:side.coachTemper,homeColor:side.homeColor,lineup:side.lineup,formation:side.formation,zones:side.zones,moves:side.moves,name:i?g.guest:g.host,dismissed:side.dismissed,bookings:side.bookings,
+     coachTemper:side.coachTemper,homeColor:side.homeColor,awayColor:side.awayColor,awayKit:i===1,lineup:side.lineup,formation:side.formation,zones:side.zones,moves:side.moves,name:i?g.guest:g.host,dismissed:side.dismissed,bookings:side.bookings,
      players:Object.fromEntries([...sides[i].lineup,...side.bench].filter(Boolean).map(id=>{
        const {face,name,num,role,specialty}=side.players[id]
        return [id,{id,face,name,num,role,specialty}]
@@ -138,4 +147,4 @@ function manage(db,user,request,now,bot){
  }
  return {...cal,dates,games,queue}
 }
-module.exports={homeColor,lineup,zoneOf,setup,manage,settle,calendar,week,season,duration}
+module.exports={homeColor,awayColor,lineup,zoneOf,setup,manage,settle,calendar,week,season,duration}

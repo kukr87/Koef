@@ -40,6 +40,7 @@ function go(s,p=s===9?9:menus[s]?.[0]){
  if(![79,80].includes(p))selectedFixture34=null
  if(p!==81)visit22=''
  if(p!==13&&p!==80)stage34=null
+ if(p===11)squadSort74='position74'
  currentThread=0;detailId=null;draftLook=null;leagueYear=8;section=s;page=p;render()
  history.replaceState(null,'',location.pathname+location.search+(s===5&&p>=1000?'#forum':p===77?'#world/'+nationCode+'/'+(group59+1):Object.values(routes18).includes(p)?'#'+Object.keys(routes18).find(k=>routes18[k]===p):p===22?'#live':p===15?'#matches':p===74?'#history':p===75?'#transfers':p===14?'#training':p===13?'#cup':p===73?'#premiumCup':p===12?'#league':p===11?'#squad':p===9?'#mail':p===1?'#premium':''))
 }

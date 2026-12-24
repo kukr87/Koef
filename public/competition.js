@@ -129,7 +129,7 @@ function neutralGame34(home,away,at){
  const key=[home,away,at].join('/')
  if(!simulated34.has(key)){
    const sides=[home,away].map(MatchEngine.rival)
-   sides.forEach(s=>s.weather=MatchEngine.weatherAt(at,home))
+   MatchEngine.setWeather(sides,at,MatchEngine.weatherAt(at,home))
    const crew=Officials.assignment('GB',1,8,at>>>0)
    const log=MatchEngine.simulate(sides,at+7200000,crew)
    if(simulated34.size>1500)simulated34.clear()

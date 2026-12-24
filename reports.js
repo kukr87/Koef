@@ -45,7 +45,7 @@ function broadcast(live){
   })
  })
  return {...live,events,sides:sides.map((s,i)=>({
-  coachTemper:s.coachTemper,homeColor:s.homeColor,formation:s.formation,zones:s.zones,lineup:s.lineup,moves:s.moves,bot:s.bot,tactic:s.tactic,
+  coachTemper:s.coachTemper,homeColor:s.homeColor,awayColor:s.awayColor,formation:s.formation,zones:s.zones,lineup:s.lineup,moves:s.moves,bot:s.bot,tactic:s.tactic,
   frames:frames.map(f=>f[i]),
   players:Object.fromEntries(Object.values(s.players).map(({id,num,age,name,face,role,specialty,bot})=>[id,{id,num,age,name,face,role,specialty,bot}]))
  }))}

@@ -54,3 +54,29 @@
 .archivedGame>.tools select{min-width:0}
 #demo16 .broadcaster{border-top:1px solid #446079;padding:9px 14px;min-height:138px}
 #demo16 .studio18{width:min(36%,216px);flex-shrink:0}
+
+.studio18 .right74{transform-origin:-90px 173px;animation:raise74 3.2s ease-in-out var(--delay74) both}
+.studio18 .forearm74{transform-origin:-139px 206px}
+.studio18.hurt74 .forearm74{animation:reach74 3.2s ease-in-out var(--delay74) both}
+.studio18.shake74 .head74{transform-origin:0 127px;animation:shake74 3.2s ease-in-out var(--delay74) both}
+@keyframes raise74{0%,100%{transform:translateY(130px) rotate(-63deg);opacity:0}12%,87%{opacity:1}19%,80%{transform:none;opacity:1}}
+@keyframes reach74{0%,100%{transform:none}20%,80%{transform:translate(-9px,-39px) rotate(28deg)}}
+@keyframes shake74{0%,100%{transform:none}14%,44%,74%{transform:translateX(-6px) rotate(-7deg) skewX(4deg)}29%,59%,89%{transform:translateX(6px) rotate(7deg) skewX(-4deg)}}
+.caption45 .weeks74{display:flex;align-items:center;gap:8px;font-size:clamp(20px,3vw,42px);animation:patch74 3.2s ease var(--offset) both}
+.caption45 .weeks74 svg{width:clamp(44px,6vw,82px);height:auto}
+.injury74{color:#ffd095;font-size:clamp(16px,2vw,30px)}
+@keyframes patch74{0%,9%{opacity:0;transform:scale(.62)}22%{transform:scale(1.09)}32%,100%{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.studio18 .right74,.studio18.shake74 .head74,.caption45 .weeks74{animation:none}.studio18.hurt74 .forearm74{animation:none;transform:translate(-9px,-39px) rotate(28deg)}}
+
+.subs75{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:#111e2c;border-top:1px solid #354759;container-type:inline-size}
+.subs75>div+div{border-left:1px solid #354759}
+.subs75 h4,.noSub75{font-size:12px;padding:8px;text-align:center;color:#b9c9dd;overflow-wrap:anywhere;margin:0}
+.sub75{border-top:1px solid #ffffff12;display:grid;grid-template-columns:auto 34px minmax(0,1fr);align-items:center;gap:8px;padding:8px 10px;font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+.sub75 time{font-weight:800;color:#ffda70}
+.sub75 .face{display:block;width:34px;height:34px;border-radius:50%;overflow:hidden;background:#273c53}
+.sub75 .face svg{width:100%;height:100%}
+.sub75 b{color:#ff8586;font-size:15px;line-height:1}
+.sub75 div+div b{color:#b4e970}
+.sub75 small{display:block;color:#ffca91}
+.sub75 i{font-style:normal;color:#ff847c}
+@container(max-width:530px){.sub75{grid-template-columns:auto 1fr;padding:6px;gap:4px;font-size:11px}.sub75>div{grid-column:1/-1}.sub75 .face{width:26px;height:26px}}

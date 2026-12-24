@@ -68,7 +68,7 @@ function phase32(game,minute){
  const elapsed=Date.now()-game.started-time32(game,minute)
  return narrative32(e,game.sides).filter(([at])=>at<=elapsed).length
 }
-function speech32(e,sides,elapsed,look){
+function speech32(e,sides,elapsed,studio){
  const parts=narrative32(e,sides)
  const [at,line]=parts.filter(([a])=>a<=elapsed).at(-1)||parts[0]
  const check=Justice.reviewTime(e)
@@ -79,7 +79,7 @@ function speech32(e,sides,elapsed,look){
  const firstCheck=['line','net'].includes(e.decision.kind)?3900:1750
  const reviewing=at>=firstCheck&&at<check-(e.decision.kind==='box'&&e.type==='shot'?2400:0)
  const label=check&&at>=firstCheck?`<b class="var32 ${reviewing?'checking32':''}">VAR · ${e.minute}′ ${reviewing?'':tr(e.decision.changed?'change32':'stay32')}</b>`:''
- return `<div class="broadcaster ${left>0?'speaker22':''}" style="--cycles:${Math.max(0,left)/240}">${voice16(e.goal&&elapsed>=(check||2450)&&elapsed<(check||2450)+2000,look)}<div>${label}<p class="words20">${typing}</p></div></div>`
+ return `<div class="broadcaster ${left>0?'speaker22':''}" style="--cycles:${Math.max(0,left)/240}">${studio}<div>${label}<p class="words20">${typing}</p></div></div>`
 }
 function observer32(c,at){
  const [first,last]=pools31[c.country]||pools31.GB

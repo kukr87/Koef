@@ -66,7 +66,7 @@
 .weather47 .sky47{order:-1}
 .weather47 .row41>div:first-child{order:-2}
 .sky47 svg{color:#ffdf83;filter:drop-shadow(0 0 20px #ecb33599)}
-.sky1 .sky47 svg,.sky2 .sky47 svg{color:#cce4ff;filter:drop-shadow(0 0 20px #95caff77)}
+.sky1 .sky47 svg,.sky2 .sky47 svg,.sky6 .sky47 svg{color:#cce4ff;filter:drop-shadow(0 0 20px #95caff77)}
 .sky3 .sky47 svg{color:#ff9851}
 .results47 .row41{height:auto;gap:8%;padding:2px 4% 18px}
 .award47{display:grid;justify-items:center;gap:9px;min-width:36%;animation:award47 .7s var(--wait) both}

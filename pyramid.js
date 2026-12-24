@@ -95,7 +95,8 @@ function match(db,me,round,at,side,crew,weather){
  const manager=db.prepare('SELECT owner FROM leagueSeats WHERE country=? AND slot=?').get(me.country,other)
  const engine=require('./public/engine')
  const rival=manager&&require('./fixtures').lineup(db,manager.owner,at,'league-'+me.season+'-'+round)
- const sides=[{...side,weather},{...(rival||engine.rival(index)),weather}]
+ const sides=[side,rival||engine.rival(index)]
+ engine.setWeather(sides,at-7200000,weather)
  const events=engine.simulate(sides,at,crew)
  const game={sides,events,crew,weather}
  const score=events.at(-1).score.slice()

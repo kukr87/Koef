@@ -141,7 +141,8 @@ function ticker48(){
   const own=g.pair.some(c=>!c.id),live=own?data.coach.live:data.schedule.streams?.[g.key]
   if(own&&!live)continue
   if(!tickerCache48.has(g.key)||live&&!tickerCache48.get(g.key).published){
-   const sides=live?.sides||g.pair.map(c=>({...rivalSheet(c.id),weather:MatchEngine.weatherAt(g.at,g.pair[0].id)}))
+   const sides=live?.sides||g.pair.map(c=>rivalSheet(c.id))
+   if(!live)MatchEngine.setWeather(sides,g.at,MatchEngine.weatherAt(g.at,g.pair[0].id))
    const crew=live?.crew||Officials.assignment('GB',1,8,g.at>>>0)
    tickerCache48.set(g.key,{started:g.at,key:g.key,published:!!live,events:live?.events||MatchEngine.simulate(sides,g.at+7200000,crew)})
   }
