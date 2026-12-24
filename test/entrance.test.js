@@ -2,7 +2,7 @@ const test=require('node:test')
 const assert=require('node:assert/strict')
 const vm=require('node:vm')
 const fs=require('node:fs')
-const context={dictionary:{},headCoach45:name=>({name}),MatchEngine:require('../public/engine'),tr:key=>key}
+const context={GoalReplay:require("../public/goalReplay"),dictionary:{},headCoach45:name=>({name}),MatchEngine:require('../public/engine'),tr:key=>key}
 vm.runInNewContext(fs.readFileSync(require.resolve('../public/entrance'),'utf8'),context)
 const sides=['5-3-2','3-5-2'].map((formation,i)=>{
  const players=Array.from({length:11},(_,n)=>({name:'Player '+(11*i+n)}))
@@ -30,9 +30,9 @@ test('goal and booking highlights respect reviews, side, scorer and elapsed time
  context.revealDelay45=(_,e)=>e.wait||0
  const goal={minute:1,type:'shot',goal:true,id:4,side:0}
  const log=[goal,{...goal,side:1},{...goal,id:5},{...goal,offside:true},{...goal,minute:2,wait:5800}]
- assert.equal(context.moment45(game,log,25799),null)
- assert.equal(context.moment45(game,log,25800).goals,2)
- assert.equal(context.moment45(game,log,29000),null)
+ assert.equal(context.moment45(game,log,29799),null)
+ assert.equal(context.moment45(game,log,29800).goals,2)
+ assert.equal(context.moment45(game,log,33000),null)
  log.push({minute:3,type:'card',yellow:true,side:1,id:2})
  assert.equal(context.moment45(game,log,30000).e.id,2)
 })

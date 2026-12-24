@@ -1,5 +1,6 @@
 // Special chances have their own bucket, so the four counts add up to the total.
 function matchCounts(log){
+ const replay=typeof module==='undefined'?GoalReplay:require('./goalReplay')
  const counts=Array.from({length:2},()=>({lanes:[0,0,0,0],goals:0,saves:0,injuries:0,shots:0,scored:[0,0,0,0,0],yellow:0,red:0}))
  for(const e of log){
    if(e.type==='card'){
@@ -13,7 +14,7 @@ function matchCounts(log){
    if(e.setPiece!=null)c.lanes[4]=(c.lanes[4]||0)+1
    else c.lanes[e.creative?3:e.lane]++
    if(e.goal){c.goals++;c.scored[e.setPiece!=null?4:e.creative?3:e.lane]++}
-   else if(!e.offside&&e.variant===0)counts[1-e.side].saves++
+   else if(replay.isSave(e))counts[1-e.side].saves++
  }
  return counts
 }
@@ -39,8 +40,8 @@ function groundLines(){
 function fieldHeader(sides){
  return `<div class="groundKeys">${sides.map(s=>`<span${s.bot?' data-bot57':''}>${s.name} <b>${s.formation}</b></span>`).join('')}</div>`
 }
-function sharedPitch(sides,stats=null,slot='live',stadium=null){
- return `<div class="pitchWrap${stadium?" stadium51":""}">${fieldHeader(sides)}${stadium||""}<div class="fullPitch">${groundLines()}${sides.map((team,side)=>{
+function sharedPitch(sides,stats=null,slot='live',stadium=null,highlight=''){
+ return `<div class="pitchWrap${stadium?" stadium51":""}">${fieldHeader(sides)}${stadium||""}<div class="fullPitch">${highlight}${groundLines()}${sides.map((team,side)=>{
    const layout=MatchEngine.layout(team.formation,team.zones)
    return `<div class="pitchHalf">${[0,1,2,3].map(line=>`<div class="line65" style="--rows:${line===0?1:line===3?3:5}">${layout.map((s,i)=>{
      if(s.line!==line)return ''

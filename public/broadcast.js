@@ -21,7 +21,7 @@ function finished47(game){return minute16(game)>=fullTime47(game)}
 function afterWhistle47(game){return Date.now()-game.started-time32(game,fullTime47(game))}
 function clockLabel47(m){return m<90?m:'90+'+(m-89)}
 function time32(game,m){
- if(game.key)return MatchEngine.scheduledFraction(m,fullTime47(game))*7200000
+ if(game.key||game.end)return MatchEngine.scheduledFraction(m,game.end??fullTime47(game))*7200000
  if(!clocks32.has(game))clocks32.set(game,Justice.clock(game))
  return clocks32.get(game)[m]
 }
@@ -50,6 +50,14 @@ function shotText24(event,team){
  const setup=[team.name,event.setPiece!=null?terms('dead26')[event.setPiece]:terms('zoneLabels')[4+lane],counter?word[6]:'',creative?word[7]+' · '+terms('specialties')[provider.specialty]+(provider===player?'':' · '+provider.name):''].filter(Boolean)
  const heading=creative&&player.specialty===4
  const extra=event.blunder?tr('blunder48')+' ':heading?(event.minute%2?terms('dead26')[1]:terms('dead26')[0])+' · '+terms('special48')[4]:creative?terms('special48')[player.specialty]+' ':''
+ if(GoalReplay.eligible(event)){
+   const [direction,finish]=GoalReplay.words(event,lang)
+   const added=event.addedMinute===1?tr('added47')+' +'+event.addedTotal+'′. ':''
+   const assist=event.setPiece===1?team.players[event.taker].name+' → ':''
+   const action=heading?terms('specialties')[4]+' · ':''
+   const intro=added+setup.join(' · ')+'. '+extra.trim()+' '+assist+player.name+' — '+action+direction+'… '
+   return [intro,goal?finish+' '+word[8]+' '+event.score.join(' : '):finish,'']
+ }
  const intro=extra+(event.addedMinute===1?tr("added47")+" +"+event.addedTotal+"′. ":"")+setup.join(' · ')+'. '+(heading?'':event.setPiece==null?terms('buildUp')[variant]:event.setPiece===1?team.players[event.taker].name+' →':'')+' '+player.name+' '+(heading?terms('specialties')[4]:terms('strike24')[variant])+'… '
  const result=offside?terms('offside24')[0]:terms('endShot')[variant+(goal?4:0)]+(goal?' '+word[8]+' '+event.score.join(' : '):'')
  return [intro,result,offside?' '+terms('offside24')[1]:'']
@@ -124,11 +132,11 @@ function liveMain16(state=liveView16()){
  const tabs=[t(11),tr('comparison7')]
  const intro=entrance41(state.game)
  let body=''
- if(liveTab16===0)body=!intro?sharedPitch(sides,stats,'live',stands51(state.game,sides)):intro.side?lineCards41(intro):intro.index===-2?weather47(state.game):refereeCards44(state.game)
  if(liveTab16===1)body=timeline48(state.game,view,minute,state.pending)
- if(!intro&&liveTab16===0){
-   const highlight=review48(state.game,log.at(-1))||highlight45(state.game,log)
-   if(highlight)body='<div class="field45">'+body+highlight+'</div>'
+ else if(intro)body=intro.side?lineCards41(intro):intro.index===-2?weather47(state.game):refereeCards44(state.game)
+ else{
+   const highlight=review48(state.game,log.at(-1))||GoalReplay.overlay(state.game,log.at(-1))||highlight45(state.game,log)
+   body=sharedPitch(sides,stats,'live',stands51(state.game,sides),highlight)
  }
  const quiet=minute-log.at(-1).minute>=2
  const history=(quiet?log.slice():log.slice(0,-1)).reverse()
@@ -160,6 +168,7 @@ function refresh16(){
 }
 setInterval(()=>{
  if(document.readyState==='loading'||document.hidden||!data.user)return
+ if(page===22)refreshFriendly66()
  const game=currentDemo()
  if(!game)return
  const minute=minute16(game)

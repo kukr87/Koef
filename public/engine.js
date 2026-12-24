@@ -285,6 +285,8 @@ const MatchEngine=(()=>{
    const refs=typeof module==='undefined'?Officials:require('./officials')
    const justice=typeof module==='undefined'?Justice:require('./justice')
    crew??=refs.assignment('GB',1,8,seed>>>0)
+   const saves=random(Math.imul(seed^(seed>>>16),0x731ce39b)>>>0)
+   const replay=random(Math.imul(seed^(seed>>>16),0x51cf74f1)>>>0)
    const video=random(Math.imul(seed,2246822519)+73)
    // Independent match-wide quota. A review is only used for an eligible incident.
    const schedule=random(Math.imul(seed^(seed>>>16),0x7feb352d)>>>0)
@@ -521,7 +523,9 @@ const MatchEngine=(()=>{
        if(offside&&pool?.finish)pool.refund()
        const goal=finish&&!offside
        if(goal)score[side]++
-       record(minute,'shot',{...(minute>=90?{addedMinute:minute-89,addedTotal:late.added}:{}),side,id,lane,decision,counter:counter&&setPiece===null,creative,blunder:error?.id,provider,setPiece,taker,goal,offside,variant:setPiece!=null&&!goal?0:rand(4),chance})
+       const variant=setPiece!=null&&!goal?0:rand(4)
+       const clip=goal?{replayId:replay(100)}:!offside&&variant===0?{saveReplayId:saves(100)}:{}
+       record(minute,'shot',{...clip,...(minute>=90?{addedMinute:minute-89,addedTotal:late.added}:{}),side,id,lane,decision,counter:counter&&setPiece===null,creative,blunder:error?.id,provider,setPiece,taker,goal,offside,variant,chance})
      }
      if(minute===45)record(minute,'half')
    }

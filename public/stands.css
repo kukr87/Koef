@@ -3,3 +3,6 @@
 stadium-stand{display:block;border-radius:12px 12px 0 0;position:relative;overflow:hidden;width:100%;aspect-ratio:10.5;background:#11151e;contain:paint}
 stadium-stand canvas{display:block;width:100%;height:100%}
 .field45 stadium-stand{z-index:4;pointer-events:none}
+stadium-sound{display:contents}
+.sound69{border-radius:8px;background:#182432;padding:6px 10px}
+.sound69[hidden]{display:none}

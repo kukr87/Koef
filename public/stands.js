@@ -1,4 +1,4 @@
-// Deadlines are absolute so replacing the live scoreboard cannot restart a cheer.
+// Absolute times keep celebrations in sync across scoreboard refreshes.
 const cheerDuration51=4000
 function cheerTimes51(game){
  const end=game.end??fullTime47(game)
@@ -8,18 +8,32 @@ function cheerTimes51(game){
   for(let m=step;m<=90;m+=step){
    const at=game.started+Math.min(time(m),time(end)-cheerDuration51)
    cues.push({at,side})
+   if(step===30)cues.push({at,kind:'ovation'})
   }
  }
- // The score is revealed after the commentary and any VAR decision.
- const goals=[0,0]
+ let homeGoals=0
  for(const event of game.events){
-  if(event.type!=='shot'||!event.goal||event.offside)continue
-  if(goals[event.side]>=3)continue
-  const at=game.started+time(event.minute)+(game.end?0:revealDelay45(game,event))
-  cues.push({at,sector:event.side===1?3:goals[0]})
-  goals[event.side]++
+  if(event.type!=='shot')continue
+  const at=game.started+time(event.minute)
+  const reveal=at+revealDelay45(game,event)
+  const scored=GoalReplay.valid(event)
+  const reaction=scored?reveal+GoalReplay.duration:reveal
+  cues.push({kind:'build',at,duration:reveal-at,team:event.side})
+  if(scored){
+   cues.push({kind:'goal',at:reaction,team:event.side,sector:event.side?3:homeGoals++%3})
+  }else{
+   cues.push({kind:'miss',at:reaction,duration:3000,team:event.side})
+  }
  }
  return cues.sort((a,b)=>a.at-b.at)
+}
+function activeCheers51(cues,now){
+ return cues.filter(e=>e.at<=now&&now<e.at+(e.duration??cheerDuration51))
+}
+function reaction51(active,side){
+ const goal=active.findLast(e=>e.kind==='goal')
+ if(goal)return goal.team===side?goal:null
+ return active.findLast(e=>e.team===side)||active.findLast(e=>e.kind==='ovation')
 }
 function stands51(game,sides){
  const times=esc(JSON.stringify(cheerTimes51(game)))
@@ -30,7 +44,7 @@ function stands51(game,sides){
  })
  return `<stadium-stand aria-hidden="true" data-times="${times}" data-clubs="${esc(JSON.stringify(clubs))}"></stadium-stand>`
 }
-if(typeof module!=='undefined')module.exports={cheerTimes51,cheerDuration51}
+if(typeof module!=='undefined')module.exports={cheerTimes51,cheerDuration51,activeCheers51,reaction51,stadiumMix69}
 else {
  const W=840,H=80,sectorWidth=W/4,awayStart=3*sectorWidth
  const sideAt=x=>Number(x>=awayStart)
@@ -234,6 +248,55 @@ else {
   for(let i=0;i<11;i++)dot(c,x+Math.sin(i+phase+t*23)*i*.32,y-i*1.48*pulse,6-i*.49,i<6?'#fff6a6':'#ff710d')
   c.restore()
  }
+ // Stagger the front rows so a wave of arms follows the goal.
+ function crowd69(c,club,start,cue,now,motion){
+  const elapsed=(now-cue.at)/1000,duration=(cue.duration??cheerDuration51)/1000
+  const goal=cue.kind==='goal',clap=cue.kind==='ovation',miss=cue.kind==='miss'
+  const kit=club.color,trim=kitInk(kit)
+  c.save()
+  c.beginPath();c.rect(start+11,0,sectorWidth-22,68);c.clip()
+  c.lineCap='round'
+  for(let row=0;row<3;row++){
+   for(let j=0;j<12;j++){
+    const n=j+row*12,phase=(n*37)%13
+    const t=elapsed-(j+phase)*.012
+    if(t<=0)continue
+    const ramp=Math.min(1,t*5,(duration-elapsed)*3)
+    const jump=motion*Math.abs(Math.sin(t*5+phase*.19))
+    const lift=goal?14+9*jump:clap?10+4*jump:miss?10-9*Math.min(1,t):15*elapsed/duration
+    const x=start+15+j*16+(row%2)*6,y=42+row*16-ramp*lift
+    const skin=['#cc865b','#f8bf86','#895138','#eab28e'][phase%4]
+    const shirt=phase%4?kit:trim
+    c.save();c.globalAlpha=ramp
+    line(c,x,y+7,x,y+17,10,shirt)
+    for(const d of [-1,1]){
+     const spread=clap?1.2+7*Math.abs(Math.sin(t*10+row*.4)):miss?5:8+2*jump
+     const top=miss?-1:clap?-10:goal?-10-3*jump:4-11*elapsed/duration
+     line(c,x+d*7,y+4,x+d*spread,y+top,2.6,skin)
+     line(c,x+d*4,y+9,x+d*7,y+4,4.4,shirt)
+     dot(c,x+d*spread,y+top,1.8,skin)
+    }
+    dot(c,x,y+1,4.5,'#121421')
+    dot(c,x,y+1,3.9,skin)
+    line(c,x-3,y-1,x+3,y-1,3.3,phase%3?'#291f23':kit)
+    if(goal&&phase%5===0){
+     line(c,x-10,y-11,x+10,y-11,4,kit)
+     line(c,x-10,y-11,x+10,y-11,1.2,trim)
+    }
+    c.restore()
+   }
+  }
+  if(clap){
+   const x=start+146,y=64-9*Math.min(1,elapsed*4,(duration-elapsed)*3)
+   dot(c,x,y,13,'#172132');dot(c,x,y,11,kit);dot(c,x,y,9,'#f7e9d0')
+   for(const d of [-1,1]){
+    const beat=motion*Math.max(0,d*Math.sin(elapsed*10))
+    line(c,x+d*15,y-7,x+d*4,y-19*beat,2,'#ae763e')
+    dot(c,x+d*4,y-19*beat,2.6,'#fff')
+   }
+  }
+  c.restore()
+ }
  customElements.define('stadium-stand',class extends HTMLElement{
   connectedCallback(){
    const clubs=JSON.parse(this.dataset.clubs)
@@ -245,13 +308,16 @@ else {
    const draw=()=>{
     if(!this.isConnected)return
     const now=Date.now(),motion=reduced ? .35 : 1
-    const active=times.filter(e=>e.at<=now&&now<e.at+cheerDuration51)
+    const active=activeCheers51(times,now)
     c.drawImage(base,0,0,W,H)
     c.save();c.beginPath();c.rect(0,0,W,68);c.clip()
     for(let sector=0;sector<4;sector++){
      const start=sector*sectorWidth,side=sideAt(start),d=side?-1:1
+     const reaction=reaction51(active,side)
+     if(reaction)crowd69(c,clubs[side],start,reaction,now,motion)
      for(const flag of [true,false]){
-      const cue=active.findLast(e=>flag?e.side===side:e.sector===sector)
+      const goal=active.findLast(e=>e.kind==='goal')
+      const cue=goal?(flag?reaction:goal.sector===sector?goal:null):flag?active.findLast(e=>e.side===side):null
       const t=cue?(now-cue.at)/1000:0
       const rise=Math.max(0,Math.min(1,(t-(flag?sector*.07:0))*2.3,(4-t)*2.4))
       const lift=rise*rise*(3-2*rise),seconds=reduced?t*.55:t
@@ -271,4 +337,85 @@ else {
   }
   disconnectedCallback(){clearTimeout(this.timer);cancelAnimationFrame(this.frame)}
  })
+}
+// Optional recorded stadium effects. The same absolute timeline survives
+// page refreshes and switching the live view between pitch and ratings.
+function stadiumMix69(cues,now){
+ const mix=[]
+ for(const cue of cues){
+  if(!cue.kind)continue
+  const goal=cue.kind==='goal'
+  const start=cue.at-(goal?GoalReplay.duration:0)
+  const length=goal?7000:(cue.duration??cheerDuration51)
+  const offset=now-start
+  if(offset<0||offset>=length)continue
+  const progress=offset/length
+  const volume=cue.kind==='build'?.14+.76*progress:Math.min(1,(length-offset)/320)
+  // Align the crescendo with the result, even during short demo attacks.
+  const rate=cue.kind==='build'?Math.max(.75,Math.min(2,6000/length)):1
+  const position=cue.kind==='build'?Math.max(0,6000-(length-offset)*rate):offset
+  mix.push({kind:cue.kind,start,offset,volume,rate,position})
+ }
+ return mix
+}
+if(typeof module==='undefined'){
+ const recordings=new Map(),playing=new Map(),cache=new WeakMap()
+ let enabled=false,requested=false
+ function syncButtons(){
+  for(const button of document.querySelectorAll('.sound69')){
+   button.hidden=!recordings.size
+   button.textContent=enabled?'🔊':'🔇'
+   button.setAttribute('aria-pressed',String(enabled))
+  }
+ }
+ function stop(kind){
+  recordings.get(kind).pause()
+  playing.delete(kind)
+ }
+ function update(){
+  if(!enabled)return
+  const main=!document.hidden&&data.user&&page===22&&currentDemo()
+  const game=main&&!finished47(main)?main:!document.hidden&&data.user&&page===22&&data.schedule.games.find(g=>g.live)?.live
+  if(game&&!cache.has(game))cache.set(game,cheerTimes51(game))
+  const sounds=game?stadiumMix69(cache.get(game),Date.now()):[]
+  for(const kind of playing.keys())if(!sounds.some(s=>s.kind===kind))stop(kind)
+  for(const {kind,start,position,rate,volume} of sounds){
+   const track=recordings.get(kind)
+   if(!track)continue
+   track.volume=volume
+   if(playing.get(kind)===start)continue
+   playing.set(kind,start)
+   track.playbackRate=rate
+   track.currentTime=position/1000
+   track.play().catch(()=>{if(playing.get(kind)===start)stop(kind)})
+  }
+ }
+ customElements.define('stadium-sound',class extends HTMLElement{
+  connectedCallback(){
+   const button=document.createElement('button')
+   button.className='sound69'
+   button.type='button'
+   button.setAttribute('aria-label',['Звук трибун','Crowd sound','Ambiance du stade','Sonido de la grada','Stadionton','Som da torcida'][lang])
+   button.onclick=()=>{
+    enabled=!enabled
+    if(!enabled)for(const kind of playing.keys())stop(kind)
+    syncButtons()
+    update()
+   }
+   this.replaceChildren(button)
+   syncButtons()
+   if(requested)return
+   requested=true
+   fetch('/stadium-sounds.json').then(r=>r.json()).then(files=>{
+    for(const [kind,url] of Object.entries(files)){
+     const track=new Audio(url)
+     track.preload='auto'
+     recordings.set(kind,track)
+    }
+    syncButtons()
+   }).catch(()=>{requested=false})
+  }
+ })
+ setInterval(update,100)
+ document.addEventListener('visibilitychange',update)
 }

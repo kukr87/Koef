@@ -10,7 +10,7 @@ function playIcon20(item,on){
 }
 function matchPicker20(){
  const active=currentDemo()
- return `<div class="pick20">${icon(7)}<button class="action18" onclick="launchDemo()">▶ ${tr('demoGame')}${active&&!active.key&&!finished47(active)?' · LIVE':''}</button></div>`
+ return `<div class="pick20">${icon(7)}<stadium-sound></stadium-sound><button class="action18" onclick="launchDemo()">▶ ${tr('demoGame')}${active&&!active.key&&!finished47(active)?' · LIVE':''}</button></div>`
 }
 function waiting20(){
  return `<article id="demo16" data-minute="null"><div class="waiting20">${icon(13)}<strong>${tr('soon20')}</strong><small>${tr('nextRound')} · ${matchDate(Math.min(30,currentRound26()+1))} · 14:00</small></div>${matchPicker20()}</article>`
@@ -33,7 +33,7 @@ function revealDelay45(game,last){
  if(last.type==='coachCard')return 2900
  const minute=last.minute
  const decision=Justice.reviewTime(last)||(last.decision&&last.type==='shot'?2450:0)
- if(last.type==='card'||last.goal)return (decision||(last.type==='shot'?reveal22:0))+1500
+ if(last.type==='card'||GoalReplay.eligible(last))return (decision||(last.type==='shot'?reveal22:0))+1500
  return decision||(last.type==='shot'?Math.min(reveal22,time32(game,minute+1)-time32(game,minute)-250):0)
 }
 function pending20(game,minute){

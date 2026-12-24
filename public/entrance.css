@@ -78,3 +78,7 @@
 .award47>div:last-child b{border-radius:6px;background:#ffdb81;color:#171008;padding:4px 7px}
 @keyframes award47{from{opacity:0;transform:translateY(20px) scale(.83)}70%{transform:scale(1.04)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.award47{animation:none}}
+
+.fullPitch>goal-replay{position:absolute;inset:0;z-index:4;background:#071224;pointer-events:none}
+goal-replay canvas{display:block;width:100%;height:100%;object-fit:contain}
+.fullPitch>.pitchHalf{isolation:isolate}

@@ -46,10 +46,21 @@ if(/^\/flags\/[A-Z]{2}\.svg$/.test(path)&&fs.existsSync('public'+path)){
  res.setHeader('Cache-Control','public,max-age=86400')
  return fs.createReadStream('public'+path).pipe(res)
 }
+if(path==='/stadium-sounds.json'){
+ const sounds={}
+ for(const kind of ['ovation','build','miss','goal']){
+  const name=kind==='build'?'attack':kind
+  const file=[name+'.mp3',name+'.wav','crowd-'+kind+'.mp3'].find(f=>fs.existsSync('public/'+f))
+  if(file)sounds[kind]='/'+file
+ }
+ res.setHeader('Cache-Control','no-store')
+ res.setHeader('Content-Type','application/json')
+ return res.end(JSON.stringify(sounds))
+}
 if(path!='/api'){
 const file=path=='/'?'/index.html':path
-if(!/^\/[\w-]+\.(html|js|css|webp|woff2|txt)$/.test(file)||!fs.existsSync('public'+file)){res.writeHead(404).end();return}
-res.setHeader('Content-Type',({'js':'text/javascript',css:'text/css',html:'text/html',webp:'image/webp',woff2:'font/woff2',txt:'text/plain'})[file.split('.')[1]])
+if(!/^\/[\w-]+\.(html|js|css|webp|woff2|txt|mp3|wav)$/.test(file)||!fs.existsSync('public'+file)){res.writeHead(404).end();return}
+res.setHeader('Content-Type',({'js':'text/javascript',css:'text/css',html:'text/html',webp:'image/webp',woff2:'font/woff2',mp3:'audio/mpeg',wav:'audio/wav',txt:'text/plain'})[file.split('.')[1]])
 return fs.createReadStream('public'+file).pipe(res)
 }
 if(req.headers['content-type']!='application/json')return res.writeHead(403).end()

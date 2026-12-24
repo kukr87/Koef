@@ -54,15 +54,16 @@ function narrative32(e,sides){
    }
    if(d.kind==='tackle')outcome=d.final==='red'?'Шипами в голень! Подкат угрожал здоровью соперника. '+(d.changed?'Судья отменяет жёлтую и показывает прямую красную!':'Прямая красная остаётся в силе.'):'Судья отменяет прямую красную. Подкат был безрассудным, но без чрезмерной силы. '+final
  }
- if(line&&e.goal)outcome+=' '+e.score.join(' : ')
+ if(line&&e.goal)outcome+=' '+GoalReplay.words(e,lang)[1]+' '+e.score.join(' : ')
  const kick=box&&e.type==='shot'
  parts.push([kick?check-2400:check,outcome])
- if(kick)parts.push([check-1000,actor+'…'],[check,shotText24(e,t)[1]])
+ if(kick)parts.push([check-1000,actor+(GoalReplay.eligible(e)?' — '+GoalReplay.words(e,lang)[0]:'')+'…'],[check,shotText24(e,t)[1]])
  return parts
 }
 function phase32(game,minute){
  const e=game.events.filter(e=>e.minute<=minute).at(-1)
  if(e?.minute!==minute)return 0
+ if(GoalReplay.stage(game,e))return 'replay'
  if(!e.decision)return e.type==='shot'&&Date.now()-game.started-time32(game,minute)>=reveal22?1:0
  const elapsed=Date.now()-game.started-time32(game,minute)
  return narrative32(e,game.sides).filter(([at])=>at<=elapsed).length

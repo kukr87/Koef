@@ -66,7 +66,11 @@ const Justice=(()=>{
    let extra=0
    const end=game.events.at(-1).minute
    const times=Array(end+1).fill(0)
-   for(const e of game.events)times[e.minute]+=reviewTime(e)+(e.goal?6000:e.type==='coachCard'?5700:e.type==='card'?3500:0)
+   // A goal needs the call (3150 + 1500), net replay and scorer card.
+   const replay=typeof module==='undefined'?GoalReplay:require('./goalReplay')
+   const saveTime=3150+1500+replay.duration
+   const goalTime=saveTime+3200
+   for(const e of game.events)times[e.minute]+=reviewTime(e)+(e.goal?goalTime:replay.isSave(e)?saveTime:e.type==='coachCard'?5700:e.type==='card'?3500:0)
    const step=(300000-times.reduce((s,n)=>s+n,0))/end
    return times.map((n,i)=>{const t=step*i+extra;extra+=n;return i===end?300000:t})
  }

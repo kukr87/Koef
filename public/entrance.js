@@ -119,7 +119,7 @@ function moment45(game,log,now=Date.now()){
  for(let i=log.length-1;i>=0;i--){
    const e=log[i]
    if(!(e.type==='coachCard'||e.type==='shot'&&e.goal&&!e.offside||e.type==='card'&&(e.yellow||e.dismissed)))continue
-   const elapsed=now-game.started-time32(game,e.minute)-revealDelay45(game,e)
+   const elapsed=now-game.started-time32(game,e.minute)-revealDelay45(game,e)-(e.goal?GoalReplay.duration:0)
    if(elapsed<0)continue
    if(elapsed>=3200)return null
    const goals=log.slice(0,i+1).filter(g=>g.type==='shot'&&g.goal&&!g.offside&&g.side===e.side&&g.id===e.id).length

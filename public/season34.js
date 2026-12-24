@@ -170,10 +170,30 @@ function liveList34(){
  }
  return Object.values(items).filter(g=>g.at+7200000>now).sort((a,b)=>a.at-b.at)
 }
+// Friendlies arrive in minute snapshots. Advance the goal sequence locally
+// between snapshots, including when no main fixture is being watched.
+function friendlyPitch66(game){
+ const e=game.events.at(-1)
+ const overlay=GoalReplay.eligible(e)?GoalReplay.overlay(game,e)||highlight45(game,game.events):''
+ return sharedPitch(game.sides,game.stats,'friendly',stands51(game,game.sides),overlay)
+}
+function refreshFriendly66(){
+ const root=document.getElementById('friendlyPitch66')
+ if(!root)return
+ const game=data.schedule.games.find(g=>g.live)?.live
+ const e=game?.events.at(-1)
+ if(!GoalReplay.eligible(e))return
+ const elapsed=Date.now()-game.started-time32(game,e.minute)-revealDelay45(game,e)
+ const phase=elapsed<0?'text':elapsed<GoalReplay.duration?'replay':e.goal&&elapsed<GoalReplay.duration+3200?'scorer':'done'
+ if(root.dataset.phase!==phase){
+   root.dataset.phase=phase
+   root.innerHTML=friendlyPitch66(game)
+ }
+}
 function livePanel34(){
  const friend=data.schedule.games.find(g=>g.live)?.live
  const upcoming=data.schedule.games.filter(g=>g.status===1&&g.at>Date.now()).map(g=>row(matchId37('friendly-'+g.at)+tr('friendly26')+' · '+esc(g.host===data.user?g.guest:g.host),date26(g.at)+' · '+time34(g.at))).join('')
- const friendly=friend?card(tr('friendly26')+' · '+clockLabel47(friend.minute)+'′',row(matchId37("friendly-"+data.schedule.games.find(g=>g.live).at)+friend.sides.map(t=>esc(t.name)).join(' – '),friend.score.join(' : '))+sharedPitch(friend.sides,friend.stats,'friendly',stands51(friend,friend.sides))+friend.events.slice().reverse().map(e=>event27(e,friend.sides)).join(''),7):''
+ const friendly=friend?card(tr('friendly26')+' · '+clockLabel47(friend.minute)+'′','<stadium-sound></stadium-sound>'+row(matchId37("friendly-"+data.schedule.games.find(g=>g.live).at)+friend.sides.map(t=>esc(t.name)).join(' – '),friend.score.join(' : '))+'<div id="friendlyPitch66">'+friendlyPitch66(friend)+'</div>'+friend.events.slice().reverse().map(e=>event27(e,friend.sides)).join(''),7):''
  return friendly+card(t(7),upcoming+liveList34().map((g,i)=>row(matchId37(g.key)+g.pair.map(c=>esc(c.name)).join(' – '),g.at>Date.now()+clockDelta22?date26(g.at)+' · 14:00':`<button class="action18" onclick="watchNow34(${i})">● LIVE</button>`)).join(''),7)
 }
 function watchNow34(i){
