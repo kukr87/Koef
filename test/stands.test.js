@@ -3,7 +3,6 @@ const assert=require('node:assert/strict')
 const {DatabaseSync}=require('node:sqlite')
 const {homeColor}=require('../fixtures')
 const {scheduledFraction}=require('../public/engine')
-const {cheerDuration51}=require('../public/stands')
 test('Fan sections follow the home shirt even when an away kit is worn',()=>{
  const db=new DatabaseSync(':memory:')
  db.exec("CREATE TABLE identity(owner,kit,premiumUntil);INSERT INTO identity VALUES('club','#fc2473',150)")
@@ -24,11 +23,13 @@ test('Flags follow each side’s clock and flares celebrate every valid goal',()
    const at=m=>1234+(match.end?scheduledFraction(m,end)*7200000:300000*m/end)
    const flags=side=>cues.filter(c=>c.side===side).map(c=>c.at)
    assert.deepEqual(flags(0),[20,40,60,80].map(at))
-   assert.deepEqual(flags(1),[at(30),at(60),Math.min(at(90),at(end)-cheerDuration51)])
+   assert.deepEqual(flags(1),[at(30),at(60),at(85)])
    const {activeCheers51,reaction51,stadiumMix69}=ctx.module.exports
    const ovations=cues.filter(c=>c.kind==='ovation')
    assert.deepEqual(ovations.map(c=>c.at),flags(1))
+   assert.equal(stadiumMix69(cues,at(90)).some(s=>s.kind==='ovation'),false)
    for(const cue of ovations){
+    assert.equal(stadiumMix69(cues,cue.at).filter(s=>s.kind==='ovation').length,1)
     assert.equal(activeCheers51([cue],cue.at+3999).length,1)
     assert.equal(stadiumMix69([cue],cue.at+4000).length,0)
    }

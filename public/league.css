@@ -95,3 +95,13 @@ aside:first-child .option:nth-of-type(7):before{content:"";position:absolute;ins
 .playerHeading .role strong{font-size:11px;padding:5px 9px;gap:5px}
 .playerHeading .role .specialty{color:#ffce77;background:#faac2410;border-color:#ffc04b35}
 .playerHeading .role .icon{width:15px;height:15px}
+
+.leagueArrows{display:flex;align-items:center;gap:clamp(4px,1vw,10px);padding:10px;margin:8px 0;border:1px solid #35465a;border-radius:14px;background:linear-gradient(115deg,#101c2b,#20354a,#101c2b);color:white}
+.leagueArrows strong{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;text-align:center;font-size:14px;min-width:0;overflow-wrap:anywhere}
+.leagueArrows small{display:block;color:#ffd27c;font-size:11px;margin-top:3px}
+.leagueArrows button{display:grid;place-items:center;flex:none;width:clamp(36px,5vw,44px);height:42px;padding:0;border-radius:12px;border:1px solid #54708b;background:linear-gradient(#314b64,#203449);color:#ecf6ff;box-shadow:0 3px 6px #07112055;transition:transform .15s,background .15s}
+.leagueArrows button:is(:nth-child(2),:nth-child(4)){color:#ffd27c;border-color:#a38550}
+.leagueArrows svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.leagueArrows button:enabled:is(:hover,:focus-visible){background:#ffd27c;color:#122135;transform:translateY(-2px)}
+.leagueArrows button:disabled{opacity:.32;cursor:default}
+@media(max-width:480px){.leagueArrows strong{flex-direction:column;gap:3px;font-size:12px}.leagueArrows{padding:6px}}

@@ -85,7 +85,7 @@ function shirt(i,color=kitColor(i),pattern=0){
     <g transform="translate(88 42) scale(.28)">${shieldArt(i)}</g>
     ${i===0?sponsorMark(76,100,67,kitInk(color)):''}<text x="55" y="60" font-weight="bold" font-size="16" fill="${kitInk(color)}">10</text></svg>`
 }
-function division(n){return n===1?t(28):tr('division')+' '+n}
+function division(n){return n===1?t(28):lang===0&&n<=8?['Премьер-лига','Первая лига','Вторая лига','Третья лига','Четвёртая лига','Пятая лига','Шестая лига','Седьмая лига'][n-1]:tr('division')+' '+n}
 function seasonRow([year,league,place,peak,stage]){
   if(year<8)return year===7?row(t(30)+' '+season48(),t(33)+' '+currentRound26()):''
   return `<div class="seasonReport"><strong>${division(league)}<span>${t(30)} ${season48(year)}</span></strong>

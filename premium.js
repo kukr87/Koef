@@ -12,6 +12,17 @@ function setup(db){
     INSERT OR IGNORE INTO clubControl(owner,lastVisit) SELECT name,seen FROM users WHERE seen>0;
   `)
 }
+// Guest access lasts as long as the original session cookie.
+const sessionSeconds=30*24*60*60
+function grantGuestPremium(db,owner=null,now=Date.now()){
+  const lifetime=sessionSeconds*1000
+  db.prepare(`INSERT INTO identity(owner,premiumUntil)
+    SELECT owner,joined+? FROM offices
+    WHERE guest=1 AND joined>? AND (? IS NULL OR owner=?)
+      AND owner IN (SELECT name FROM sessions)
+    ON CONFLICT(owner) DO UPDATE SET premiumUntil=excluded.premiumUntil
+    WHERE coalesce(identity.premiumUntil,0)<excluded.premiumUntil`).run(lifetime,now-lifetime,owner,owner)
+}
 function benefits(db,user,premium,request,now=Date.now(),coach={},office=null){
   const get=(sql,...args)=>db.prepare(sql).get(...args)
   const all=(sql,...args)=>db.prepare(sql).all(...args)
@@ -109,4 +120,4 @@ function control(db,user,premium,now=Date.now()){
   db.prepare('INSERT OR REPLACE INTO clubControl VALUES(?,?,?)').run(user,now,Number(bot))
   return bot
 }
-module.exports={setup,benefits,control}
+module.exports={setup,benefits,control,grantGuestPremium,sessionSeconds}

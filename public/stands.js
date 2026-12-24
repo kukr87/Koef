@@ -4,12 +4,10 @@ function cheerTimes51(game){
  const end=game.end??fullTime47(game)
  const time=m=>game.end?MatchEngine.scheduledFraction(m,end)*7200000:time32(game,m)
  const cues=[]
- for(const [side,step] of [20,30].entries()){
-  for(let m=step;m<=90;m+=step){
-   const at=game.started+Math.min(time(m),time(end)-cheerDuration51)
-   cues.push({at,side})
-   if(step===30)cues.push({at,kind:'ovation'})
-  }
+ for(const m of [20,40,60,80])cues.push({at:game.started+time(m),side:0})
+ for(const m of [30,60,85]){
+  const at=game.started+time(m)
+  cues.push({at,side:1},{at,kind:'ovation'})
  }
  let homeGoals=0
  for(const event of game.events){
@@ -360,7 +358,22 @@ function stadiumMix69(cues,now){
 }
 if(typeof module==='undefined'){
  const recordings=new Map(),playing=new Map(),cache=new WeakMap()
- let enabled=false,requested=false
+ let enabled=false,requested=false,blocked=false
+ function enableSound(){
+  if(enabled||!recordings.size)return
+  enabled=true
+  blocked=false
+  // Unlock each recording within the gesture, before the match timer fires.
+  for(const track of recordings.values()){
+   track.play().catch(()=>{})
+   track.pause()
+  }
+  syncButtons()
+  update()
+ }
+ document.addEventListener('click',event=>{
+  if(page===22&&!event.target.closest('stadium-sound')&&!blocked&&localStorage.getItem('stadiumMuted')!=='1')enableSound()
+ })
  function syncButtons(){
   for(const button of document.querySelectorAll('.sound69')){
    button.hidden=!recordings.size
@@ -387,7 +400,19 @@ if(typeof module==='undefined'){
    playing.set(kind,start)
    track.playbackRate=rate
    track.currentTime=position/1000
-   track.play().catch(()=>{if(playing.get(kind)===start)stop(kind)})
+   track.play().catch(error=>{
+    if(playing.get(kind)!==start||error.name==='AbortError')return
+    if(error.name==='NotAllowedError'){
+     blocked=true
+     enabled=false
+     for(const key of playing.keys())stop(key)
+     syncButtons()
+    }else{
+     stop(kind)
+     recordings.delete(kind)
+     syncButtons()
+    }
+   })
   }
  }
  customElements.define('stadium-sound',class extends HTMLElement{
@@ -397,10 +422,11 @@ if(typeof module==='undefined'){
    button.type='button'
    button.setAttribute('aria-label',['Звук трибун','Crowd sound','Ambiance du stade','Sonido de la grada','Stadionton','Som da torcida'][lang])
    button.onclick=()=>{
-    enabled=!enabled
-    if(!enabled)for(const kind of playing.keys())stop(kind)
+    localStorage.setItem('stadiumMuted',enabled?'1':'0')
+    if(!enabled)return enableSound()
+    enabled=false
+    for(const kind of playing.keys())stop(kind)
     syncButtons()
-    update()
    }
    this.replaceChildren(button)
    syncButtons()
@@ -412,6 +438,7 @@ if(typeof module==='undefined'){
      track.preload='auto'
      recordings.set(kind,track)
     }
+    if(navigator.userActivation?.hasBeenActive&&page===22&&localStorage.getItem('stadiumMuted')!=='1')enableSound()
     syncButtons()
    }).catch(()=>{requested=false})
   }

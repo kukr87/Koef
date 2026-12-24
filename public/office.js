@@ -154,7 +154,7 @@ function groups48(code){
  const buttons=groups.map(({g})=>`<button aria-pressed="${g===group59}" onclick="openNation('${code}',${g})">${groupName59(g)}</button>`).join('')
  const table=groupTable59(code,group59)
  const body=table.map((r,i)=>`<tr class="${r.owner===data.user?'ours':''}"><td>${rankMark(i)}</td><td><button class="club59" ${r.owner?`data-owner="${esc(r.owner)}" onclick="visitManager22(this.dataset.owner)"`:'data-bot57'}>${r.owner?badge(0):botMark48()}<span>${r.team}<small>${esc(r.owner||'BOT')}</small></span></button></td><td>${r.played}</td><td>${r.won}</td><td>${r.drawn}</td><td>${r.lost}</td><td>${r.gf} : ${r.ga}</td><td>${r.gf-r.ga}</td><td>${r.pts}</td></tr>`).join('')
- return `<div class="tabs59">${buttons}</div><div class="leagueTable world59"><h3>${groupName59(group59)}</h3><table><thead><tr><th>#</th><th>${t(35)}</th><th>${t(36)}</th><th>${t(40)}</th><th>${t(41)}</th><th>${t(42)}</th><th>${tr('score')}</th><th>${tr('difference')}</th><th>${t(37)}</th></tr></thead><tbody>${body}</tbody></table></div>`
+ return `<div class="tabs59">${buttons}</div>${leagueArrows(code,group59)}<div class="leagueTable world59"><table><thead><tr><th>#</th><th>${t(35)}</th><th>${t(36)}</th><th>${t(40)}</th><th>${t(41)}</th><th>${t(42)}</th><th>${tr('score')}</th><th>${tr('difference')}</th><th>${t(37)}</th></tr></thead><tbody>${body}</tbody></table></div>`
 }
 function worldPage(){
  return `<div class="box18"><div class="tools"><b>100 · ${t(2)}</b><input type="search" placeholder="${tr('search18')}" oninput="filterNations(this.value)"></div><div class="countryList"><div class="countryRow"><b>${t(21)}</b><span>${t(30)}</span><span>${tr('continent18')}</span><span>${tr('division')}</span></div>
@@ -290,4 +290,21 @@ function marketCard35(item){
  ${!item.lot&&data.club.premium?`<button class="star35" title="${tr('watch')}" onclick="api('watch',{id:${item.id}})">${watched?'★':'☆'}</button>`:''}
  ${item.lot?'':`<button class="bid35" onclick="offerPlayer(${item.id})" title="${bid?money(bid.amount):tr('offer18')}">${bid?'✓ ':''}${tr('offer18')}</button>`}
  <button onclick="${item.lot?open:'buyPlayer('+item.id+')'}">${action}</button></div></section>`
+}
+
+function leagueArrows(code,g){
+
+ const tier=Math.floor(Math.log2(g+1))+1
+ function arrow(angle,group,disabled=false){
+  const label=disabled?tr('division'):nationName(code)+' · '+groupName59(group)
+  return `<button type="button" aria-label="${esc(label)}" title="${esc(label)}" ${disabled?'disabled':`onclick="openNation('${code}',${group})"`}>
+   <svg aria-hidden="true" viewBox="0 0 24 24" style="transform:rotate(${angle}deg)"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>`
+ }
+ function adjacent(step){
+  const target=g+step
+  return arrow(step<0?180:0,target,target<2**(tier-1)-1||target>=2**tier-1)
+ }
+ return `<div class="leagueArrows">${adjacent(-1)}${arrow(-90,Math.floor((g-1)/2),!g)}
+ <strong>${nationFlag(code)}<span>${nationName(code)}<small>${groupName59(g)}</small></span></strong>
+ ${arrow(90,2*g+1,tier>=tiers48(code))}${adjacent(1)}</div>`
 }

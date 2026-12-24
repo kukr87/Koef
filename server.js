@@ -27,6 +27,7 @@ const coaching=require('./coach')
 coaching.setup(db)
 const offices=require('./office')
 offices.setup(db)
+premiumTools.grantGuestPremium(db)
 const pyramid=require('./pyramid');pyramid.setup(db)
 const directory=require('./directory')
 const matchDirectory=require('./matchDirectory')
@@ -72,7 +73,14 @@ const sid=req.headers.cookie?.match(/(?:^|; )sid=(\w+)/)?.[1]||''
 let user=get('SELECT name FROM sessions WHERE id=?',sid)?.name
 const send=o=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify(o))}
 const find=n=>get('SELECT name,hash FROM users WHERE name=?',n)
-if(action=='logout'){run('DELETE FROM sessions WHERE id=?',sid);if(user)run('UPDATE users SET seen=0 WHERE name=?',user);return send({})}
+if(action=='logout'){
+ run('DELETE FROM sessions WHERE id=?',sid)
+ if(user){
+  run('UPDATE users SET seen=0 WHERE name=?',user)
+  run('UPDATE identity SET premiumUntil=0 WHERE owner=? AND owner IN (SELECT owner FROM offices WHERE guest=1 AND joined+?=premiumUntil)',user,premiumTools.sessionSeconds*1000)
+ }
+ return send({})
+}
 if(action=='guest'&&!user||action=='register'||action=='login'){
 if(action=='guest'){
 name=find('AlexPro')?'Alex'+token().slice(0,6):'AlexPro'
@@ -97,7 +105,8 @@ try{
 run('INSERT OR IGNORE INTO offices(owner,country,guest,joined) VALUES(?,?,?,?)',name,'GB',Number(action==='guest'),Date.now())
 const id=token()
 run('INSERT INTO sessions VALUES(?,?)',id,name)
-res.setHeader('Set-Cookie','sid='+id+'; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000')
+if(action==='guest')premiumTools.grantGuestPremium(db,name)
+res.setHeader('Set-Cookie','sid='+id+'; HttpOnly; SameSite=Lax; Path=/; Max-Age='+premiumTools.sessionSeconds)
 user=name
 }
 if(!user)return send({})

@@ -82,7 +82,8 @@ function chatStream(){
   return data.leagueChat.map(p=>`<div class="chatPost">${byline(p,"chat")}<p>${esc(p.msg)}</p></div>`).join('')||row(t(52))
 }
 function leaguePage(){
-  return leagueTable(leagueYear)+(leagueYear===8?`<article class="rounds">${roundPanel(currentRound26())}${roundPanel(currentRound26()+1)}</article>`+leagueCalendar34():'')+
+  const group=(data.office.seats.find(r=>r.owner===data.user)?.slot??0)>>4
+  return (leagueYear===8?leagueArrows(data.office.country,group):"")+leagueTable(leagueYear)+(leagueYear===8?`<article class="rounds">${roundPanel(currentRound26())}${roundPanel(currentRound26()+1)}</article>`+leagueCalendar34():'')+
   `<article class="leagueChat"><h2>${icon(5)}${tr('leagueChat')}</h2>
     <form onsubmit="submitData(event,'post')"><input type="hidden" name="target" value="#league">${input('msg',47)}<button>${t(49)}</button></form><div class="chatStream">${chatStream()}</div></article>`
 }

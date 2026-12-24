@@ -56,3 +56,21 @@ test('bonus stops at 20, rejected requests preserve the monthly point, training 
   assert.ok(apply('train',pick(19),1).training)
   db.close()
 })
+test('guest Premium follows the original session and preserves existing profiles',()=>{
+  const {grantGuestPremium,sessionSeconds}=require('../premium')
+  const db=new DatabaseSync(':memory:')
+  db.exec(`CREATE TABLE offices(owner PRIMARY KEY,guest,joined);
+    CREATE TABLE sessions(name);
+    CREATE TABLE identity(owner PRIMARY KEY,premiumUntil,kit);
+    INSERT INTO offices VALUES('visitor',1,100),('member',0,100),('gone',1,100),('new',1,200);
+    INSERT INTO sessions VALUES('visitor'),('member'),('new');
+    INSERT INTO identity VALUES('visitor',0,'blue');`)
+  const profiles=()=>db.prepare('SELECT * FROM identity ORDER BY owner').all().map(r=>Object.values(r))
+  grantGuestPremium(db,'new',200)
+  const lifetime=sessionSeconds*1000
+  assert.deepEqual(profiles(),[['new',200+lifetime,null],['visitor',0,'blue']])
+  grantGuestPremium(db,null,300)
+  grantGuestPremium(db,null,400)
+  assert.deepEqual(profiles(),[['new',200+lifetime,null],['visitor',100+lifetime,'blue']])
+  db.close()
+})
