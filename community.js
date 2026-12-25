@@ -25,7 +25,9 @@ function community(db,user,premium,bot,request,now){
   if(action==='order'&&request.fixture){
     const f=require('./fixtures'),cal=f.calendar(kickoff,now,f.zoneOf(db,user))
     const g=[...cal.rounds,...cal.tuesdays.filter(g=>g.cup)].find(g=>g.fixture===fixture)
-    if(!g||g.at<=now){
+    if(typeof fixture==='string'&&fixture.startsWith('private-')){
+      if(!Array.isArray(lineup)||!Array.isArray(request.bench)||!require('./tournaments').canOrder(db,user,fixture,now,[...lineup,...request.bench]))return invalid
+    }else if(!g||g.at<=now){
       if(!/^friendly-\d+$/.test(fixture)||!get('SELECT 1 FROM friendlies WHERE at=? AND at>? AND status=1 AND (host=? OR guest=?)',Number(fixture.slice(9)),now,user,user))return invalid
     }
   }

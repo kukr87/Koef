@@ -39,11 +39,11 @@ test('Counter quotas survive the schedule, with one fewer in one quarter of matc
    const counters=log.filter(e=>e.counter)
    assert.ok(counters.every(e=>e.side===0&&e.setPiece==null&&!e.creative))
    assert.equal(counters.length,engine.counterQuota(level,seed))
-   assert.ok(log.filter(e=>e.type==='shot').length<=16)
+   assert.ok(log.filter(e=>e.type==='shot').length<=15)
   }
  }
 })
-test('Pressing reduces the shared budget by 35% on average without stacking',()=>{
+test('Pressing reduces the shared budget by 40% or 55% with both teams pressing',()=>{
  const pair=[side(0,10),side(0,10,2)]
  const totals=[0,0,0]
  for(let seed=0;seed<400;seed++)for(let n=0;n<3;n++){
@@ -51,8 +51,8 @@ test('Pressing reduces the shared budget by 35% on average without stacking',()=
   const log=engine.simulate(pair,seed)
   totals[n]+=log.filter(e=>e.type==='shot'||e.appeal||e.type==='appeal').length
  }
- assert.equal(totals[1],totals[2])
- assert.ok(Math.abs(totals[1]/totals[0]-.65)<.015)
+ assert.ok(Math.abs(totals[2]/totals[0]-.45)<.02)
+ assert.ok(Math.abs(totals[1]/totals[0]-.60)<.02)
 })
 test('Perfect ten requires all seven skills, fitness and stamina, with fatigue after kick-off',()=>{
  const t=side(0,25)
@@ -74,18 +74,18 @@ test('Perfect ten requires all seven skills, fitness and stamina, with fatigue a
  p.fitness=p.stamina=15
  assert.equal(engine.rate(t).stars[1],6)
 })
-test('Pressing can break up every attack of the weaker team, without a guaranteed minimum',()=>{
- const pair=[side(0,17),side(0,10,2)]
- function shots(seed,tactic){
-  pair[0].tactic=tactic
-  const log=engine.simulate(pair,seed)
-  return [0,1].map(i=>log.filter(e=>e.side===i&&e.type==='shot').length)
- }
- for(const [seed,expected] of [[564,[6,1]],[141,[6,0]]]){
-  for(const bot of [false,true]){
-   pair.forEach(team=>team.bot=bot)
-   assert.deepEqual(shots(seed,0),[10,3])
-   assert.deepEqual(shots(seed,1),bot&&seed===141?[5,0]:expected)
+test('Midfield parity varies by one chance per side and dominance allows a shutout',()=>{
+ const equal=[side(0,10),side(0,10)]
+ const strong=[side(0,25),side(0,1,2)]
+ for(const p of Object.values(strong[1].players))if(p.role)p.specialty=2
+ const splits=new Set(),dominant=new Set()
+ for(let seed=1;seed<=200;seed++){
+  for(const [teams,results] of [[equal,splits],[strong,dominant]]){
+   const log=engine.simulate(teams,seed)
+   const attempts=engine.atMinute(teams,log,log.at(-1).minute).attempts
+   if(!log.some(e=>e.dismissed||e.type==='injury'))results.add(attempts.join('-'))
   }
  }
+ for(const split of ['5-5','5-6','6-5','6-7','7-6','5-7','7-5'])assert.ok(splits.has(split),split)
+ assert.ok(dominant.has('11-0')&&dominant.has('12-0'))
 })

@@ -4,6 +4,7 @@ const day=86400000,week=7*day
 function setup(db){
  db.exec(`CREATE TABLE IF NOT EXISTS ledger(owner TEXT,kind TEXT,at INTEGER,amount INTEGER,PRIMARY KEY(owner,kind,at));
  CREATE TABLE IF NOT EXISTS offices(owner TEXT PRIMARY KEY, country TEXT,region TEXT,guest INTEGER,joined INTEGER,division INTEGER DEFAULT 1,place INTEGER DEFAULT 2,cup INTEGER DEFAULT 2);
+ CREATE TABLE IF NOT EXISTS clubCity(owner TEXT PRIMARY KEY,country TEXT,city INTEGER);
  CREATE TABLE IF NOT EXISTS scouting(id INTEGER PRIMARY KEY,owner TEXT,scout INTEGER,country TEXT,region TEXT,started INTEGER,cost INTEGER,chosen INTEGER);
  CREATE TABLE IF NOT EXISTS grades(owner TEXT PRIMARY KEY,levels TEXT);
  CREATE TABLE IF NOT EXISTS staff(owner TEXT PRIMARY KEY,members TEXT);
@@ -47,6 +48,9 @@ function office(db,user,request,now,bot=false,account={net:0,held:0,trades:[]}){
  }
  if(action==='location'){
    if(!Object.hasOwn(countries,country)||!Object.hasOwn(countries[country].regions,region))return invalid
+   if(request.city!=null&&!require('./world').cityExists(country,request.city))return invalid
+   if(request.city!=null)run('INSERT OR REPLACE INTO clubCity VALUES(?,?,?)',country,request.city)
+   else if(country!==profile.country||request.city===null)run('DELETE FROM clubCity WHERE owner=?')
    db.prepare('UPDATE offices SET country=?,region=? WHERE owner=?').run(country,region,user)
    profile.country=country;profile.region=region
  }

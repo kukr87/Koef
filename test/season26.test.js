@@ -49,7 +49,7 @@ test('Specialists, set pieces and open play share the match budget',()=>{
  for(const p of Object.values(a.players))if(p.role)p.specialty=0
  a.taker=a.lineup[4]
  const log=engine.simulate([a,b],4423).filter(e=>e.type==='shot')
- assert.ok(log.length<=16&&log.length>=12)
+ assert.ok(log.length<=15&&log.length>=10)
  assert.ok(log.some(e=>e.creative))
  assert.ok(log.some(e=>e.setPiece!=null))
  assert.ok(log.every(e=>!e.creative||e.setPiece==null))

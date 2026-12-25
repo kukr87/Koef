@@ -1,0 +1,29 @@
+.tour92,.invite92{padding:14px;font-size:13px}
+.tour92 p,.invite92 p{line-height:1.5;color:#ccc6bd;margin:6px 0 14px}
+.tour92 .create92{display:grid;grid-template-columns:1fr 1fr;align-items:end;padding:0;gap:10px}
+.create92 label{display:grid;gap:6px;font-size:12px}
+.tour92 form button,.tour92 form input,.tour92 form select{min-width:0;height:40px;border-radius:8px;padding:6px 10px}
+.tour92 section,.invite92{border:1px solid #ffffff18;border-radius:12px;background:#ffffff04;padding:12px;margin-top:14px}
+.tour92 h2{font-size:17px;color:var(--lime);overflow-wrap:anywhere}
+.tour92 table{width:100%;font-size:12px;text-align:center;border-collapse:collapse;margin:12px 0}
+.tour92 td,.tour92 th{padding:7px 3px;border-bottom:1px solid #ffffff12}
+.tour92 :is(th,td):first-child{text-align:left}
+.tour92 th,.tour92 summary,.tour92 h4,.meta92 strong,.qualified92 td:first-child{color:var(--lime)}
+.tour92 h4{margin:18px 0 5px;font-size:12px}
+.tour92 summary{padding:7px;cursor:pointer}
+.game92{border-bottom:1px solid #ffffff10;padding:9px}
+.mine92{background:#dcb45d0d}
+.pair92{display:grid;grid-template-columns:1fr 72px 1fr;align-items:center;overflow-wrap:anywhere}
+.pair92 span:first-child{text-align:right}
+.pair92 b{text-align:center;font-size:16px}
+.meta92{display:flex;justify-content:center;align-items:center;gap:10px;font-size:12px;color:#bbb}
+.meta92:not(:empty){margin-top:6px}
+.event92{padding:5px 8px;font-size:12px}
+.create92 output{grid-column:1/-1;white-space:pre-wrap;font-variant-numeric:tabular-nums;color:var(--lime);line-height:1.8}
+.create92 output:empty{display:none}
+.club96{display:inline-flex;flex-direction:column;vertical-align:middle;gap:2px;line-height:1.25}
+.club96 strong{font-size:14px;font-weight:750;color:inherit}
+.club96 small{display:block;font-size:11px;font-weight:500;color:#bbb5aa}
+.members96{display:flex;flex-wrap:wrap;gap:8px}
+.members96 .club96{padding:8px 12px;border-radius:9px;background:#ffffff08;border:1px solid #ffffff14}
+.pair92 .club96{display:inline-flex}

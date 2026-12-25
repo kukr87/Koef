@@ -9,6 +9,8 @@ copy34|Скопировать ID|Copy ID|Copier ID|Copiar ID|ID kopieren|Copiar 
 watch34|Добавить в Лайв|Add to Live|Ajouter au direct|Añadir a En vivo|Zu Live hinzufügen|Adicionar ao vivo
 unwatch34|Убрать из Лайва|Remove from Live|Retirer du direct|Quitar de En vivo|Aus Live entfernen|Remover do vivo
 waiting79|В очереди|In queue|En attente|En cola|In Warteschlange|Na fila
+add79|Добавить в друзья|Add friend|Ajouter en ami|Añadir amigo|Als Freund hinzufügen|Adicionar amigo
+write79|Написать|Write message|Écrire|Escribir|Nachricht schreiben|Escrever
 busy79|Нет общих свободных дат|No shared dates available|Aucune date commune|Sin fechas comunes|Keine gemeinsamen Termine|Sem datas comuns
 locked34|Доступно после вылета из кубка|Available after cup elimination|Après élimination en coupe|Tras la eliminación de copa|Nach dem Pokalaus|Após eliminação na copa
 pool34|Найти соперника|Find opponent|Chercher un adversaire|Buscar rival|Gegner suchen|Buscar adversário
@@ -74,12 +76,57 @@ function gameName34(g){
  if(g.cup)return t(13)+' · '+roundName(g.cup)
  return tr('friendly26')+' · '+esc(g.host===data.user?g.guest:g.host)
 }
+Object.assign(dictionary,{
+ score91:['Счёт','Score','Score','Marcador','Ergebnis','Placar'],
+ home91:['Хозяева','Home','Domicile','Local','Heim','Casa'],
+ away91:['Гости','Away','Extérieur','Visitante','Gast','Fora'],
+})
 function clubCalendar34(){
- return card(tr('calendar26')+' · '+season48(),[...allGames34(),...data.schedule.dates.map(at=>({at,open:true}))].sort((a,b)=>a.at-b.at).map(g=>{
-  if(g.open)return friendlySlot79(g.at)
-  const score=g.status?(g.host===data.user?g.score:g.score?.slice().reverse()):data.coach.scores[g.round?'league'+g.round:'cup'+g.cup]
-  return row(matchId37(g.fixture+(g.round?'-0':''))+gameName34(g)+'<small>'+date26(g.at)+' · '+time34(g.at)+'</small>',score?score.join(' : '):g.at>Date.now()?planButton(!g.round,false,g.fixture):g.round&&g.round<=currentRound26()?oldScore26(g.round):'● LIVE')
-  }).join(''),15)+friendlies26()+demoList38()
+ const {schedule:s}=data
+ const rounds=leagueData(8).rounds
+ const draw=cupRounds29(nationalSeeds().map((c,i)=>({...c,seed:i+1,mine:c.id===0})),false)
+ const path=draw[0].findIndex(g=>g.a.mine||g.b.mine)
+ const entries=[...allGames34(),...s.dates.map(at=>({at,open:true})),...s.games.filter(g=>!g.status).map(g=>({...g,invite:true}))]
+ for(const demo of demoArchive())if(demo.publicId)entries.push({at:demo.started,demo})
+ const rows=entries.sort((a,b)=>a.at-b.at).map(g=>{
+   const date=new Date(g.at).toLocaleDateString(locale(),{timeZone:s.zone,day:'2-digit',month:'2-digit',year:'2-digit'})
+   let home,away,score,id=s.matchIds?.[g.fixture],mark='🤝',title=tr('friendly26'),action=''
+   if(g.round){
+     const m=rounds[g.round-1][0]
+     home=teams[m.home];away=teams[m.away]
+     if(m.a!=null)score=[m.a,m.b]
+     id=s.matchIds?.[g.fixture+'-0']
+     mark='🥇';title=t(12)+' · '+t(33)+' '+g.round
+   }else if(g.cup){
+     const i=draw.findIndex(r=>r.length===g.cup)
+     const m=draw[i][Math.floor(path/2**i)]
+     const name=c=>c?.pending?tr('winnerOf')+' №'+c.source:c?.name||tr('waiting')
+     home=name(m.a);away=name(m.b);score=m.score
+     mark='🏆';title=t(13)+' · '+roundName(g.cup)
+   }else if(g.demo){
+     const d=g.demo
+     ;[home,away]=d.sides.map(side=>side.name)
+     score=d.events.at(-1).score;id=d.publicId;mark='⚽';title=tr('pastDemos')
+   }else if(g.open){
+     const queued=s.queues.some(q=>q.at===g.at)
+     action=`<button class="action18" onclick="choose79(${g.at})">${tr(queued?'waiting79':'pool34')} ›</button>`
+   }else{
+     home=g.host;away=g.guest;score=g.score||g.live?.score
+     if(g.invite)action=home===data.user?`<button class="reply26" onclick="api('cancel26',{id:${g.id}})">${tr('cancel19')}</button>`:replies79(g)
+   }
+   const live=!score&&g.at<=Date.now()&&!g.open&&!g.invite
+   const pair=g.open?'':`<span class="home91">${esc(home)}</span><b class="score91">${score?score.join(' : '):live?'LIVE':'–'}</b><span>${esc(away)}</span>`
+   if(!action&&!score&&!live)action=planButton(!g.round,false,g.fixture)
+   return `<div class="game91" ${id?'data-match="'+id+'"':''}>
+   <span class="kind91" title="${esc(title)}" aria-label="${esc(title)}">${mark}</span>
+   <div class="date91">${date}<small>${time34(g.at)}</small>${copyId34(id)}</div>
+   ${g.open?'<span class="slot91">'+title+'</span>':pair}
+   <div class="controls91">${action||(id?matchId37(g.fixture+(g.round?'-0':''))||icon(15):'')}</div></div>`
+ }).join('')
+ return `<article class="calendar91"><h2>${icon(15)}${tr('calendar26')} · ${season48()}</h2>
+ <div class="labels91"><span>${tr('home91')}</span><span>${tr('score91')}</span><span>${tr('away91')}</span></div>
+ <div class="games91">${rows}</div>
+ </article>`
 }
 function incoming79(d){
  return (d.schedule?.games||[]).filter(g=>!g.status&&g.guest===d.user&&g.at>Date.now())
@@ -101,16 +148,16 @@ function choose79(at){
  popup(tr('friendly26')+' · '+date26(at)+' · '+time34(at),pool+`<form class="invite26" onsubmit="event.preventDefault();this.closest('dialog').close();api('invite26',{guest:this.guest.value.trim(),at:${at}})"><input name="guest" required maxlength="16" placeholder="${t(48)}"><button>${tr('invite26')}</button></form>`)
 }
 function actions79(name,dates){
- const icon=path=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`
- const group=icon('<circle cx="8" cy="7" r="3.5"/><path d="M1 20v-2a7 5 0 0 1 14 0v2M14 4q6 3 0 6M18 12v8m-4-4h8"/>')
- const mail=icon('<rect x="2" y="5" width="20" height="14" rx="3"/><path d="m3 7 9 7 9-7"/>')
+ const icon=path=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`
+ const group=icon('<circle cx="8" cy="7" r="3.5"/><path d="M2 20v-2a6 5 0 0 1 12 0v2ZM18 6v7m-3.5-3.5h7"/>')
+ const mail=icon('<rect x="2" y="5" width="20" height="14" rx="3"/><path d="m3 7 9 7 9-7M3 18l6-6m6 0 6 6"/>')
  const boot=icon('<path d="M3 5q4 5 7 0l5 6q8 1 7 5l-2 1H3Q1 13 3 5ZM5 18v2m4-2v2m7-2v2m3-2v2M10 10l2-2m0 4 2-2"/>')
  const linked=data.friends.some(f=>f.name===name),sent=data.social.sent.includes(name)
  const friend=data.social.invitations.includes(name)?['accept','decline'].map(a=>`<button onclick="api('${a}',{target:'${name}'})">${group}${tr(a+'19')}</button>`).join(''):
- `<button ${linked||sent?'disabled':''} onclick="api('friend',{target:'${name}'})">${group}${linked?'✓ '+t(8):sent?tr('sent19'):t(50)}</button>`
+ `<button ${linked||sent?'disabled':''} onclick="api('friend',{target:'${name}'})">${group}${linked?'✓ '+t(8):sent?tr('sent19'):tr('add79')}</button>`
  const pending=data.schedule.games.filter(g=>!g.status&&(g.host===name||g.guest===name))
  const free=dates.filter(at=>!pending.some(g=>Math.abs(g.at-at)<dayMS))
- return `<div class="manager79">${friend}<button onclick="recipient='${name}';go(9)">${mail}${labels[9][lang]}</button>
+ return `<div class="manager79">${friend}<button onclick="recipient='${name}';go(9)">${mail}${tr('write79')}</button>
  ${pending.map(g=>row(date26(g.at),g.host===name?replies79(g):tr('sent19'))).join('')}
  ${free.length?'<select>'+free.map(at=>option16(at,date26(at)+' · '+time34(at),free[0])).join('')+'</select>':''}
  <button ${free.length?'':'disabled'} onclick="api('invite26',{at:+this.previousElementSibling.value,guest:'${name}'})">${boot}${tr('friendly26')}</button>
@@ -250,10 +297,10 @@ function visitorTable34(o){
 function visitorClub34(v){
  const o=data.office.visitor
  if(!o)return ''
- return `<div class="clubGrid"><div class="clubIdentity">${badge(0,o)}<strong>Northbridge FC</strong><small>${nationFlag(o.country)} ${nationName(o.country)} · ${division(o.division)}</small></div><div>${row(tr('joined34'),date18(o.joined))}${row(esc(o.stadium||'Northbridge Arena'),money(o.capacity))}${row(esc(o.fans||'Northbridge'),money(o.count))}${row(tr('worldRank'),'#128')}${row(tr('countryRank'),'#'+(visitorTable34(o).findIndex(c=>!c.id)+1))}</div></div>`+pressPage(v.name)
+ return `<div class="clubGrid"><div class="clubIdentity">${badge(0,o)}<strong>${esc(v.clubName)}</strong>${copyId34(v.clubId)}<small>${nationFlag(o.country)} ${nationName(o.country)} · ${division(o.division)}</small></div><div>${row(tr('joined34'),date18(o.joined))}${row(esc(o.stadium||'Northbridge Arena'),money(o.capacity))}${row(esc(o.fans||'Northbridge'),money(o.count))}${row(tr('worldRank'),'#128')}${row(tr('countryRank'),'#'+(visitorTable34(o).findIndex(c=>!c.id)+1))}</div></div>`+pressPage(v.name)
 }
 function visitorAside34(){
  const v=data.marketplace.visitor,o=data.office.visitor
  if(!v||!o)return ''
- return card(esc(v.name),actions79(v.name,o.friendlyDates),8)+card(tr('clubHistory'),seasons.map(seasonRow).join(''),15)+card(t(34),standings(6,visitorTable34(o)),12)+card(tr('deals'),o.trades.map(r=>row(esc(r.playerName),money(r.price))).join('')||row(t(52)),3)+card(tr('awards'),honoursPage(),13)+card(tr('uniform'),kits(o.colors||[o.kit||'#113675','#113675','#f6f9ff','#135fee'],false,o.patterns||[0,0]),11)
+ return card(esc(v.name),actions79(v.name,o.friendlyDates),8)+card(tr('clubHistory'),seasons.map(seasonRow).join(''),15)+card(t(34),standings(6,visitorTable34(o)),12)+card(tr('deals'),o.trades.map(r=>row(esc(r.playerName),money(r.price))).join('')||row(t(52)),3)+card(tr('awards'),honoursPage(),13)+card(tr('uniform'),kits(o.colors||[o.kit||'#113675','#113675','#f6f9ff','#135fee'],false,o.patterns||[0,0],o),11)
 }

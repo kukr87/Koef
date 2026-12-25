@@ -27,9 +27,9 @@ function honoursPage(n=0){
  return `<div class="honourShelf"><div class="awards">${list.slice(n*10,n*10+10).map((a,i)=>trophy(a,i)).join('')}</div>${pages>1?`<div class="tools"><button onclick="this.closest('.honourShelf').outerHTML=honoursPage(${(n+pages-1)%pages})">←</button>${n+1}/${pages}<button onclick="this.closest('.honourShelf').outerHTML=honoursPage(${(n+1)%pages})">${tr('others')} →</button></div>`:''}</div>`
 }
 dictionary.pattern46=['Рисунок','Pattern','Motif','Diseño','Muster','Padrão']
-dictionary.stripes46=['Без полос,Горизонтальные,Тонкие вертикальные,Диагональ ↘','Plain,Horizontal,Thin vertical,Diagonal ↘','Uni,Horizontales,Verticales fines,Diagonale ↘','Lisa,Horizontales,Verticales finas,Diagonal ↘','Einfarbig,Waagerecht,Dünn senkrecht,Diagonal ↘','Lisa,Horizontais,Verticais finas,Diagonal ↘']
-function kits(colors=data.club.colors||[kitColor(0),'#113675','#f6f9ff','#135fee'],edit=false,patterns=data.club.patterns||[0,0]){
- return `<div class="pairKits">${[0,2].map(i=>`<div><b>${tr(i?'awayKit':'homeKit')}</b><div class="garment">${shirt(0,colors[i],patterns[i/2])}<svg viewBox="0 0 152 76"><path d="M38 3Q76 9 114 3L126 67L82 72L76 43L70 72L26 67Z" fill="${colors[i+1]}" stroke="#fff5"/><path d="M38 4L26 67L36 68L45 5M114 4L126 67L115 68L107 5M76 24L63 72L70 72L76 43L82 72L89 72Z" fill="#0003"/><path d="M37 11Q76 17 115 11M27 61L70 66M82 66L125 61" fill="none" stroke="#fff6" stroke-width="3"/><g transform="translate(94 36) scale(.23)">${shieldArt(0)}</g></svg></div>${edit?['jersey','shorts'].map((k,j)=>`<label>${tr(k)}<input type="color" value="${colors[i+j]}"></label>`).join('')+`<label class="pattern46">${tr('pattern46')}<select>${terms('stripes46').map((name,n)=>option16(n,name,patterns[i/2])).join('')}</select></label>`:''}</div>`).join('')}</div>`
+dictionary.stripes46=['Без полос,Тонкие горизонтальные,Тонкие вертикальные,Диагональ ↘','Plain,Horizontal,Thin vertical,Diagonal ↘','Uni,Horizontales,Verticales fines,Diagonale ↘','Lisa,Horizontales,Verticales finas,Diagonal ↘','Einfarbig,Waagerecht,Dünn senkrecht,Diagonal ↘','Lisa,Horizontais,Verticais finas,Diagonal ↘']
+function kits(colors=data.club.colors||[kitColor(0),'#113675','#f6f9ff','#135fee'],edit=false,patterns=data.club.patterns||[0,0],style){
+ return `<div class="pairKits">${[0,2].map(i=>`<div><b>${tr(i?'awayKit':'homeKit')}</b><div class="garment">${shirt(0,colors[i],patterns[i/2],style)}${shorts82(colors[i+1],colors[i],style)}</div>${edit?['jersey','shorts'].map((k,j)=>`<label>${tr(k)}<input type="color" value="${colors[i+j]}"></label>`).join('')+`<label class="pattern46">${tr('pattern46')}<select>${terms('stripes46').map((name,n)=>option16(n,name,patterns[i/2])).join('')}</select></label>`:''}</div>`).join('')}</div>`
 }
 function editKit(){
  if(!data.club.premium)return
@@ -43,8 +43,7 @@ function editKit(){
  }
  box.querySelector('.saveLook').onclick=()=>api('kit',{colors:pick(),patterns:patterns()})
 }
-function trainingSelection(cup,plan=selectedPlan34(cup)){
- const team=roster()
+function trainingSelection(cup,plan=selectedPlan34(cup),team=roster()){
 
  const formation=plan?.formation||'4-4-2'
  const ids=team.map(p=>p.id)

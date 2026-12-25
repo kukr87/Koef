@@ -68,7 +68,7 @@ const perkArt=i=>i===9?statsIcon():`<span aria-hidden="true" class="perkArt" sty
 function openPerk(key){
   if(key==='stats')return openStats()
   if(key==='kit')return data.club.premium?editKit():go(0)
-  if(key==='events')return go(10,72)
+  if(key==='events')return go(1,72)
   if(key==='boost')return skillPicker()
   if(key===8||key===3)return go(key)
   go(0,key)
@@ -163,11 +163,8 @@ function cupResult(c){
   const winner=play(play(a,b),play(d,e))
   return games.join('')+row(icon(13)+terms('stages')[0],esc(winner))
 }
-function tournaments(){
-  return `<div class="cupRules">${tr('cupRules')}</div>`+(data.club.premium?
-    `<form onsubmit="submitData(event,'createCup')"><input required name="title" maxlength="40" placeholder="${tr('cupName')}"><button>${tr('create')}</button></form>`:
-    '<button class="more" onclick="go(1)">Premium →</button>')+
-    data.perks.cups.map(c=>`<div class="cupItem"><h2>${icon(13)}${esc(c.name)} · ${c.members.length}/4</h2>
+function legacyCups92(){
+  return data.perks.cups.map(c=>`<div class="cupItem"><h2>${icon(13)}${esc(c.name)} · ${c.members.length}/4</h2>
     ${c.members.length===4?cupResult(c):row(c.members.map(esc).join(', '),data.club.premium&&!c.members.includes(data.user)?`<button class="joinCup" onclick="api('joinCup',{id:${c.id}})">${tr('join')}</button>`:'')}</div>`).join('')
 }
 

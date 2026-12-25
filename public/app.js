@@ -26,13 +26,13 @@ const routes18={orders:79,cupOrders:80,academy:4,reports:76,friends:8,tournament
 const direct18=visit22?81:currentThread?45:nationCode?77:routes18[location.hash.slice(1)]
 const startPremium=location.hash==='#premium'
 const startMail=previewGift||location.hash==='#mail'
-let lang=+localStorage.lang||0,data={},section=direct18===81?8:[21,77,82,84].includes(direct18)?2:[4,76].includes(direct18)?4:direct18===8?8:direct18===72?10:[45,46,78,87,88].includes(direct18)?5:direct18===3?3:location.hash==='#live'?7:location.hash==='#premiumCup'?1:startMail?9:startPremium?1:0,page=previewGift?83:direct18??({'#roster':11,'#live':22,'#matches':15,'#history':74,'#transfers':75,'#training':14})[location.hash]??(location.hash==='#premiumCup'?73:location.hash==='#cup'?13:startMail?9:startPremium?1:location.hash==='#squad'?11:location.hash==='#league'?12:0),recipient='',busy=false
-const t=i=>i===89?tr("euro48"):i===87?tr('questions39'):i===88?tr('about39'):i===84?tr("news37"):i===83?tr('admin34'):i===9&&section===9?tr('managers34'):i===82?tr('panel32'):[79,80].includes(i)?tr('order'):i===81?t(10):i>=1000?esc(data.social.boards[i-1000]?.title||''):i===76?tr('reports19'):i===77?nationName(nationCode):i===78?t(3):i===27&&data.office&&data.office.country!=="GB"?nationName(data.office.country):i===73?tr("premiumCup"):i===72?tr('events'):labels[i][lang],esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
+let lang=+localStorage.lang||0,data={},section=direct18===81?8:[21,77,82,84].includes(direct18)?2:[4,76].includes(direct18)?4:direct18===8?8:direct18===72?1:[45,46,78,87,88].includes(direct18)?5:direct18===3?3:location.hash==='#live'?7:location.hash==='#premiumCup'?1:startMail?9:startPremium?1:0,page=previewGift?83:direct18??({'#roster':11,'#live':22,'#matches':15,'#history':74,'#transfers':75,'#training':14})[location.hash]??(location.hash==='#premiumCup'?73:location.hash==='#cup'?13:startMail?9:startPremium?1:location.hash==='#squad'?11:location.hash==='#league'?12:0),recipient='',busy=false
+const t=i=>i===21&&section===2?tr("countries89"):i===72?tr("events"):i===89?tr("euro48"):i===87?tr('questions39'):i===88?tr('about39'):i===84?tr("news37"):i===83?tr('admin34'):i===9&&section===9?tr('managers34'):i===82?tr('panel32'):[79,80].includes(i)?tr('order'):i===81?t(10):i>=1000?esc(data.social.boards[i-1000]?.title||''):i===76?tr('reports19'):i===77?nationName(nationCode):i===78?t(3):i===27&&data.office&&data.office.country!=="GB"?nationName(data.office.country):i===73?tr("premiumCup"):i===72?tr('events'):labels[i][lang],esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 const englandFlag='<span class="flag"></span>'
 let flag=englandFlag
 const logo=()=>`<button class="logo" onclick="go(0)"><img src="${document.querySelector('link[rel=icon]').href}" alt=""><div>TRIUMPH<small>${t(26)}</small></div></button>`
 const navOrder=[0,2,3,4,5,6,7,8,9,1,10]
-const menus=[[0,11,12,13,14,15,10,16,17,18,19,20],[1,73],[21,84,89,82],[3],[4,76],[45,46,78],[6],[22],[8],[83,9],[24,25]]
+const menus=[[0,11,12,13,14,15,10,16,17,18,19,20],[1,73,72],[21,84,89,82],[3],[4,76],[45,46,78],[6],[22],[8],[83,9],[24,25]]
 function go(s,p=s===9?9:menus[s]?.[0]){
  if(!data.user)return
  if(s===2&&p===82&&!data.club.premium)return
@@ -42,6 +42,7 @@ function go(s,p=s===9?9:menus[s]?.[0]){
  if(p!==13&&p!==80)stage34=null
  if(p===11)squadSort74='position74'
  currentThread=0;detailId=null;draftLook=null;leagueYear=8;section=s;page=p;render()
+ if(p===72&&!data.tour?.list)api('check')
  history.replaceState(null,'',location.pathname+location.search+(s===5&&p>=1000?'#forum':p===77?'#world/'+nationCode+'/'+(group59+1):Object.values(routes18).includes(p)?'#'+Object.keys(routes18).find(k=>routes18[k]===p):p===22?'#live':p===15?'#matches':p===74?'#history':p===75?'#transfers':p===14?'#training':p===13?'#cup':p===73?'#premiumCup':p===12?'#league':p===11?'#squad':p===9?'#mail':p===1?'#premium':''))
 }
 const card=(title,body,i)=>`<article><h2>${i==null?'':icon(i)}${title}</h2>${body}</article>`
@@ -113,12 +114,12 @@ app.innerHTML=`${ad()}<header><div class="top">${logo()}<div class="team">${badg
 <div class="bar"><nav>${navOrder.map(i=>`<button data-section="${i}" class="${section===i?'selected':''}" onclick="go(${i})">${i===10?avatar('top'):icon(i)}${i===10?esc(data.user)+(data.club.premium?icon(1):""):i===9?labels[9][lang]:t(i)}${i===9?giftCount()+count19(data.social.unread):i===8?count19(data.social.invitations.length+incoming79(data).length):''}</button>`).join('')}</nav></div></header>
 <main class="${[11,86].includes(page)?'squadLayout':page===85?'report38':''}"><aside><article><h3>${section===9?labels[9][lang]:section===0?t(31):section===5?tr('board19'):section===10?t(63):t(section)}</h3>${(section===5?[45,87,88,...menus[5].slice(3).sort((a,b)=>+subscribed(b)-subscribed(a))]:menus[section]).map(p=>`<button class="option ${page===p||page===77&&p===21?'active':''}" ${p===82?lock33():''} onclick="go(${section},${p})">${icon(p)}${t(p)}${section===5&&subscribed(p)?" ★":""}<em>${p===82&&!data.club.premium?icon(1):'›'}</em></button>`).join('')}</article>
 ${section===5?`<article><form class="newBoard19" onsubmit="submitData(event,'board')"><input name="subject" maxlength="36" required placeholder="${tr('boardName19')}"><button title="${tr('create')}">＋</button></form></article>`:''}
-${section===10?`<article><button class="option ${page===72?'active':''}" onclick="go(10,72)">${icon(72)}${t(72)}<em>›</em></button></article>`:''}
 <article class="manager"  onclick="go(0,10)">${profile()}${managerFacts()}</article></aside>
 <div class="center">${data.club.bot?row(tr('managerBot')):''}${trainingAlert()}${page===85?matchPage38():page===86?profileBody38():page===22?watchBar48()+liveMain16()+livePanel34()+demoList38():page===74||page===75?archivePage():page===1?premiumPage():page===12?leaguePage():page===0?clubPage()+pressPage():page===13||page===73?cupPage():page===15?clubCalendar34():card(page===11?t(11)+" · "+roster().length:t(page),content(),page)}</div>
-<aside>${page===85?matchAside38():page===86?profileAside38():page===81?visitorAside34():page===10?managers34():page===1?premiumAside34():page===82?panelSide32():section===4?academyAside():section===5?forumAside():[3,16,17,18,19,20,21,77,84].includes(page)&&section!==5?officeAside():page===22?liveAside16():page===14?coachAside():page===13?cupAside():page===73?premiumAside():page===12?leagueAside():page===0?clubSidebar():page===11?squadPanel():`${card(t(34),standings()+`<button class="more" onclick="go(0,12)">${t(38)} →</button>`,12)}
+<aside>${page===72?tourAside92():page===85?matchAside38():page===86?profileAside38():page===81?visitorAside34():page===10?managers34():page===1?premiumAside34():page===82?panelSide32():section===4?academyAside():section===5?forumAside():[3,16,17,18,19,20,21,77,84].includes(page)&&section!==5?officeAside():page===22?liveAside16():page===14?coachAside():page===13?cupAside():page===73?premiumAside():page===12?leagueAside():page===0?clubSidebar():page===11?squadPanel():`${card(t(34),standings()+`<button class="more" onclick="go(0,12)">${t(38)} →</button>`,12)}
 ${card(t(39),`<button class="form" onclick="go(0,15)">${results.map((_,i)=>form(i)).join('')}</button>`,7)}`}</aside></main>${ad()}`
 if(page===79||page===80)mountTactics(page===80)
+
 updateTimers22()
 if(page===82)load32()
 if(page===14)compute26(document.querySelector(".calc26"))
@@ -137,14 +138,14 @@ if(chosen){
 function submitData(e,a){e.preventDefault();api(a,Object.fromEntries(new FormData(e.target)))}
 async function api(action,fields={}){
 if(busy){
-  if(busy==='check'&&action!=='check')setTimeout(()=>api(action,fields),100)
+  if((busy==='check'||busy==='readMail')&&action!=='check')setTimeout(()=>api(action,fields),100)
   return
 }
 busy=action
 const drafts=['vote','reply','publish'].includes(action)?
   [...document.querySelectorAll('.press [name=msg],.press [name=subject]')].filter(el=>!(action==='publish'&&el.name==='subject')&&el.id!==(action==='publish'?'newsDraft':action==='reply'?'reply'+fields.id:'')).map(el=>[el.id,el.value]):[]
 try{
-const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,viewOwner:visit22,thread:currentThread,branch:branch39(page),preview:previewGift,ref:new URLSearchParams(location.search).get('ref')||'',...fields})})
+const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,tourPage:page===72||!!selectedFixture34?.startsWith('private-')||action==='answerTournament',viewOwner:visit22,thread:currentThread,branch:branch39(page),preview:previewGift,ref:new URLSearchParams(location.search).get('ref')||'',...fields})})
 const d=await r.json()
 if(d.error===9){
  document.querySelector('dialog.auction22 input:focus')?.blur()
@@ -161,7 +162,7 @@ if(action==='check'&&page===12&&d.user&&d.social?.invitations.length===data.soci
     document.querySelector('.chatStream').innerHTML=chatStream()
   }
 }else if(action==='check'&&document.querySelector('input:focus,textarea:focus,select:focus,.press textarea:valid,.press input:valid'))return
-const refresh=notices79(d)!==notices79(data)||(page===22&&data.schedule?.games?.find(g=>g.live)?.live.minute!==d.schedule?.games?.find(g=>g.live)?.live.minute)||(page===22&&data.coach?.live?.key!==d.coach?.live?.key)||(page===15&&JSON.stringify(data.schedule?.games)!==JSON.stringify(d.schedule?.games))||([3,11,19,81].includes(page)&&JSON.stringify([data.marketplace?.lots,data.marketplace?.visitor,data.squad])!==JSON.stringify([d.marketplace?.lots,d.marketplace?.visitor,d.squad]))||d.social?.unread!==data.social?.unread||d.social?.invitations.length!==data.social?.invitations.length||
+const refresh=([72,9].includes(page)&&JSON.stringify(data.tour)!==JSON.stringify(d.tour))||notices79(d)!==notices79(data)||(page===22&&data.schedule?.games?.find(g=>g.live)?.live.minute!==d.schedule?.games?.find(g=>g.live)?.live.minute)||(page===22&&data.coach?.live?.key!==d.coach?.live?.key)||(page===15&&JSON.stringify(data.schedule?.games)!==JSON.stringify(d.schedule?.games))||([3,11,19,81].includes(page)&&JSON.stringify([data.marketplace?.lots,data.marketplace?.visitor,data.squad])!==JSON.stringify([d.marketplace?.lots,d.marketplace?.visitor,d.squad]))||d.social?.unread!==data.social?.unread||d.social?.invitations.length!==data.social?.invitations.length||
  (d.user&&((section===5||section===8)&&JSON.stringify([data.social,data.friends?.map(f=>f.name)])!==JSON.stringify([d.social,d.friends.map(f=>f.name)])||
  ((page===84||page===0)&&JSON.stringify(data.releases)!==JSON.stringify(d.releases))||section===2&&JSON.stringify([data.office?.world,data.office?.seats,data.office?.regions])!==JSON.stringify([d.office.world,d.office.seats,d.office.regions])||
  section===4&&JSON.stringify(data.office?.missions)!==JSON.stringify(d.office.missions)))||(d.user&&data.office&&(d.office.capacity!==data.office.capacity||data.office.count!==d.office.count||d.perks.balance!==data.perks.balance))||(page===14&&data.coach?.next!==d.coach?.next)||(page===0&&JSON.stringify(data.releases)!==JSON.stringify(d.releases))||(page===73&&JSON.stringify(data.participants)!==JSON.stringify(d.participants))||data.user!==d.user||d.club?.premium!==data.club?.premium||data.perks?.month!==d.perks?.month||
@@ -170,11 +171,16 @@ if(!d.club?.premium){
  loaded32=null;filter32=null
  if(data.club?.premium)document.querySelectorAll('dialog:has(.board31,.log32,.crew27)').forEach(d=>d.close())
 }
+if(d.club){
+ d.supportsCrests=Object.hasOwn(d.club,'design')
+ if(action==='crest'&&d.supportsCrests)localStorage.removeItem('crest83:'+d.user)
+ restoreCrest83(d)
+}
 data=d
 if(d.user&&pending29){const [,kind,id]=pending29;pending29=null;setTimeout(()=>follow29(kind,+id),0)}
 if(d.marketplace)clockDelta22=d.marketplace.now-Date.now()
 if(action==='location'){setTimeout(()=>api('visit'),0)}
-if(action==='order'){go(0,fields.fixture?.startsWith('friendly')?15:fields.cup?13:12);savedNotice();return}
+if(action==='order'){if(fields.fixture?.startsWith('private-'))go(1,72);else go(0,fields.fixture?.startsWith('friendly')?15:fields.cup?13:12);savedNotice();return}
 if(action==='check'&&d.user&&[79,80].includes(page))return
 
 if(d.social?.createdBoard){page=999+d.social.createdBoard;currentThread=0}
@@ -204,7 +210,7 @@ for(const [id,value] of drafts){
 }
 flippingGift=null
 if(['list','raise','delist','buy','watch','bid'].includes(action))document.querySelectorAll('.customDialog[open]').forEach(box=>box.close())
-if(['list','raise','delist','scout','friend','accept','buy','location','hire','build','bid','schedule','order','club','crest','kit','train','boost'].includes(action)){document.querySelector('.customDialog')?.close();savedNotice()}
+if(['newTournament','inviteTournament','answerTournament','list','raise','delist','scout','friend','accept','buy','location','hire','build','bid','schedule','order','club','crest','kit','train','boost'].includes(action)){document.querySelector('.customDialog')?.close();savedNotice()}
 }catch(e){console.error(e);if(action!=='check')alert(t(65))}
 finally{busy=false}
 }

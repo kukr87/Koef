@@ -36,8 +36,10 @@ function reserves16(team){
 }
 function mySheet(cup=false,key){
  const order=(key?data.orders[key]:selectedPlan34(cup))||{}
- const selection=trainingSelection(cup,order)
- const players=Object.fromEntries(roster().map(p=>[p.id,p]))
+ const bans=typeof selectedFixture34!=='undefined'&&selectedFixture34?.startsWith('private-')&&[79,80].includes(page)?tourFixture92(selectedFixture34)?.banned||[]:[]
+ const eligible=roster().filter(p=>!bans.includes(p.id))
+ const selection=trainingSelection(cup,order,eligible)
+ const players=Object.fromEntries(eligible.map(p=>[p.id,p]))
  const side={coachTemper:MatchEngine.coachTemper(data.user),name:teams[0],...selection,players,effort:order.effort??0,tactic:order.tactic??0,moves:order.moves||Array(11).fill(0),subs:structuredClone(order.subs||[]),experience:data.coach.experience[selection.formation]||0}
  side.spirit=data.coach.spirit
  side.assistant=activeGrade(2)
@@ -92,8 +94,9 @@ function planMatch(cup=false,key){
 function mountTactics(cup){
  const main=document.querySelector('main')
  main.className='orderPage22'
+ const privateGame=selectedFixture34?.startsWith('private-')?tourFixture92(selectedFixture34):null
  const menu=main.querySelector('aside')
- main.innerHTML=`<div class="work27"><article><div class="orderTitle22"><button onclick="go(0,${cup?13:12})">← ${t(cup?13:12)}</button><b>${icon(15)} ${tr('order')}</b></div><div class="tacticsBody"></div></article><aside class="right27"></aside></div>`
+ main.innerHTML=`<div class="work27"><article><div class="orderTitle22"><button onclick="${privateGame?'go(1,72)':'go(0,'+(cup?13:12)+')'}">← ${t(privateGame?72:cup?13:12)}</button><b>${icon(15)} ${tr('order')}</b></div><div class="tacticsBody"></div></article><aside class="right27"></aside></div>`
  main.prepend(menu)
  const root=main.querySelector('.work27')
  const body=root.querySelector('.tacticsBody')
@@ -162,12 +165,12 @@ function mountTactics(cup){
    ${sharedPitch(sides,null,'preview')}${lineReport(sides,MatchEngine.preview(sides))}`
  }
  function draw(){
-   const tabs=[t(11),tr('commands'),...(data.club.premium?[tr('overview7')]:[])]
+   const tabs=[t(11),tr('commands'),...(data.club.premium&&!privateGame?[tr('overview7')]:[])]
    const railScroll=root.querySelector('.choices16')?.scrollTop||0
    const top=root.querySelector('.editorScroll')?.scrollTop||0
    body.innerHTML=`<div class="tabs16">${tabs.map((name,i)=>`<button data-tab="${i}" aria-pressed="${tab===i}">${icon([11,15,12][i])}${name}</button>`).join('')}</div>
    ${duties()}<div class="editorScroll">${tab===2?overview():`<div class="editor16"><div><button class="drill20" aria-pressed="${highlight}" data-drill>${icon(14)} ${t(14)} · ${tr(skillKeys[data.coach.skill])} ${data.coach.intensity}%</button>${tab===0?'<small class="hint65">'+tr('zone65')+'</small>':''}${field16(team,true,pick)}${benchRow()}${settings()}</div></div>`}</div>
-   <div class="tools"><b>${fixture?date26(fixture.at)+" · "+gameName34(fixture):t(cup?13:12)} ${cup&&!fixture?.status?cupRival.name:""}</b><button class="saveLook">${tr('save')}</button></div>` 
+   <div class="tools"><b>${privateGame?tourClub96(privateGame.home)+" – "+tourClub96(privateGame.away)+" · "+time34(privateGame.at):fixture?date26(fixture.at)+" · "+gameName34(fixture):t(cup?13:12)} ${cup&&!fixture?.status?cupRival.name:""}</b><button class="saveLook">${tr('save')}</button></div>`
    root.querySelector('.right27').innerHTML=`<article class="rail16"><h2>${icon(tab===1?15:11)}${tabs[tab]}</h2>${tab===2?ratings22(team):tab===1?instructions():rosterPanel()}</article>${tab?coachCard():''}`
    root.querySelectorAll('[data-zone]').forEach(el=>el.hidden=tab!==0)
    if(highlight)root.querySelectorAll('.teamPitch [data-place]').forEach(el=>el.classList.add(trains(slotsFor(team.formation,team.zones)[+el.dataset.place],data.coach.skill)?'gets20':'rests20'))

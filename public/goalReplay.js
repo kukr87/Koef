@@ -280,9 +280,17 @@ function ball(x,h,z,spin){
  if(v.kind==='catch'){
    // Curl both gloves towards the centre of the ball.
    const close=E(.78,v.contact,t)
-   ang=Math.atan2((1-close)*sin(ang),-side*close+(1-close)*cos(ang))
+   const opposite=p(side===1?8:9)
+   const grip=v.high?(side===1?PI:0):Math.atan2(opposite[1]-wrist[1],opposite[0]-wrist[0])
+   ang=Math.atan2((1-close)*sin(ang)+close*sin(grip),(1-close)*cos(ang)+close*cos(grip))
  }
  c.save();c.translate(...wrist);c.rotate(ang);box(-5,-6,8,12,dk);oval(8,0,10,8,white)
+ if(catching&&!v.high){
+   // Continuous padded backing under the fingers in both camera views.
+   const grip=E(v.contact-.18,v.contact,t)
+   oval(9,0,10+2*grip,8+5*grip,white)
+   for(let j of [-1,1])line([10,j*5],[18,j*4],'#b4c8dc',1.2)
+ }
  for(let j=-2;j<=1;j++)line([9,j*3+1],[19-abs(j)*1.4,j*3.6+1],white,3.6)
  line([5,3*side],[11,10*side],white,5);box(6,-5,3,10,blue);c.restore()
  }

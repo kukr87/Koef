@@ -78,13 +78,19 @@ function visitManager22(name){
 function visitorPage22(){
  const v=data.marketplace.visitor
  if(!v)return row(t(52))
- return visitorClub34(v)+`<div class="lotHero22">${face18(1,v.look||looks18[0],'visit')}<b>${esc(v.name)}<small>Northbridge FC · ${copyId34(v.clubId)} · ${t(11)} · ${v.players.length}</small></b><button onclick="go(8)">← ${t(8)}</button></div>`+
- v.players.map((p,i)=>`<button class="rank18 visitor22" onclick="${p.lot?'showLot22('+p.lot+')':'viewPrivate22('+i+')'}">${miniPlayer(p,'foreign'+i)}<span>${p.name}<small>ID ${p.publicId} · ${ageText(p.age)} · ${position(p)}</small></span>${p.lot?icon(3):''}<b>Σ ${p.total}</b></button>`).join('')
+ const seat=data.office.seats.find(s=>s.owner===v.name)
+ const clubName=seat?teams[seat.slot%16]:'Northbridge FC'
+ const matches=data.office.visitor?.matches||[]
+ const calendar=matches.map(g=>`<div class="row">
+   <a class="open38" href="#match/${g.id}" data-match="${g.id}">${g.kind==='cup'?'🏆':g.kind==='league'?'🥇':'⚽'} ${date26(g.kickoff)} · ${time34(g.kickoff)}<br>${esc(g.home||'–')} ${g.result||'–'} ${esc(g.away||'–')}</a>${copyId34(g.id)}</div>`).join('')
+ return visitorClub34({...v,clubName})+`<div class="lotHero22">${face18(1,v.look||looks18[0],'visit')}<b>${esc(v.name)}<small>${esc(clubName)} · ${t(11)} · ${v.players.length}</small></b><button onclick="go(8)">← ${t(8)}</button></div>
+ ${calendar?'<details class="fixtures97"><summary class="row">'+t(15)+' · '+matches.length+' ▾</summary>'+calendar+'</details>':''}`+
+ v.players.map((p,i)=>`<div style="display:flex;align-items:center"><button class="rank18 visitor22" style="flex:1" onclick="viewPrivate22(${i})">${miniPlayer(p,'foreign'+i)}<span>${esc(p.name)}<small>${ageText(p.age)} · ${position(p)}</small></span></button>${p.lot?'<button onclick="showLot22('+p.lot+')">'+icon(3)+'</button>':''}${copyId34(p.publicId)}</div>`).join('')
 }
 function viewPrivate22(i){
  const p=data.marketplace.visitor.players[i]
  openProfile38('player-id',p.publicId)
 }
 function privateBody38(p){
- return copyId34(p.publicId)+`<div class="private22">${portrait(p.face,p.num,false,null,'visit'+p.publicId,null,p)}<div>${row(tr('age'),ageText(p.age))}${row(tr('total'),p.total)}${row(tr('pay'),money(p.pay))}${row(tr('fitness'),p.fitness+'/25')}${row(tr('stamina'),p.stamina+'/25')}</div></div><p class="notice22">${tr('restricted22')}</p>`
+ return copyId34(p.publicId)+`<div class="private22">${portrait(p.face,p.num,false,null,'visit'+p.publicId,null,p)}<div>${row(tr('age'),ageText(p.age))}${row(tr('xp34'),Math.floor(p.xp)+'/25')}${row(tr('fitness'),p.fitness+'/25')}${row(tr('stamina'),p.stamina+'/25')}</div></div><p class="notice22">${tr('restricted22')}</p>`
 }

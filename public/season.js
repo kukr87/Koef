@@ -44,10 +44,10 @@ function pressPage(visitor,news=false){
 function matchDate(r){
  return date26(data.schedule.rounds[r-1].at)
 }
-function planButton(cup=false,label=false,key=nextKey34(cup)){
+function planButton(cup=false,label=false,key=nextKey34(cup),invalid=false){
  const clipboard='<svg class="icon" viewBox="0 0 24 24"><path d="M8 4H4V22H20V4H16M8 2H16V6H8ZM7 16L10 19M10 16L7 19M9 12Q10 9 16 10V15M13 13L16 16L19 13"/></svg>'
  const order=data.orders[key]
- const done=order&&order.lineup.includes(order.captain)&&order.lineup.includes(order.taker)&&order.lineup.every(id=>!data.squad.some(r=>r.id===id&&r.removed))
+ const done=!invalid&&order&&order.lineup.includes(order.captain)&&order.lineup.includes(order.taker)&&order.lineup.every(id=>!data.squad.some(r=>r.id===id&&r.removed))
  return `<button class="plan ${done?'ordered':''}" title="${done?tr('ordered'):tr('order')}"  aria-label="${done?tr('ordered'):tr('order')}" onclick="planMatch(${cup},'${key}')">${clipboard}${label?tr('order'):''}${done?'✓':''}</button>`
 }
 const roundName=n=>n===1?terms('stages')[1]:'1/'+n

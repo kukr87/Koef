@@ -127,3 +127,15 @@ function ageAt(p,born,at){
  return {age:p.age+Math.floor(days/102),days:days%102}
 }
 if(typeof module!=='undefined')module.exports={localInstant,projectGrowth,creditedMinutes,trainingDays,earnedShare,forecastTraining,spiritGain,formLimit,trainingPoints,formations,slotsFor,trains,autoEleven,nextSession,dayMS,workload,trainingMinutes,trainingIds,ageAt}
+
+// Wall-clock calendar in the host's zone. Zero days selects the three-hour format.
+function tournamentWall95(wall,days,round){
+ if(days)return wall+(round-1)*days*dayMS
+ const hour=3600000
+ for(let i=1;i<round;i++){
+  const midnight=Math.floor(wall/dayMS)*dayMS
+  wall=wall+3*hour<=midnight+23*hour?wall+3*hour:midnight+dayMS+14*hour
+ }
+ return wall
+}
+if(typeof module!=='undefined')module.exports.tournamentWall95=tournamentWall95

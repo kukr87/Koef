@@ -174,8 +174,8 @@ const MatchEngine=(()=>{
    const stats=teams.map(t=>rate(t,minute))
    teams.forEach((t,i)=>{stats[i].counter=t.tactic===2})
    const possession=share(...stats.map(s=>s.z[3]**2))
-   const factor=teams.some(t=>t.tactic===1) ? 0.65 : 1
-   return {stats,possession,factor,limit:16}
+   const factor=[1,.60,.45][teams.filter(t=>t.tactic===1).length]
+   return {stats,possession,factor,limit:15}
  }
  // Reconstruct minutes from actual substitutions, including injuries.
  function playedMinutes(game,side,until=90){
@@ -307,7 +307,7 @@ const MatchEngine=(()=>{
      return {finish,due:sum>=1-1e-10,refund:()=>{bucket.balance=sum}}
    }
  }
- function simulate(input,seed,crew){
+ function simulate(input,seed,crew,{noInjuries=false}={}){
    const refs=typeof module==='undefined'?Officials:require('./officials')
    const justice=typeof module==='undefined'?Justice:require('./justice')
    crew??=refs.assignment('GB',1,8,seed>>>0)
@@ -331,7 +331,7 @@ const MatchEngine=(()=>{
      return review(justice.decide(kind,truth,role,ref,minute,video(100),clear?1:video(10000)/10000,video(10000)/10000),minute)
    }
    const rand=random(seed),teams=structuredClone(input),events=[],score=[0,0],attempts=[0,0]
-   const {factor,stats:initial}=preview(teams)
+   const {factor,limit:shotLimit,stats:initial}=preview(teams)
    const unlucky=upsetSide(initial,seed),convert=finishingPool(seed)
    const creativity=teams.filter(t=>t.tactic===5).length
    const forecast=random(Math.imul(seed^(seed>>>16),0x98764321))
@@ -341,14 +341,15 @@ const MatchEngine=(()=>{
    const specialTarget=teams.some((t,i)=>specialtyPool(t,teams[1-i]).length)?target:0
    // Reserve additional counterattacks before allocating normal chances within the cap.
    const quotas=teams.map(t=>t.tactic===2?counterQuota(counterLevel(t),seed):0)
-   const count=Math.min(16,10+setTarget+specialTarget+quotas[0]+quotas[1])
+   const budget=random(Math.imul(seed^(seed>>>16),0x6a09e667)>>>0)
+   const base=[10,11,11,12,12,13,13][budget(7)]
+   const count=Math.min(shotLimit,Math.max(base,specialTarget+setTarget+1)+quotas[0]+quotas[1])
    const free=count-quotas[0]-quotas[1]
    const standards=Math.min(free-1,setTarget)
    const specials=Math.min(free-standards-1,specialTarget)
    const slotsLeft=Array.from({length:count},(_,i)=>i)
    function pick(n){return new Set(Array.from({length:n},()=>slotsLeft.splice(rand(slotsLeft.length),1)[0]))}
    const deadBall=pick(standards),special=pick(specials)
-   const created=[0,0]
    const risky=teams.flatMap((t,side)=>layout(t.formation,t.zones).flatMap(({line},i)=>{
      const id=t.lineup[i],p=t.players[id]
      return (line===1||line===2)&&p.specialty===3&&p.skills[5]<10?[{id,side}]:[]
@@ -357,7 +358,7 @@ const MatchEngine=(()=>{
    // Reserve enough time for the commentary before a break or the next shot.
    const chances=Array.from({length:count},(_,i)=>{
      const slot=2+Math.floor((i+rand(55)/100)*85/count)
-     return slot>=44&&slot<=46?47:slot
+     return slot===44?43:slot===45?47:slot===46?48:slot
    })
    const late=stoppage(seed,input)
    // Pressing cancels individual chances after midfield has allocated them.
@@ -416,9 +417,10 @@ const MatchEngine=(()=>{
    const riskRoll=medical(1000000)/1000000
    const used=[new Set(),new Set()]
    const record=(minute,type,fields={})=>events.push({minute,type,...fields,score:[...score]})
-   // Integrate changing midfield shares with a random phase. Equal teams split
-   // even totals evenly and the odd chance goes to either team with equal odds.
-   let homeTarget=.1+rand(8000)/10000,regularHome=0
+   // Round the cumulative live midfield share, including set pieces.
+   // At parity a twelve-chance game can swing one chance either way.
+   const swing=free===12?(budget(2)?1:-1):0
+   let homeTarget=.1+budget(8000)/10000,regularHome=0,freeLeft=free
    record(0,'kick')
    for(let minute=1;minute<=Math.max(90,89+late.added);minute++){
      if(minute===35||minute===80)teams.forEach((t,side)=>{if(t.experience<=2)record(minute,'confusion',{side,loss:minute===35?15:25})})
@@ -440,7 +442,7 @@ const MatchEngine=(()=>{
          }
          record(minute,reason,{side,out,id,i,...extra})
        }
-       if(minute===injury&&hurtSide===side&&riskRoll*(t.bot?botInjuryFactor:1)<injuryRisk(t.weekMinutes?.[t.lineup[hurtSlot]]||0,t.doctor,t.assistant)){
+       if(!noInjuries&&minute===injury&&hurtSide===side&&riskRoll*(t.bot?botInjuryFactor:1)<injuryRisk(t.weekMinutes?.[t.lineup[hurtSlot]]||0,t.doctor,t.assistant)){
          const i=hurtSlot,role=layout(t.formation,t.zones)[i].role
          const reserve=[t.bench[role],...t.bench].find(available)
          if(reserve)change(t.lineup[i],reserve,'injury')
@@ -494,15 +496,20 @@ const MatchEngine=(()=>{
        // Use an existing set piece for the upset if the underdog has not
        // scored. This keeps the open-play threshold and shot budget intact.
        const luckyKick=dead&&unlucky>=0&&!score[1-unlucky]
-       if(luckyKick)side=1-unlucky
-       else if(error)side=1-error.side
-       else if(counter)side=counterSlots.get(index)
-       else if(dead||specialPlay){
-         const weights=teams.map((t,i)=>stats[i].z[3]*(dead?4+created[i]:pools[i].length))
-         side=rand(10000)<share(...weights)*10000?0:1
-       }else{
-         homeTarget+=possession
+       if(counter)side=counterSlots.get(index)
+       else{
+         const shareNow=possession+swing*4*possession*(1-possession)/free
+         homeTarget+=shareNow
+         freeLeft--
          side=regularHome<Math.floor(homeTarget)?0:1
+         if(luckyKick)side=1-unlucky
+         else if(error)side=1-error.side
+         else if(specialPlay&&!pools[side].length&&pools[1-side].length){
+           // Borrow a later chance for a specialist only if that team has
+           // one left. Creative tactics have a separate guaranteed quota.
+           const homeLeft=Math.floor(homeTarget+freeLeft*shareNow)-regularHome
+           if(creativity||(side?homeLeft>0:homeLeft<=freeLeft))side=1-side
+         }
          if(!side)regularHome++
        }
        const t=teams[side],laneRoll=rand(100)
@@ -532,7 +539,6 @@ const MatchEngine=(()=>{
        let finish=ordinary?!!pool&&(minute>=90||pool.finish):roll<chance*10000
        if(unlucky===side)finish=false
        else if(unlucky>=0&&!score[side]&&chance>0)finish=true
-       if(creative)created[side]++
        attempts[side]++
        let decision
        if(setPiece===2){

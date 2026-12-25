@@ -1,6 +1,7 @@
 const {leagueData,pairings48}=require('./public/competition')
 const tier=slot=>1+Math.floor(Math.log2(1+Math.floor(slot/16)))
 function setup(db){
+ db.exec('CREATE TABLE IF NOT EXISTS nationalTitles(country TEXT,kind TEXT,season INTEGER,team TEXT,manager TEXT,PRIMARY KEY(country,kind,season))')
  db.exec('CREATE TABLE IF NOT EXISTS leagueGames(country TEXT,division INTEGER,season INTEGER,round INTEGER,home INTEGER,score TEXT,snapshot TEXT,PRIMARY KEY(country,division,season,round,home))')
  if(!db.prepare('PRAGMA table_info(leagueGames)').all().some(c=>c.name==='finish'))db.exec('ALTER TABLE leagueGames ADD COLUMN finish INTEGER')
  db.exec('CREATE TABLE IF NOT EXISTS leagueArchive(owner TEXT,season INTEGER,standings TEXT NOT NULL,PRIMARY KEY(owner,season))')
@@ -36,6 +37,7 @@ function arrange(db,number){
      attach(db,{...r,slot:r.slot-r.slot%16},cal,Infinity)
      cal.rounds.forEach(g=>g.at=Math.min(g.at,Date.now()-7200001))
      tables.set(group,leagueData(8,cal,{}).table)
+     if(r.slot<16)require('./world').leagueTitle(db,r.country,r.season,tables.get(group)[0].id,old)
     }
     // Persist the same final ranking used by promotion, before moving the club.
     const local=r.slot%16

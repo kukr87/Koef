@@ -89,7 +89,7 @@ test('Experience odds, attitude and regulation limits',()=>{
   const events=engine.simulate([team,engine.rival(2)],seed)
   const dead=events.filter(e=>e.setPiece!=null)
   assert.ok(dead.length>=2&&dead.length<=4)
-  assert.ok(events.filter(e=>e.type==='shot').length<=16)
+  assert.ok(events.filter(e=>e.type==='shot').length<=15)
  }
 })
 test('Two managers replay one frozen match and a spectator sees the same score',()=>{

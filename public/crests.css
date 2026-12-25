@@ -1,0 +1,38 @@
+dialog.customDialog.editor83{width:1050px;max-width:none;max-height:none}
+.editor83 .dialogContent{max-height:none}
+.studio83{display:grid;grid-template-columns:205px 1fr;gap:20px;padding:18px}
+.studio83 section{align-self:start;text-align:center}
+.studio83 .crestSample .crest{width:138px;height:155px;filter:drop-shadow(0 5px 6px #0006)}
+.studio83 label{font-size:12px;display:block;margin-top:10px}
+.studio83 input[type=text]{width:46px;text-align:center;font-size:17px;margin-left:10px}
+.inks83{display:grid;grid-template-columns:repeat(3,1fr)}
+.inks83 input{display:block;margin:4px auto;width:50px;height:30px;cursor:pointer;padding:0;border:0;background:none}
+.studio83 h4{margin:8px 0 5px;font-size:13px}
+.studio83 h4:first-child{margin-top:0}
+.choices83{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+
+.choices83 button{background:#ffffff09;border:1px solid #ffffff1c;border-radius:9px;padding:4px;display:grid;place-items:center}
+.choices83 svg{width:100%;max-height:42px}
+.choices83.pick-preset svg{max-height:66px}
+.choices83 button:hover{background:#ffffff20}
+.choices83 button[aria-pressed=true]{background:#dca73a23;border-color:#ffcb61}
+ .studio83>div{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px}
+.group-preset,.group-icon{grid-column:1/-1}
+.choices83.pick-icon{grid-template-columns:repeat(14,minmax(0,1fr))}
+.choices83 button{min-width:0}
+.choices83 svg{height:42px}
+.pick-preset svg{height:56px}
+.studio83 .saveLook{width:100%}
+body:has(.editor83[open]){overflow:hidden}
+@media(max-aspect-ratio:4/5){
+ dialog.customDialog.editor83{width:510px}
+ .studio83{display:block;padding:10px}
+ .studio83 section{display:grid;grid-template-columns:155px 1fr;align-items:center;gap:4px;margin-bottom:10px}
+ .studio83 .crestSample{grid-row:1/4;padding:6px}
+ .studio83 .crestSample .crest{width:125px;height:142px}
+ .studio83 label,.studio83 .saveLook{margin:0}
+ .studio83>div{gap:8px}
+ .choices83.pick-icon{grid-template-columns:repeat(7,minmax(0,1fr))}
+ .choices83 button{padding:1px}
+ .choices83:not(.pick-icon,.pick-preset) svg{height:34px}
+}

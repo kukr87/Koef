@@ -112,7 +112,7 @@ function friendsPage(){
 }
 function count19(n){return n?`<b class="alert19">${n}</b>`:''}
 function mailPage(){
- return `<form onsubmit="submitData(event,'post')">${input('target',48)}${input('msg',47)}<button>${t(49)}</button></form>`+data.posts.filter(p=>!p.target.startsWith('#')).reverse().map(p=>message19({...p,msg:'→ '+p.target+' · '+p.msg},'mail')+(p.author!==data.user?`<button class="more" onclick="recipient='${p.author}';go(9);document.querySelector('[name=msg]').focus()">${tr('reply34')} ↩</button>`:'')).join('')
+ return tourMail92()+`<form onsubmit="submitData(event,'post')">${input('target',48)}${input('msg',47)}<button>${t(49)}</button></form>`+data.posts.filter(p=>!p.target.startsWith('#')&&!data.tour?.mail.some(m=>m.post===p.id)).reverse().map(p=>message19({...p,msg:'→ '+p.target+' · '+p.msg},'mail')+(p.author!==data.user?`<button class="more" onclick="recipient='${p.author}';go(9);document.querySelector('[name=msg]').focus()">${tr('reply34')} ↩</button>`:'')).join('')
 }
 function markRead19(){
  if(page!==9||!data.social?.unread||document.hidden)return

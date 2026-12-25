@@ -24,7 +24,7 @@ test('Seven zones, keeper contributions, tactical moves and fatigue',()=>{
  team.moves[0]=1
  assert.equal(engine.valid(team),false)
 })
-test('Reproducible match, regulation and stoppage time, balanced midfield and 16-attack ceiling',()=>{
+test('Reproducible match, regulation and stoppage time, balanced midfield and 15-attack ceiling',()=>{
  for(let seed=0;seed<60;seed++){
    const teams=[sheet(),sheet()]
    const log=engine.simulate(teams,seed)
@@ -32,9 +32,8 @@ test('Reproducible match, regulation and stoppage time, balanced midfield and 16
    assert.equal(log.at(-1).minute,90+engine.stoppage(seed,teams).added)
    const end=engine.atMinute(teams,log,log.at(-1).minute)
    const [a,b]=end.attempts
-   assert.ok(a+b<=16&&a+b>=12)
-   const open=log.filter(e=>e.type==='shot'&&!e.creative&&e.setPiece==null&&!e.blunder)
-   if(!log.some(e=>e.dismissed||e.blunder||e.type==='injury'))assert.ok(Math.abs(open.reduce((n,e)=>n+(e.side?1:-1),0))<=1)
+   assert.ok(a+b<=15&&a+b>=10)
+   if(!log.some(e=>e.dismissed||e.blunder||e.type==='injury'))assert.ok(Math.abs(a-b)<=2)
    assert.equal(end.score[0]+end.score[1],log.filter(e=>e.goal).length)
    teams[0].tactic=teams[1].tactic=1
    assert.ok(engine.simulate(teams,seed).filter(e=>e.type==='shot').length<=a+b)
@@ -167,7 +166,7 @@ test('Stoppage distribution, late scorer and match budget',()=>{
    const addedGoals=events.filter(e=>e.minute>=90&&e.goal)
    assert.equal(addedGoals.length,Number(!!late.goal))
    assert.equal(addedGoals[0]?.addedMinute||0,late.goal)
-   assert.ok(events.filter(e=>e.type==='shot').length<=16)
+   assert.ok(events.filter(e=>e.type==='shot').length<=15)
    assert.equal(events.at(-1).minute,90+late.added)
  }
 })

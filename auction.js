@@ -127,9 +127,8 @@ function view(db,user,manager,now){
    if(name){
      const players=[...team(name).values()].map(p=>{
        const lot=lots.find(l=>l.seller===name&&l.player.id===p.id)
-       if(lot)return {...p,lot:lot.id}
-       const {name:fullName,num,age,days,total,pay,fitness,stamina,role,face}=p
-       return {publicId:p.publicId,name:fullName,num,age,days,total,pay,fitness,stamina,role,face}
+       const {name:fullName,num,age,days,xp,fitness,stamina,role,face}=p
+       return {lot:lot?.id,publicId:p.publicId,name:fullName,num,age,days,xp,fitness,stamina,role,face}
      })
      visitor={clubId:directory.club(db,name),name,players,look:JSON.parse(db.prepare('SELECT appearance FROM clubs WHERE owner=?').get(name)?.appearance||'null')}
    }

@@ -105,3 +105,15 @@ button.plan.ordered,.demoLaunch16 button.plan.ordered{background:#96ed58;color:#
 .world59 .club59{display:flex;align-items:center;gap:8px;font-weight:700;text-align:left}
 .club59 small{display:block;color:#9facbe;font-size:10px;max-width:120px;overflow:hidden;text-overflow:ellipsis}
 .world59 tr td:last-child{color:var(--lime)}
+.titles89,.cityGrid89{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.titles89>div,.cityGrid89 button{display:flex;align-items:center;gap:9px;padding:10px;border-radius:10px;background:#ffffff08;border:1px solid #ffffff12;font-size:12px;text-align:left;overflow-wrap:anywhere}
+.titles89>div{background:linear-gradient(120deg,#dca3361c,#ffffff05);line-height:1.7}
+.titles89 span{font-size:30px}
+.titles89 strong,.titles89 button,.cityGrid89 b,.cityBox89 .tools button{color:var(--lime)}
+.cityGrid89 button{justify-content:space-between;padding:7px 10px}
+.cityGrid89 button:hover,.cityGrid89 button[aria-pressed=true]{border-color:var(--lime);background:#dca33624}
+.cityBox89{margin-top:12px;font-size:12px}
+.cityBox89 .tools{padding:6px 0;margin:0;justify-content:space-between}
+.cityBox89 .tools button{font-size:20px;padding:2px 14px}
+.cityBox89 .tools button:disabled{opacity:.25}
+.cityBox89 small,.cityBox89 a{color:#b3b7c2}

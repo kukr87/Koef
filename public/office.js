@@ -95,10 +95,10 @@ function financePage(){
 const nationName=code=>code==='GB'?labels[27][lang]:new Intl.DisplayNames([locale()],{type:'region'}).of(code)
 const nationFlag=code=>`<img class="flag19" src="/flags/${code}.svg" alt="${nationName(code)}">`
 function nationData(code){
- const index=Object.keys(countries).indexOf(code)
+ const divisions=tiers48(code)
  const registered=data.office.regions.filter(g=>g.country===code)
  const total=registered.reduce((n,r)=>n+r.n,0)
- return {code,name:nationName(code),continent:terms('continents')[countries[code].continent],divisions:tiers48(code),registered,total}
+ return {code,clubs:16*(2**divisions-1),name:nationName(code),continent:terms('continents')[countries[code].continent],divisions,registered,total}
 }
 dictionary.leagues59=['Лучшие лиги','Top leagues','Meilleures ligues','Mejores ligas','Beste Ligen','Melhores ligas']
 dictionary.empty59=['Рейтинг появится после первых матчей лиги.','Rankings appear after the first league games.','Classement après les premiers matchs.','Clasificación tras los primeros partidos.','Rangliste nach den ersten Spielen.','Classificação após os primeiros jogos.']
@@ -146,7 +146,7 @@ function nationAside59(code){
  function list(key){
   return groups.slice().sort((a,b)=>b[key]-a[key]||a.g-b.g).map(r=>`<button class="rank18 group59" aria-pressed="${r.g===group59}" onclick="openNation('${code}',${r.g})"><span>${groupName59(r.g)}</span><b>${key==='online'?'<i>●</i> ':''}${r[key]}${key==='count'?' / 16':''}</b></button>`).join('')
  }
- return card(tr('leagues59'),`<small class="label59">${tr('real18')}</small>`+list('count'),12)+card(tr('active19')+' · '+t(29),list('online'),7)+managerTop59(code)
+ return worldNumbers89()+card(tr('leagues59'),`<small class="label59">${tr('real18')}</small>`+list('count'),12)+card(tr('active19')+' · '+t(29),list('online'),7)+managerTop59(code)
 }
 function groups48(code){
  const groups=worldGroups59(code)
@@ -157,8 +157,8 @@ function groups48(code){
  return `<div class="tabs59">${buttons}</div>${leagueArrows(code,group59)}<div class="leagueTable world59"><table><thead><tr><th>#</th><th>${t(35)}</th><th>${t(36)}</th><th>${t(40)}</th><th>${t(41)}</th><th>${t(42)}</th><th>${tr('score')}</th><th>${tr('difference')}</th><th>${t(37)}</th></tr></thead><tbody>${body}</tbody></table></div>`
 }
 function worldPage(){
- return `<div class="box18"><div class="tools"><b>100 · ${t(2)}</b><input type="search" placeholder="${tr('search18')}" oninput="filterNations(this.value)"></div><div class="countryList"><div class="countryRow"><b>${t(21)}</b><span>${t(30)}</span><span>${tr('continent18')}</span><span>${tr('division')}</span></div>
- ${Object.keys(countries).map(nationData).map(n=>`<button class="countryRow" onclick="openNation('${n.code}')"><b>${nationFlag(n.code)} ${n.name}</b><span>${season48()}</span><span>${n.continent}</span><strong>${n.divisions} ›</strong></button>`).join('')}</div></div>`
+ return `<div class="box18"><div class="tools"><b>${Object.keys(countries).length} · ${tr('countries89')}</b><input type="search" placeholder="${tr('search18')}" oninput="filterNations(this.value)"></div><div class="countryList"><div class="countryRow"><b>${tr('countries89')}</b><span>${tr('clubs89')}</span><span>${tr('real89')}</span><span>${tr('division')}</span></div>
+ ${Object.keys(countries).map(nationData).map(n=>`<button class="countryRow" onclick="openNation('${n.code}')"><b>${nationFlag(n.code)} ${n.name}</b><span>${n.clubs}</span><span>${n.total}</span><strong>${n.divisions} ›</strong></button>`).join('')}</div></div>`
 }
 function filterNations(value){
  document.querySelectorAll('button.countryRow').forEach(b=>b.hidden=!b.querySelector('b').textContent.toLocaleLowerCase().includes(value.trim().toLocaleLowerCase()))
@@ -166,28 +166,31 @@ function filterNations(value){
 function worldAside(){
  const list=Object.keys(countries).map(nationData).filter(n=>n.total).sort((a,b)=>b.total-a.total).slice(0,10)
  const online=list.length?Array.from(new Set(data.office.seats.map(r=>r.country))).flatMap(worldGroups59).filter(r=>r.online).sort((a,b)=>b.online-a.online||a.g-b.g).slice(0,10):[]
- return card(tr('real18')+' · TOP 10',list.map(n=>`<button class="rank18" onclick="openNation('${n.code}')">${nationFlag(n.code)} ${n.name}<b>${n.total}</b></button>`).join('')+`<small class="box18">${tr('guest18')}</small>`,2)+card(tr('active19')+' · '+t(29),online.map(a=>`<button class="rank18" onclick="openNation('${a.code}',${a.g})">${nationFlag(a.code)}<span>${nationName(a.code)}<small>${groupName59(a.g)}</small></span><b>● ${a.online}</b></button>`).join('')||row(t(52)),7)
+ return worldNumbers89()+card(tr('real18')+' · TOP 10',list.map(n=>`<button class="rank18" onclick="openNation('${n.code}')">${nationFlag(n.code)} ${n.name}<b>${n.total}</b></button>`).join('')+`<small class="box18">${tr('guest18')}</small>`,2)+card(tr('active19')+' · '+t(29),online.map(a=>`<button class="rank18" onclick="openNation('${a.code}',${a.g})">${nationFlag(a.code)}<span>${nationName(a.code)}<small>${groupName59(a.g)}</small></span><b>● ${a.online}</b></button>`).join('')||row(t(52)),7)
 }
 function nationPage(code){
  const n=nationData(code),c=countries[code]
  const names=Object.entries(c.regions).map(([id,words])=>({id,name:words[lang]})).sort((a,b)=>a.name.localeCompare(b.name,locale()))
  const regionCount=id=>n.registered.find(r=>r.region===id)?.n||0
  return `<div class="nation18">
- <div class="hero19">${nationFlag(code)}<strong>${n.name}</strong><button onclick="go(2)">← ${t(21)}</button></div>
- <div class="tools">${t(30)} ${season48()} · ${n.continent}<b>${tr('real18')} · ${n.total}</b></div>
+ <div class="hero19">${nationFlag(code)}<strong>${n.name}</strong><button onclick="go(2)">← ${tr('countries89')}</button></div>
+ <div class="tools">${t(30)} ${season48()} · ${n.continent}<b>${tr('clubs89')} · ${n.clubs}</b><b>${tr('real89')} · ${n.total}</b></div>
+ ${trophies89(code)}
+ ${cityBlock89(code)}
+ <div class="tools"><select aria-label="${tr('region18')}"><option value="">${tr('region18')}</option>${names.map(r=>option16(r.id,r.name,code===data.office.country?data.office.region:null)).join('')}</select><button class="action18" onclick="saveNation()">${tr('save')}</button></div>
  ${groups48(code)}
  <details><summary>${tr('sponsor18')} · ${tr('base18')}</summary>
  ${Array.from({length:n.divisions},(_,i)=>row(division(i+1),esc(c.brands[i%c.brands.length])+' · '+money(Math.round(160000*.72**i)))).join('')}
  </details>
  <h3>${tr('regions18')} · ${names.length}</h3>
- <div class="tools"><select aria-label="${tr('region18')}"><option value="">${tr('region18')}</option>${names.map(r=>option16(r.id,r.name,code===data.office.country?data.office.region:null)).join('')}</select><button class="action18" onclick="saveNation()">${tr('save')}</button></div>
+
  <table><thead><tr><th>${tr('regions18')}</th><th>${tr('real18')}</th></tr></thead><tbody>${[...names,{id:null,name:tr('noRegion')}].map(r=>`<tr><td>${r.name}</td><td>${regionCount(r.id)}</td></tr>`).join('')}</tbody></table></div>`
 }
 function saveNation(){
    const code=nationCode,n=nationData(code)
    const select=document.querySelector('.nation18 select')
    if(!select.value)return select.focus()
-   if(confirm(tr('region18')+' · '+n.name+' · '+select.selectedOptions[0].textContent+'?'))api('location',{country:code,region:select.value})
+   if(confirm(tr('region18')+' · '+n.name+' · '+select.selectedOptions[0].textContent+'?'))api('location',{country:code,region:select.value,city:cityView89.city??null})
 }
 let query18=null
 function available18(){
@@ -307,4 +310,60 @@ function leagueArrows(code,g){
  return `<div class="leagueArrows">${adjacent(-1)}${arrow(-90,Math.floor((g-1)/2),!g)}
  <strong>${nationFlag(code)}<span>${nationName(code)}<small>${groupName59(g)}</small></span></strong>
  ${arrow(90,2*g+1,tier>=tiers48(code))}${adjacent(1)}</div>`
+}
+
+Object.assign(dictionary,{
+ countries89:['Страны','Countries','Pays','Países','Länder','Países'],
+ registered89:['Зарегистрировано','Registered users','Inscrits','Registrados','Registriert','Registados'],
+ real89:['Реальные менеджеры','Real managers','Managers réels','Mánagers reales','Reale Manager','Gestores reais'],
+ clubs89:['Команды','Teams','Équipes','Equipos','Teams','Equipas'],
+ cities89:['Города','Cities','Villes','Ciudades','Städte','Cidades'],
+ pending89:['Пока не определён','Not decided yet','À déterminer','Por decidir','Noch offen','Por decidir'],
+ cup89:['Кубок страны','National cup','Coupe nationale','Copa nacional','Landespokal','Taça nacional'],
+ city89:['Город клуба','Club city','Ville du club','Ciudad del club','Vereinsstadt','Cidade do clube']
+})
+function worldNumbers89(){
+ const {world,regions}=data.office
+ return card(t(2),row(tr('registered89'),world.registered??'—')+row(tr('real89'),regions.reduce((n,r)=>n+r.n,0)),2)
+}
+function trophies89(code){
+ const items=(data.office.world.titles||[]).filter(r=>r.country===code)
+ return '<div class="titles89">'+['league','cup'].map((kind,i)=>{
+  const title=items.find(r=>r.kind===kind)
+  const nick=title?.manager
+  const winner=title?`<b>${esc(title.team)}</b> · ${nick?`<button data-owner="${esc(nick)}" onclick="visitManager22(this.dataset.owner)">${esc(nick)}</button>`:'BOT'}`:tr('pending89')
+  return `<div><span>${i?'🏆':'🥇'}</span><div><strong>${i?tr('cup89'):'1 · '+division(1)}</strong>${title?' · '+t(30)+' '+season48(title.season):''}<br>${winner}</div></div>`
+ }).join('')+'</div>'
+}
+const cityLists89=new Map()
+let cityView89={}
+function cityBlock89(code){
+ if(cityView89.code!==code||cityView89.user!==data.user)cityView89={code,user:data.user,page:0,query:'',city:code===data.office.country?data.office.world.city:null}
+ if(!cityLists89.has(code))cityLists89.set(code,fetch('/cities-'+code+'.txt').then(r=>r.json()))
+ const list=cityLists89.get(code)
+ list.then(rows=>showCities89(rows,code)).catch(()=>{
+   cityLists89.delete(code)
+   const el=document.getElementById('cities89-'+code)
+   if(el)el.textContent='⚠ '+tr('cities89')
+ })
+ return `<div class="cityBox89"><div class="tools"><b>${tr('cities89')}</b><input type="search" value="${esc(cityView89.query)}" placeholder="${tr('search18')}" oninput="cityView89.query=this.value;pageCities89(0)"></div><div id="cities89-${code}">…</div>
+ <small>© <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · cities500</small></div>`
+}
+function pageCities89(page,city){
+ const v=cityView89
+ if(city!==undefined)v.city=city
+ v.page=page
+ cityLists89.get(v.code).then(rows=>showCities89(rows,v.code))
+}
+function showCities89(rows,code){
+ const box=document.getElementById('cities89-'+code),v=cityView89
+ if(!box||v.code!==code)return
+ const counts=new Map((data.office.world.cities||[]).filter(r=>r.country===code).map(r=>[r.city,r.n]))
+ const q=v.query.toLocaleLowerCase().trim()
+ const matches=q?rows.filter(r=>(r[1]+' '+(r[3]||'')).toLocaleLowerCase().includes(q)):rows
+ const start=v.page*8,chosen=rows.find(r=>r[0]===v.city)
+ const label=([id,name,region,ru])=>esc(!lang&&ru?ru:name)+(region?' · '+esc(region):'')
+ box.innerHTML=`<div class="tools"><span>${tr('city89')} · <b>${chosen?label(chosen):'—'}</b></span><b>${tr('real89')}</b></div>
+ <div class="cityGrid89">${matches.slice(start,start+8).map(r=>`<button aria-pressed="${r[0]===v.city}" onclick="pageCities89(${v.page},${v.city===r[0]?null:r[0]})"><span>${label(r)}</span><b>${counts.get(r[0])||0}</b></button>`).join('')}</div>
+ <div class="tools"><button ${start?'':'disabled'} onclick="pageCities89(${v.page-1})">←</button>${matches.length?start+1:0}–${Math.min(start+8,matches.length)} / ${matches.length}<button ${start+8>=matches.length?'disabled':''} onclick="pageCities89(${v.page+1})">→</button></div>`
 }

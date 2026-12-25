@@ -27,7 +27,9 @@ function kitInk(color=kitColor(0)){
   const [r,g,b]=color.slice(1).match(/../g).map(v=>parseInt(v,16))
   return r*.299+g*.587+b*.114>150?'#0b0e13':'#ffffff'
 }
-function shieldArt(i,style=data.club){
+function shieldArt(i,style){
+  style??=i?seat48(i):data.club
+  if(style?.design)return Crest83.art(style.design)
   const fill=i?1:style?.shield??1
   const ink=i?0:style?.letter??0
   return `<path d="M32 3 61 12V34Q61 56 32 69Q3 56 3 34V12Z" fill="${palette[fill]}" stroke="#fff" stroke-width="3"/>
@@ -46,45 +48,49 @@ function popup(title,body){
   dialog.showModal()
   return dialog
 }
-function editCrest(){
-  const choice={shield:data.club.shield,letter:data.club.letter}
-  const colors=['shield','letter'].map(field=>`<fieldset><legend>${tr(field)}</legend>
-    ${palette.map((c,i)=>`<button data-field="${field}" data-color="${i}" aria-label="${terms('palette')[i]}" title="${terms('palette')[i]}" style="--swatch:${c}"></button>`).join('')}</fieldset>`).join('')
-  const box=popup(tr('crest'),`<div class="crestBuilder"><div class="crestSample"></div>${colors}<button class="saveLook">${tr('save')}</button></div>`)
-  const refresh=()=>{
-    box.querySelector('.crestSample').innerHTML=badge(0,choice)
-    box.querySelectorAll('[data-field]').forEach(btn=>{
-      const {field,color}=btn.dataset
-      btn.setAttribute('aria-pressed',choice[field]===+color)
-      btn.onclick=()=>{
-        const other=field==='letter'?'shield':'letter'
-        if(choice[other]===+color)choice[other]=choice[field]
-        choice[field]=+color
-        refresh()
-      }
-    })
-  }
-  refresh()
-  box.querySelector('.saveLook').onclick=()=>api('crest',choice)
-}
 let stripeId46=0
 function stripes46(pattern,color,outline,small=false){
  if(!pattern)return ''
  const id='shirtClip46'+(++stripeId46)
- const lines=pattern===3?'M-76 133L86 346':Array.from({length:10},(_,i)=>
-   pattern===1?'M-90 '+(150+i*22)+'h180':'M'+(-72+i*16)+' 130v225').join(' ')
+ // Print in panel coordinates. Pinstripes bow with the chest and taper at the waist.
+ const lines=pattern===3?'M-86 125L88 359':Array.from({length:15},(_,i)=>{
+   const y=132+i*16,x=(i-7)*13
+   return pattern===1?`M-90 ${y}q90 12 180 0`:`M${x} 125C${x*1.12} 205 ${x*.84} 255 ${x*1.06} 362`
+ }).join(' ')
  return `<defs><clipPath id="${id}"><path d="${outline}"/></clipPath></defs>
-   <g clip-path="url(#${id})"><path class="stripes46" transform="${small?'translate(76 -72) scale(.5 .6)':'scale(1)'}" d="${lines}" fill="none" stroke="${kitInk(color)}" stroke-width="${[0,10,4,26][pattern]}" opacity=".48"/></g>`
+ <g clip-path="url(#${id})"><path class="stripes46" transform="${small?'translate(76 -72) scale(.5 .6)':'scale(1)'}" d="${lines}" fill="none" stroke="${kitInk(color)}" stroke-width="${pattern===3?26:pattern===1?2:2.4}" opacity=".46"/></g>`
 }
-function shirt(i,color=kitColor(i),pattern=0){
-  return `<svg class="shirt" viewBox="0 0 152 143" aria-hidden="true">
-    <path d="M54 8Q76 24 98 8L127 21 150 56 122 76 112 62 115 134Q76 141 37 134L40 62 30 76 2 56 25 21Z" fill="${color}" stroke="#ffffff40" stroke-width="1.5"/>
-    ${stripes46(pattern,color,'M54 8Q76 24 98 8L115 16 112 62 115 134Q76 141 37 134L40 62 37 16Z',true)}
-    <path d="M54 8Q76 24 98 8Q76 52 54 8M27 25L40 61 37 134 48 135 43 48Z M125 25L112 61 115 134 104 135 109 48Z" fill="#0003"/>
-    <path stroke="#ffffff40" stroke-width="3" fill="none" d="M51 10Q76 57 101 10M5 51L33 71M119 71L147 51M38 128Q76 135 114 128"/>
-    <g transform="translate(88 42) scale(.28)">${shieldArt(i)}</g>
-    ${i===0?sponsorMark(76,100,67,kitInk(color)):''}<text x="55" y="60" font-weight="bold" font-size="16" fill="${kitInk(color)}">10</text></svg>`
+function fabric82(id,outline,color,stops){
+ return `<defs><linearGradient id="${id}">${stops.map((a,i)=>`<stop offset="${i/(stops.length-1)}" stop-color="${a<0?'#04091a':'white'}" stop-opacity="${Math.abs(a)}"/>`).join('')}</linearGradient></defs>
+ <path d="${outline}" fill="${color}"/>`
 }
+function shirt(i,color=kitColor(i),pattern=0,style){
+ const panel='M54 8Q76 50 98 8L121 16Q110 33 114 59C110 88 111 113 115 133Q76 141 37 133C41 113 42 88 38 59Q42 33 31 16Z'
+ const shape='M57 7Q76 17 95 7L121 16Q129 19 134 29L149 56L124 70L114 59C110 88 111 113 115 133Q76 141 37 133C41 113 42 88 38 59L28 70L3 56L18 29Q23 19 31 16Z'
+ const shade="cloth"+(++stripeId46)
+ const cloth=fabric82(shade,shape,color,[-.32,.12,-.08,-.28,.09,.02,.13,.04,-.09,.05,-.32,-.06,.11,-.34])
+ return `<svg class="shirt" viewBox="0 0 152 143" aria-hidden="true">
+ ${cloth}${stripes46(pattern,color,panel,true)}
+ <path fill="url(#${shade})" d="${shape}"/>
+ <path d="M31 16Q42 33 38 59L30 37ZM121 16Q110 33 114 59L122 37ZM38 59L60 77L40 67M114 59L95 72L113 66M40 103L65 119L40 111M112 100L91 120L113 110M38 126L57 122L38 129" fill="#020819" opacity=".19"/>
+ <path d="M31 17Q42 33 38 59M121 17Q110 33 114 59M38 128Q76 136 114 128M41 109L60 118M111 99L97 111" stroke="#fff" opacity=".26" fill="none"/>
+ <path d="M57 7Q76 17 95 7Q76 43 57 7" fill="#172136"/>
+ <path d="M54 8Q76 50 98 8M5 53L30 67M122 67L147 53" stroke="${color}" stroke-width="6" fill="none"/>
+ <path d="M54 8Q76 50 98 8M5 53L30 67M122 67L147 53" stroke="${kitInk(color)}" opacity=".55" stroke-width="2" fill="none"/>
+ <g transform="translate(88 42) scale(.28)">${shieldArt(i,style)}</g>
+ ${i===0?sponsorMark(76,100,67,kitInk(color)):''}<text x="55" y="60" font-weight="bold" font-size="16" fill="${kitInk(color)}">10</text></svg>`
+}
+function shorts82(color,trim,style){
+ const shape='M38 3Q76 9 114 3L115 14Q122 30 125 66Q107 72 82 72L76 45L70 72Q45 72 27 66Q30 30 37 14Z'
+ const shade="cloth"+(++stripeId46)
+ const cloth=fabric82(shade,shape,color,[-.35,-.08,.14,.04,-.07,-.38,-.11,.08,.16,-.07,-.35])
+ return `<svg viewBox="0 0 152 76">${cloth}<path d="${shape}" fill="url(#${shade})"/>
+ <path fill="#030914" opacity=".24" d="M38 3Q76 9 114 3L115 14Q76 20 37 14ZM76 26L61 70L70 71L76 45L82 71L91 70ZM39 15L48 45L42 15M113 15L104 45L110 15"/>
+ <path fill="none" stroke="${trim}" stroke-width="4" d="M40 15Q33 42 31 66M112 15Q119 42 121 66"/>
+ <path fill="none" stroke="#fff" opacity=".38" d="M38 7Q76 13 114 7M38 11Q76 17 114 11M28 62Q50 68 70 68M82 68Q102 68 124 62M74 13L71 24M78 13L81 22"/>
+ <g transform="translate(94 36) scale(.23)">${shieldArt(0,style)}</g></svg>`
+}
+
 function division(n){return n===1?t(28):lang===0&&n<=8?['Премьер-лига','Первая лига','Вторая лига','Третья лига','Четвёртая лига','Пятая лига','Шестая лига','Седьмая лига'][n-1]:tr('division')+' '+n}
 function seasonRow([year,league,place,peak,stage]){
   if(year<8)return year===7?row(t(30)+' '+season48(),t(33)+' '+currentRound26()):''

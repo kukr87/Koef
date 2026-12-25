@@ -61,8 +61,9 @@ function awayColor(db,name,at){
  const kit=JSON.parse(row.colors)
  return (kit?.colors||kit)?.[2]||fallback
 }
-function lineup(db,name,at,fixture='friendly-'+at){
+function lineup(db,name,at,fixture='friendly-'+at,excluded=[]){
  const team=require('./auction').readTeam(db,name,at)
+ for(const id of excluded)team.delete(id)
  const players=Object.fromEntries([...team].map(([id,p])=>[id,{...p,specialty:p.specialty===undefined?specialtyFor(p.face,p.role):p.specialty}]))
  const order=JSON.parse(db.prepare("SELECT plan FROM orders WHERE owner=? AND fixture=?").get(name,fixture)?.plan||'null')
  const state=JSON.parse(db.prepare('SELECT state FROM coaching WHERE owner=?').get(name)?.state||'{}')

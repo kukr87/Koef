@@ -6,6 +6,7 @@ const db=new DatabaseSync(DB||require('node:path').join(DATA_DIR||'.','game.sqli
 db.exec(`CREATE TABLE IF NOT EXISTS referrals(owner TEXT,days INTEGER,PRIMARY KEY(owner,days));
 CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY COLLATE NOCASE,hash TEXT,ref TEXT,seen INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS identity(owner TEXT PRIMARY KEY,shield INTEGER DEFAULT 1,letter INTEGER DEFAULT 0,kit TEXT,premiumUntil INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS crests(owner TEXT PRIMARY KEY,design TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS clubs(owner TEXT PRIMARY KEY,stadium TEXT,fans TEXT,appearance TEXT);
 CREATE TABLE IF NOT EXISTS squad(owner TEXT,id INTEGER,num INTEGER,listed INTEGER DEFAULT 0,removed INTEGER DEFAULT 0,PRIMARY KEY(owner,id));
 CREATE TABLE IF NOT EXISTS gifts(id INTEGER PRIMARY KEY,owner TEXT,period TEXT,created INTEGER,opened INTEGER DEFAULT 0,claimed INTEGER DEFAULT 0,UNIQUE(owner,period));
@@ -13,6 +14,10 @@ CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY,name TEXT);
 CREATE TABLE IF NOT EXISTS posts(id INTEGER PRIMARY KEY,author TEXT,target TEXT,msg TEXT,time INTEGER);
 CREATE TABLE IF NOT EXISTS friends(owner TEXT,name TEXT,PRIMARY KEY(owner,name));`)
 const get=(sql,...p)=>db.prepare(sql).get(...p),run=(sql,...p)=>db.prepare(sql).run(...p),all=(sql,...p)=>db.prepare(sql).all(...p)
+const crest83=require('./public/crests')
+function design83(owner){
+ return JSON.parse(get('SELECT design FROM crests WHERE owner=?',owner)?.design||'null')
+}
 function uniform46(owner){
  const saved=JSON.parse(get('SELECT colors FROM uniforms WHERE owner=?',owner)?.colors||'null')
  return Array.isArray(saved)?{colors:saved,patterns:[0,0]}:saved||{colors:null,patterns:[0,0]}
@@ -32,11 +37,17 @@ const pyramid=require('./pyramid');pyramid.setup(db)
 const directory=require('./directory')
 const matchDirectory=require('./matchDirectory')
 matchDirectory.setup(db)
+const world89=require('./world')
+world89.setup(db)
 const network=require('./social')
 network.setup(db)
 const auction=require('./auction')
 auction.setup(db)
 directory.backfill(db,auction.readTeam)
+const tournaments=require('./tournaments')
+tournaments.setup(db)
+tournaments.tick(db,Date.now())
+setInterval(()=>{try{tournaments.tick(db,Date.now())}catch(err){console.error(err)}},1000).unref()
 setInterval(()=>auction.settle(db,Date.now()),1000).unref()
 const token=()=>randomBytes(24).toString('hex')
 require('http').createServer(async(req,res)=>{
@@ -134,14 +145,19 @@ if(action==='committee'&&!premium){res.statusCode=403;return send({error:1})}
 const bot=premiumTools.control(db,user,premium)
 if(bot&&['buy','boost','train','list','raise','delist','release','number','kit','crest','club','claimGift','joinCup','createCup'].includes(action))return send({error:1})
 if(action==='train')return send({error:1})
+if(action==='createCup')return send({error:1})
+tournaments.tick(db,now)
 fixtures.settle(db,now)
 const coach=coaching.coach(db,user,now,request,bot,offices.staffLevels(db,user),incoming)
 if(coach.error)return send(coach)
 const schedule=fixtures.manage(db,user,request,now,bot)
 if(schedule.error)return send(schedule)
 if(action==='crest'){
-  const {shield,letter}=JSON.parse(raw)
+  const {shield,letter,design}=request
+  if(design!==undefined&&!crest83.valid(design))return send({error:1})
   if(shield===letter||![shield,letter].every(i=>Number.isInteger(i)&&i>=0&&i<6))return send({error:1})
+  if(design)run('INSERT OR REPLACE INTO crests VALUES(?,?)',user,JSON.stringify(design))
+  else run('DELETE FROM crests WHERE owner=?',user)
   run('INSERT INTO identity(owner,shield,letter) VALUES(?,?,?) ON CONFLICT(owner) DO UPDATE SET shield=excluded.shield,letter=excluded.letter',user,shield,letter)
 }
 if(action==='kit'){
@@ -169,6 +185,7 @@ if(club.appearance){
   club.appearance[5]=1
 }
 const style=identity()
+club.design=design83(user)
 club.shield=style?.shield??1
 club.letter=style?.letter??0
 club.premium=premium
@@ -201,7 +218,13 @@ if(['list','delist','raise'].includes(action)){
 }
 if(office.error)return send(office)
 office.seats=pyramid.arrange(db,schedule.number)
+const clubIds=new Map(all('SELECT owner,id FROM clubRef').map(c=>[c.owner,c.id]))
+office.seats=office.seats.map(s=>({...s,clubId:clubIds.get(s.owner)}))
 const seat=pyramid.seat(db,user)
+if(seat){
+ const designs=new Map(all('SELECT owner,design FROM crests JOIN leagueSeats USING(owner) WHERE country=? AND slot BETWEEN ? AND ?',seat.country,seat.slot-seat.slot%16,seat.slot-seat.slot%16+15).map(r=>[r.owner,JSON.parse(r.design)]))
+ for(const row of office.seats)if(designs.has(row.owner))row.design=designs.get(row.owner)
+}
 pyramid.attach(db,seat,schedule,now)
 schedule.streams=pyramid.streams(db,seat,schedule,now)
 if(seat)office.sponsor.division=pyramid.tier(seat.slot)
@@ -219,12 +242,19 @@ if(request.viewOwner&&typeof request.viewOwner==='string'){
    const calendar=fixtures.calendar(kickoff,now,fixtures.zoneOf(db,v))
    const friendlyDates=schedule.dates.filter(at=>fixtures.freeSlot(db,v,at,kickoff,true))
    const scores=Object.fromEntries(Object.entries(state.appearances||{}).filter(([key])=>key.startsWith(calendar.number+'-league')).map(([key,g])=>[key.split('-')[1],g.score]))
-   office.visitor={friendlyDates,scores,calendar,...c,...look,country:o.country,division:o.sponsor.division,count:o.count,capacity:o.capacity,joined:o.joined,...uniform46(v),trades:auction.finance(db,v).trades}
+   const matches=all(`SELECT id,kind,kickoff,home,away,
+     CASE WHEN kickoff+7200000<=? THEN result END result FROM matchRef
+     WHERE season=? AND ((manager=? AND kind IN ('league','cup') AND (home=? OR away=?))
+       OR (kind='friendly' AND (home=? OR away=?))) ORDER BY kickoff`,
+     now,calendar.number,v,require('./public/competition').teams[0],require('./public/competition').teams[0],v,v)
+   office.visitor={matches,owner:v,design:design83(v),friendlyDates,scores,calendar,...c,...look,country:o.country,division:o.sponsor.division,count:o.count,capacity:o.capacity,joined:o.joined,...uniform46(v),trades:auction.finance(db,v).trades}
  }
 }
 const perks=premiumTools.benefits(db,user,premium,JSON.parse(raw),Date.now(),coach,office)
 office.receipts=all('SELECT id,paid FROM receipts WHERE owner=?',user)
 if(perks.error)return send(perks)
+const tour=tournaments.manage(db,user,premium,bot,request,now)
+if(tour.error)return send(tour)
 const topic=['#0','#1','#2','#league'].includes(target)
 const other=find(target)?.name
 const social=network.social(db,user,JSON.parse(raw),now)
@@ -252,6 +282,8 @@ const refBans=panel.bans(db,office.country,office.sponsor.division,schedule.numb
 const refereeStats=premium?panel.seasonStats(db,office.country,office.sponsor.division,schedule.number):undefined
 if(coach.live)coach.live=require("./reports").broadcast(coach.live)
 schedule.matchIds=matchDirectory.catalog(db,user,schedule,coach.scores,community.participants,now)
-send({refMoves,refBans,refereeStats,schedule,marketplace:auction.view(db,user,request.viewOwner,now),social,user,club,coach,office,perks,...mailbox,...community,squad:squad(),online:get('SELECT count(*) n FROM users WHERE seen>?',now-45000).n,refs,redeemed:all('SELECT days FROM referrals WHERE owner=?',user).map(x=>x.days),friends,posts})
+world89.snapshot(db,schedule,now)
+Object.assign(office.world,world89.summary(db,user))
+send({tour,refMoves,refBans,refereeStats,schedule,marketplace:auction.view(db,user,office.visitor?.owner,now),social,user,club,coach,office,perks,...mailbox,...community,squad:squad(),online:get('SELECT count(*) n FROM users WHERE seen>?',now-45000).n,refs,redeemed:all('SELECT days FROM referrals WHERE owner=?',user).map(x=>x.days),friends,posts})
 }catch{res.writeHead(400).end()}
 }).listen(process.env.PORT||3000,'0.0.0.0')
