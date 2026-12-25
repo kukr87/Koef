@@ -4,6 +4,7 @@ const duration=72*3600000, extension=180000, minimum=40000
 const directory=require('./directory')
 function setup(db,now=Date.now()){
  directory.setup(db)
+ require('./starters').setup(db)
  db.exec(`CREATE TABLE IF NOT EXISTS auctions(
  id INTEGER PRIMARY KEY,seller TEXT,player INTEGER,price INTEGER,ends INTEGER,leader TEXT,closed INTEGER,playerName TEXT);
  CREATE UNIQUE INDEX IF NOT EXISTS selling ON auctions(seller,player) WHERE closed IS NULL;
@@ -17,8 +18,11 @@ function setup(db,now=Date.now()){
  SELECT owner,id,?,? FROM squad WHERE listed=1 AND removed=0`).run(minimum,now+duration)
 }
 function recruits(db,user){
- const seed=db.prepare('SELECT seed FROM academyStarts WHERE owner=?').get(user)
- const team=seed?require('./public/progression').academySquad48(seed.seed):{}
+ const profile=db.prepare('SELECT roster FROM starterProfiles WHERE owner=?').get(user)
+ const team=profile?JSON.parse(profile.roster):{}
+ if(profile)for(const {local,name,face} of db.prepare('SELECT local,name,face FROM starterIdentity WHERE owner=?').all(user)){
+  Object.assign(team[local],{name,face})
+ }
  for(const r of db.prepare('SELECT * FROM recruits WHERE owner=?').all(user))team[r.id]=JSON.parse(r.profile)
  return team
 }

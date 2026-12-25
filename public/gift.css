@@ -1,4 +1,4 @@
-.giftCount{background:var(--lime);color:#111724;border-radius:18px;font-size:10px;padding:2px 6px}
+
 .adminGift,.giftArchive{border-bottom:1px solid var(--line);padding:18px 20px}
 .adminGift{background:radial-gradient(ellipse at 50% 61%,#5746244a,transparent 66%),#121821}
 .giftAuthor,.giftArchive summary,.giftArchive>div{display:flex;gap:11px;align-items:center}

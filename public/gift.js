@@ -16,10 +16,6 @@ function giftPlayer(g){
   const id=g.id+35
   return {...basePlayer(id),gift:true,name:playerName(id),specialty:specialtyFor(id,1)}
 }
-function giftCount(){
-  const n=data.gifts.filter(g=>!g.claimed).length
-  return n?`<b class="giftCount">${n}</b>`:''
-}
 function giftLetters(){
   return data.gifts.map(g=>{
     const date=new Date(g.created).toLocaleDateString(locale(),{day:'numeric',month:'long',year:'numeric'})

@@ -19,6 +19,15 @@ function portrait(id,num,mini=false,look=null,slot="",entrance=null,person=null)
     ,'M-46 93Q-63 46-43 25Q-25 6 0 13Q44 2 52 50L45 99 34 56Q6 46-3 27Q-10 50-37 55Z'
     ,'M-43 88Q-68 54-44 23Q-30 0 4 10Q58 1 55 57L43 90Q44 57 27 45Q3 56-33 46Z'
   ]
+  const custom=!look&&id>=1000000000
+  if(custom)cuts.push(
+    'M-45 74Q-51 43-39 30Q-8 7 32 24Q49 34 45 74L38 48Q0 36-38 48Z',
+    'M-45 74L-48 36Q-36 8 12 14L45 4Q57 24 39 34L45 75L33 43Q-3 55-36 41Z',
+    'M-45 77Q-51 38-38 32L-39 17Q-19 25-6 6L3 14L26 5L23 18Q56 12 44 78L35 43L-6 39L-35 49Z',
+    'M-45 75L-48 36Q-38 13-20 19Q-7 1 12 16Q37 6 46 36L44 76L34 39Q18 51 1 39Q-17 56-36 43Z')
+  const earHeight=custom?12+rand(9):16
+  const earTilt=custom?3+rand(23):14
+  const mouthWidth=custom?.76+rand(46)/100:1
   const cutIndex=look?look[2]:rand(id>35?cuts.length:5)
   const cut=cuts[cutIndex]
   let beard=look?look[7]:rand(4),smile=look?look[6]:String(slot).startsWith('terrace')?0:rand(4),moustache=look?look[8]:rand(3)===0||beard===2
@@ -30,7 +39,7 @@ function portrait(id,num,mini=false,look=null,slot="",entrance=null,person=null)
   <defs>
     <linearGradient id="s${key}" x2="1" y2=".35"><stop stop-color="${skin}"/><stop offset=".6" stop-color="${skin}"/><stop offset="1" stop-color="#462227"/></linearGradient>
   </defs>
-  ${cutIndex>=5?`<path fill="${hair}" stroke="#191426" stroke-width="2" d="${cutIndex===5?'M-51 46Q-55 92-68 139L-43 128 -48 151 0 131 47 151 43 130 66 139Q51 104 51 46Z':'M-52 47Q-70 74-54 90Q-73 111-50 127L-55 139 0 133 53 139Q70 118 55 99Q73 70 51 47Z'}"/>`:''}
+  ${(cutIndex===5||cutIndex===6)?`<path fill="${hair}" stroke="#191426" stroke-width="2" d="${cutIndex===5?'M-51 46Q-55 92-68 139L-43 128 -48 151 0 131 47 151 43 130 66 139Q51 104 51 46Z':'M-52 47Q-70 74-54 90Q-73 111-50 127L-55 139 0 133 53 139Q70 118 55 99Q73 70 51 47Z'}"/>`:''}
   ${entrance?entranceKit41(entrance,skin):String(slot).startsWith('terrace')?terraceKit39(skin,slot):String(slot).startsWith('ref27')?refKit27(skin):look?managerKit(look,skin,String(slot).startsWith('scout')):`<g stroke="#191426" stroke-width="2" stroke-linejoin="round">
     <path fill="${skin}" d="M-117 238L-122 276H-90L-84 246Z M117 238L122 276H90L84 246Z"/>
     <path fill="${kitColor(0)}" d="M-32 141L-88 160Q-108 166-112 191L-125 242 -83 256 -78 237 -75 283H75L78 237 83 256 125 242 112 191Q108 166 88 160L32 141Z"/>
@@ -46,7 +55,7 @@ function portrait(id,num,mini=false,look=null,slot="",entrance=null,person=null)
   ${!mini?sponsorMark(0,250,112,kitInk()):''}<text x="-44" y="216" text-anchor="middle" font-family="Arial" font-weight="900" font-size="24" fill="${kitInk()}">${num??''}</text>
   `}
   <g ${slot==='studio'?'class="head74"':''} transform="scale(${look?1:.93+rand(13)/100} 1)">
-  ${both(()=>`<ellipse cx="43" cy="86" rx="${ear}" ry="16" transform="rotate(14 43 86)" fill="${skin}" stroke="#38202a" stroke-width="2"/><path d="M44 82Q54 72 46 92" stroke="#632e2e" fill="none" stroke-width="3"/>`)}
+  ${both(()=>`<ellipse cx="43" cy="86" rx="${ear}" ry="${earHeight}" transform="rotate(${earTilt} 43 86)" fill="${skin}" stroke="#38202a" stroke-width="2"/><path d="M44 82Q54 72 46 92" stroke="#632e2e" fill="none" stroke-width="3"/>`)}
   <path fill="url(#s${key})" stroke="#271721" stroke-width="2" d="${facePath}"/>
   <path fill="#5b2029" opacity=".29" d="M-43 67L-35 46 12 40 30 52 26 68 39 67 31 91 16 99 29 101 19 126 8 137 38 114 45 60 29 30 -41 34Z"/>
   <path fill="#fff2ce" opacity=".34" d="M-38 91L-26 96 -36 100Z M-31 54L12 51 -24 61Z"/>
@@ -58,12 +67,14 @@ function portrait(id,num,mini=false,look=null,slot="",entrance=null,person=null)
     <path fill="none" stroke="#281923" stroke-width="2.2" d="M-12 81Q-1 ${81-eye*2} 14 78"/>
     <path fill="${hair}" stroke="#281923" stroke-width="1" transform="rotate(${tilt} 0 68)" d="M-14 67L7 ${62-brow} 18 66 7 63 -12 ${66+brow}Z"/>
   </g>`)}
+  <g transform="translate(0 99) scale(1 ${custom?.81+rand(36)/100:1}) translate(0 -99)">
   <path fill="#632626" opacity=".48" d="M2 77L${nose} 97 0 103 -${nose} 98 0 97Z"/>
   <path d="M-${nose} 98L-2 100M5 100L${nose+2} 98" stroke="#522128" stroke-width="2"/>
+  </g>
   ${beard?`<path fill="${hair}" opacity="${beard===1?.4:.92}" d="M-43 83L-30 108 -17 118 -9 123 9 123 18 117 30 108 43 83 40 111Q35 126 13 139Q0 145-13 139Q-35 126-40 111Z"/>`:''}
   ${moustache?`<path fill="${hair}" d="M-22 115Q-16 102 0 104Q16 102 22 115L0 108Z"/>`:''}
-  ${slot==='studio'?'<g class="mouth22"><path fill="#401826" stroke="#30151a" stroke-width="2" d="M-16 110Q0 106 16 110Q13 127 0 127Q-13 127-16 110Z"/><path fill="#fff4ee" d="M-14 110Q0 108 14 110L11 114H-11Z"/><path fill="#ed8190" d="M-8 123Q0 116 8 123Q0 129-8 123"/></g>':`<path fill="${smile===0?'white':'none'}" stroke="#4c2223" stroke-width="2" stroke-linecap="round" d="${['M-17 110Q0 115 17 110Q0 131-17 110Z','M-14 114Q0 112 14 114','M-15 117Q0 109 16 117','M-13 116Q4 107 14 115'][smile]}"/>`}
-  ${cutIndex>=5?`<path fill="${hair}" d="${cutIndex===5?'M-48 52Q-56 90-49 123L-54 165Q-34 143-41 100L-37 54Z M44 47Q57 76 51 121L61 156Q38 143 40 108Z':'M-50 40Q-66 70-49 92Q-64 107-49 136L-47 116Q-39 110-45 86L-39 52Z M44 52Q64 70 50 94Q65 120 43 142L47 111 40 79Z'}"/>`:''}
+  ${slot==='studio'?'<g class="mouth22"><path fill="#401826" stroke="#30151a" stroke-width="2" d="M-16 110Q0 106 16 110Q13 127 0 127Q-13 127-16 110Z"/><path fill="#fff4ee" d="M-14 110Q0 108 14 110L11 114H-11Z"/><path fill="#ed8190" d="M-8 123Q0 116 8 123Q0 129-8 123"/></g>':`<path transform="scale(${mouthWidth} 1)" fill="${smile===0?'white':'none'}" stroke="#4c2223" stroke-width="2" stroke-linecap="round" d="${['M-17 110Q0 115 17 110Q0 131-17 110Z','M-14 114Q0 112 14 114','M-15 117Q0 109 16 117','M-13 116Q4 107 14 115'][smile]}"/>`}
+  ${(cutIndex===5||cutIndex===6)?`<path fill="${hair}" d="${cutIndex===5?'M-48 52Q-56 90-49 123L-54 165Q-34 143-41 100L-37 54Z M44 47Q57 76 51 121L61 156Q38 143 40 108Z':'M-50 40Q-66 70-49 92Q-64 107-49 136L-47 116Q-39 110-45 86L-39 52Z M44 52Q64 70 50 94Q65 120 43 142L47 111 40 79Z'}"/>`:''}
   <path fill="${hair}" stroke="#201727" stroke-width="2.5" d="${cut}"/>
   <path fill="#fff4cb" opacity=".16" d="M-38 33Q-20 15 12 20L-13 26 1 27 -27 36 -22 29Z"/>
   </g>

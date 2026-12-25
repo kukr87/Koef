@@ -32,7 +32,7 @@
 .candidate19 strong{margin-left:auto;color:var(--lime)}
 .youthSkills{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px}
 .report19{border-bottom:1px solid var(--line)}
-.alert19{color:white;background:#f0455a;font-weight:800;font-size:10px;position:absolute;right:0;top:2px;padding:2px 5px;border-radius:20px;min-width:17px;box-shadow:0 0 0 2px #161c23}
+
 .compose19{background:#111923;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 .compose19 textarea{background:#0c1116;color:white;border:1px solid #283545;padding:12px;font:inherit;border-radius:9px;min-height:75px;resize:vertical}
 .compose19 button{justify-self:end}
@@ -55,3 +55,11 @@
 .newBoard19 input{width:0;min-width:80px;flex:1}
 .newBoard19 button{padding:7px 10px}
 .rank18 span,.option,.topic19,.nation18 .row{overflow-wrap:anywhere}
+
+.bar nav button .alert19{
+ display:inline-grid;place-items:center;flex:none;min-width:19px;height:19px;padding:0 3px;
+ box-sizing:border-box;border-radius:99px;border:1px solid #ffdf85;
+ background:linear-gradient(155deg,#fff2ac,#ffca48 58%,#e6a227);
+ color:#342108;font:800 11px/1 system-ui;font-variant-numeric:tabular-nums;
+ box-shadow:0 0 8px #ffc34455,inset 0 1px #fff8
+}
