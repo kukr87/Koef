@@ -5,9 +5,10 @@ function tourClub96(owner){
 }
 const labels92={
  single:['Один круг','Single round robin'],double:['Два круга','Double round robin'],groups:['Группы по 4 + плей-офф','Groups of four + playoffs'],
+ scheduled:['Начало','Kickoff'],
  first:['Первый тур','First round'],days:['Интервал','Interval'],time:['Начало','Kickoff'],
  duration:['Матч длится 20 реальных минут.','Matches last 20 real minutes.','Un match dure 20 minutes réelles.','Cada partido dura 20 minutos reales.','Ein Spiel dauert 20 Minuten in Echtzeit.','Cada partida dura 20 minutos reais.'],
- guide:['Старт с 14:00 до 23:00 по времени организатора. Если до начала остаётся 3 часа или меньше, первый тур переносится на ближайшую доступную дату. Указания закрываются за 3 часа, а при перерыве в 3 часа между стартами — за 30 минут. Травм нет. Красная карточка — пропуск следующей игры этого турнира.','Host time. Late registration moves kickoff forward. Orders lock 3 hours before kickoff, or 30 minutes for consecutive three-hour rounds. No injuries. A red card means a one-match ban in this tournament only.'],
+ guide:['Старт с 14:00 до 23:00 по времени организатора. Если до начала остаётся час или меньше, первый тур переносится на ближайшую доступную дату. За час до каждого матча приём указаний закрывается и движок скрыто рассчитывает результат. Травм нет. Красная карточка — пропуск следующей игры этого турнира.','Host time. Late registration moves kickoff forward. Orders lock and the result is calculated privately one hour before kickoff. No injuries. A red card means a one-match ban in this tournament only.'],
  invite:['Пригласить по ID клуба','Invite by club ID'],pending:['Ожидает ответа','Pending'],declined:['Отказ','Declined'],joined:['Участвует','Joined'],full:['Набор закрыт','Full'],
  players:['Игроки · статистика турнира','Players · tournament statistics'],until:['Указания до','Orders by'],closed:['Состав закрыт','Lineup locked'],shots:['Удары','Shots'],goal:['Гол','Goal'],shot:['Момент','Chance'],coach:['Тренер','Coach'],group:['Группа','Group'],pen:['пен.','pens'],ban:['Пропускает матч','Suspended'],technical:['Технический результат','Forfeit'],accept:['Принять участие','Join tournament'],next:['После заполнения всех мест календарь появится автоматически.','The schedule is generated when all places are filled.']
 }
@@ -33,9 +34,9 @@ function preview95(form){
  const [kind,count]=format.value.split('-'),size=+count
  const rounds=kind==='groups'?(size===8?5:6):(size-1+size%2)*(kind==='double'?2:1)
  let wall=Date.parse(date.value+'T'+time.value+':00Z')
- if(!Number.isFinite(wall)||wall<Date.now()-172800000)return
+ if(!Number.isFinite(wall)||wall<Date.now()+clockDelta22-172800000)return
  if(!+days.value){
-  while(localInstant(wall,data.schedule.zone)<=Date.now()+10800000)wall+=dayMS
+  while(localInstant(wall,data.schedule.zone)<=Date.now()+clockDelta22+3600000)wall+=dayMS
   const schedule=new Map()
   for(let i=1;i<=rounds;i++){
    const stamp=new Date(tournamentWall95(wall,0,i)).toISOString()
@@ -87,7 +88,18 @@ function toggle92(el){
  if(el.open)open92.add(el.id)
  else open92.delete(el.id)
 }
+// Only a server snapshot taken at or after kickoff can show play.
+function started99(g){
+ return g.at<=data.marketplace.now
+}
+function kickoff99(g){
+ return time34(g.at)+' · '+esc(data.schedule.zone)
+}
 function game92(g){
+ if(!started99(g)){
+  const {home,away,at,fixture,deadline,locked,banned,pool}=g
+  g={home,away,at,fixture,deadline,locked,banned,pool}
+ }
  const mine=g.home===data.user||g.away===data.user
  const live=g.minute!=null
  const score=g.score?.join(' : ')||'–'
@@ -99,7 +111,7 @@ function game92(g){
  return `<div class="game92 ${mine?'mine92':''}">
  <div class="pair92"><span>${tourClub96(g.home)}</span><b>${score}</b><span>${tourClub96(g.away)}</span></div>
  <div class="meta92">${g.pool>=0?'':g.penalties?text92('pen')+' '+g.penalties.join(' : '):''}${g.forfeit?text92('technical'):''}
- ${live?'<strong>● LIVE '+g.minute+'′</strong>':''}${controls}</div>
+ ${live?'<strong>● LIVE '+g.minute+'′</strong>':''}${controls}${!started99(g)&&g.locked?'<strong>'+text92('scheduled')+' · '+kickoff99(g)+'</strong>':''}</div>
  ${ban.length?'<small>🟥 '+text92('ban')+' · '+esc(ban.join(', '))+'</small>':''}
  ${live?log:log?`<details id="log92-${g.id}" ontoggle="toggle92(this)" ${open92.has('log92-'+g.id)?'open':''}><summary>${tr('match37')} · ${log.length}</summary>${log}</details>`:''}</div>`
 }
@@ -111,7 +123,7 @@ function tournament92(c){
  let last=''
  const schedule=c.games.map(g=>{
   const label=g.pool<0?roundName(c.games.filter(m=>m.round===g.round).length):t(33)+' '+g.round+(c.tables.length>1?' · '+text92('group')+' '+String.fromCharCode(65+g.pool):'')
-  const head=last===label?'':`<h4>${label} · ${date26(g.at)} · ${time34(g.at)}</h4>`
+  const head=last===label?'':`<h4>${label} · ${date26(g.at)} · ${kickoff99(g)}</h4>`
   last=label
   return head+game92(g)
  }).join('')
@@ -127,5 +139,5 @@ function tourAside92(){
  const list=data.tour?.list||[]
  const next=list.flatMap(c=>(c.games||[]).filter(g=>!g.done&&[g.home,g.away].includes(data.user)).map(g=>({...g,title:c.title}))).sort((a,b)=>a.at-b.at)
  return card(t(72),row(tr('clubs89'),copyId34(data.marketplace.clubId))+row(t(72),list.length)+row('🏆',list.filter(c=>c.winner===data.user).length),13)+
- card(t(32),next.slice(0,4).map(g=>row(esc(g.title)+'<br>'+tourClub96(g.home===data.user?g.away:g.home),g.minute!=null?'LIVE '+g.minute+'′':date26(g.at)+'<small>'+time34(g.at)+'</small>')).join('')||row('—'),15)
+ card(t(32),next.slice(0,4).map(g=>row(esc(g.title)+'<br>'+tourClub96(g.home===data.user?g.away:g.home),started99(g)&&g.minute!=null?'LIVE '+g.minute+'′':date26(g.at)+'<small>'+kickoff99(g)+'</small>')).join('')||row('—'),15)
 }

@@ -114,7 +114,7 @@ function clubCalendar34(){
      home=g.host;away=g.guest;score=g.score||g.live?.score
      if(g.invite)action=home===data.user?`<button class="reply26" onclick="api('cancel26',{id:${g.id}})">${tr('cancel19')}</button>`:replies79(g)
    }
-   const live=!score&&g.at<=Date.now()&&!g.open&&!g.invite
+   const live=!score&&g.at<=data.marketplace.now&&!g.open&&!g.invite
    const pair=g.open?'':`<span class="home91">${esc(home)}</span><b class="score91">${score?score.join(' : '):live?'LIVE':'–'}</b><span>${esc(away)}</span>`
    if(!action&&!score&&!live)action=planButton(!g.round,false,g.fixture)
    return `<div class="game91" ${id?'data-match="'+id+'"':''}>

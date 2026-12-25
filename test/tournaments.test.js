@@ -45,12 +45,15 @@ test('Premium creation, time boundaries, invitation ownership and refusal',()=>{
  assert.equal(call(db,1).list[0].invites[0].state,'declined')
  db.close()
 })
-test('Lock three hours before kickoff, private result, gradual feed, isolated red ban across a bye',()=>{
+test('Lock one hour before kickoff, private result, gradual feed, isolated red ban across a bye',()=>{
  const db=database()
  enroll(db,3,'single')
  const [first,second,third]=call(db,1).list[0].games
  const at=first.at
  assert.equal(at,now+4*3600000)
+ assert.equal(first.deadline,at-3600000)
+ cup.tick(db,at-3600001)
+ assert.equal(db.prepare("SELECT events FROM tournamentGames WHERE id=?").get(first.id).events,null)
  assert.equal(cup.canOrder(db,first.home,first.fixture,at-cup.lock-1,[]),true)
  assert.equal(cup.canOrder(db,first.home,first.fixture,at-cup.lock,[]),false)
  cup.tick(db,at-cup.lock)
@@ -58,6 +61,15 @@ test('Lock three hours before kickoff, private result, gradual feed, isolated re
  assert.ok(read().events)
  assert.equal(cup.viewGame(read(),at-1).score,undefined)
  assert.equal(cup.viewGame(read(),at-1).log,undefined)
+ for(const time of [at-cup.lock,at-1,at]){
+  cup.tick(db,time)
+  const game=cup.manage(db,'team1',true,false,{tourPage:true},time).list[0].games[0]
+  assert.equal(game.locked,true)
+  assert.equal(game.minute,time===at?0:undefined)
+  assert.deepEqual(game.score,time===at?[0,0]:undefined)
+  assert.deepEqual(game.log,time===at?[]:undefined)
+  assert.equal(game.done,undefined)
+ }
  const half=cup.viewGame(read(),at+10*60000)
  assert.equal(half.minute,45)
  assert.ok(half.log.every(e=>e.minute<=45))
@@ -122,15 +134,15 @@ test('Three-hour rounds respect the daytime window, knockout orders and the fina
   enroll(db,size,format,0)
   const midnight=now-10*hour
   const read=()=>db.prepare('SELECT * FROM tournamentGames ORDER BY round,id').all()
-  cup.tick(db,midnight+16*hour)
+  cup.tick(db,midnight+16*hour-1)
   const second=read().find(g=>g.round===2)
   assert.equal(second.events,null)
-  assert.ok(cup.canOrder(db,second.home,'private-'+second.id,midnight+16*hour,[]))
-  cup.tick(db,midnight+16.5*hour)
+  assert.ok(cup.canOrder(db,second.home,'private-'+second.id,midnight+16*hour-1,[]))
+  cup.tick(db,midnight+16*hour)
   assert.ok(read().find(g=>g.round===2).events)
   cup.tick(db,midnight+22*hour)
   if(size===4)assert.ok(call(db,1).list[0].winner)
-  else assert.equal(read().find(g=>g.round===4).deadline,midnight+22.5*hour)
+  else assert.equal(read().find(g=>g.round===4).deadline,midnight+22*hour)
   cup.tick(db,midnight+44*hour)
   assert.deepEqual([...new Set(read().map(g=>(g.at-midnight)/hour))],starts)
   assert.ok(read().every(g=>g.result))

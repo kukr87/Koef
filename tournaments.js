@@ -2,7 +2,7 @@ const {randomInt}=require('node:crypto')
 const engine=require('./public/engine')
 const fixtures=require('./fixtures')
 const {localInstant,dayMS,tournamentWall95}=require('./public/drills')
-const lock=3*3600000, duration=20*60*1000
+const lock=3600000, duration=20*60*1000
 function setup(db){
  db.exec(`CREATE TABLE IF NOT EXISTS tournaments(id INTEGER PRIMARY KEY,host TEXT,title TEXT,size INTEGER,format TEXT,wall INTEGER,zone TEXT,days INTEGER,started INTEGER,winner TEXT);
  CREATE TABLE IF NOT EXISTS tournamentMembers(cup INTEGER,owner TEXT,PRIMARY KEY(cup,owner));
@@ -13,7 +13,7 @@ function setup(db){
  if(!db.prepare('PRAGMA table_info(tournamentGames)').all().some(f=>f.name==='deadline')){
   db.exec('ALTER TABLE tournamentGames ADD COLUMN deadline INTEGER')
  }
- db.prepare('UPDATE tournamentGames SET deadline=at-? WHERE deadline IS NULL').run(lock)
+ db.prepare('UPDATE tournamentGames SET deadline=at-? WHERE deadline IS NULL OR (events IS NULL AND result IS NULL AND deadline!=at-?)').run(lock,lock)
 }
 function roundRobin(names,twice){
  const ring=names.slice()
@@ -50,8 +50,7 @@ function pools(c,names){
 }
 function insertRound(db,c,round,pool,pairs){
  const at=localInstant(tournamentWall95(c.wall,c.days,round),c.zone)
- const previous=localInstant(tournamentWall95(c.wall,c.days,Math.max(1,round-1)),c.zone)
- const deadline=at-(round>1&&at-previous===lock?1800000:lock)
+ const deadline=at-lock
  const add=db.prepare('INSERT INTO tournamentGames(cup,round,pool,home,away,at,deadline) VALUES(?,?,?,?,?,?,?)')
  for(const [home,away] of pairs)add.run(c.id,round,pool,home,away,at,deadline)
 }
