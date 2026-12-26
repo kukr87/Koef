@@ -135,7 +135,7 @@ function prepare38(ref,saved){
   const sides=initial=ids.map(i=>rivalSheet(i))
   MatchEngine.setWeather(sides,started,MatchEngine.weatherAt(started,ids[0]))
   crew=Officials.assignment('GB',1,8,started>>>0)
-  let log=MatchEngine.simulate(sides,started+7200000,crew,{noInjuries:ref.kind==="friendly"})
+  let log=MatchEngine.simulate(sides,started+7200000+(ref.kind==="league"?data.schedule.group||0:0),crew,{noInjuries:ref.kind==="friendly"})
   // Historical seed fixtures predate snapshots. Keep the published score authoritative.
   sample=!ref.kickoff||ids.includes(0)
   if(sample||log.at(-1).score.some((n,i)=>n!==score[i])&&ref.kind!=='cup'){

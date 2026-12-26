@@ -1,6 +1,7 @@
 const {leagueData,pairings48}=require('./public/competition')
 const tier=slot=>1+Math.floor(Math.log2(1+Math.floor(slot/16)))
 function setup(db){
+ db.exec('CREATE TABLE IF NOT EXISTS groupHistory(country TEXT,division INTEGER,season INTEGER,standings TEXT,PRIMARY KEY(country,division,season))')
  db.exec('CREATE TABLE IF NOT EXISTS nationalTitles(country TEXT,kind TEXT,season INTEGER,team TEXT,manager TEXT,PRIMARY KEY(country,kind,season))')
  db.exec('CREATE TABLE IF NOT EXISTS leagueGames(country TEXT,division INTEGER,season INTEGER,round INTEGER,home INTEGER,score TEXT,snapshot TEXT,PRIMARY KEY(country,division,season,round,home))')
  if(!db.prepare('PRAGMA table_info(leagueGames)').all().some(c=>c.name==='finish'))db.exec('ALTER TABLE leagueGames ADD COLUMN finish INTEGER')
@@ -22,7 +23,7 @@ function arrange(db,number){
   const all=db.prepare('SELECT * FROM leagueSeats').all()
   const occupied=new Set()
   const depth={}
-  for(const r of all)depth[r.country]=Math.max(depth[r.country]||3,tier(r.slot))
+  for(const r of all)depth[r.country]=Math.max(depth[r.country]||8,tier(r.slot))
   const old=all.filter(r=>r.season<number)
   if(old.length){
    db.prepare('DELETE FROM leagueSeats WHERE season<?').run(number)
@@ -37,6 +38,7 @@ function arrange(db,number){
      attach(db,{...r,slot:r.slot-r.slot%16},cal,Infinity)
      cal.rounds.forEach(g=>g.at=Math.min(g.at,Date.now()-7200001))
      tables.set(group,leagueData(8,cal,{}).table)
+     db.prepare('INSERT OR IGNORE INTO groupHistory VALUES(?,?,?,?)').run(r.country,r.slot>>4,r.season,JSON.stringify(tables.get(group)))
      if(r.slot<16)require('./world').leagueTitle(db,r.country,r.season,tables.get(group)[0].id,old)
     }
     // Persist the same final ranking used by promotion, before moving the club.
@@ -68,6 +70,7 @@ function seat(db,user){
 }
 function attach(db,me,cal,now){
  if(!me||cal.number!==me.season)return
+ cal.group=me.slot>>4
  cal.seat=me.slot%16
  cal.shared={}
  for(const [i,g] of cal.rounds.entries()){
@@ -166,3 +169,27 @@ module.exports.previousLeague=function(db,user,at,state){
   break
  }
 }
+
+// Public summaries only. Lineups and unreleased results stay on the server.
+function groupSummary(db,cal,now,code,group,seats){
+ const engine=require('./public/engine')
+ const {cupEvents107,teamStars107,currentRound26}=require('./public/competition')
+ const round=currentRound26(cal),games={},ratings={}
+ const rows=db.prepare('SELECT round,home,score,snapshot,finish FROM leagueGames WHERE country=? AND division=? AND season=? AND round<=? AND score IS NOT NULL').iterate(code,group,cal.number,round)
+ for(const row of rows){
+  const at=cal.rounds[row.round-1].at
+  if((row.finish??at+7200000)>now)continue
+  const game=games[(row.round-1)+'-'+row.home]={score:JSON.parse(row.score)}
+  if(!row.snapshot)continue
+  const {sides,events}=JSON.parse(row.snapshot)
+  game.leaders=cupEvents107(sides,events)
+  if(row.round===round)game.stars=teamStars107(engine.atMinute(sides,events,events.at(-1).minute))
+ }
+ for(const seat of seats)if(seat.country===code&&(seat.slot>>4)===group){
+  const team=require('./fixtures').lineup(db,seat.owner,now,'public-rating')
+  if(team)ratings[seat.slot%16]=engine.rate(team).total
+ }
+ const archive=db.prepare('SELECT season,standings FROM groupHistory WHERE country=? AND division=? AND season<? ORDER BY season DESC').all(code,group,cal.number).map(r=>({season:r.season,table:JSON.parse(r.standings)}))
+ return {code,group,games,ratings,archive}
+}
+module.exports.groupSummary=groupSummary

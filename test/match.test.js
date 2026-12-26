@@ -184,15 +184,77 @@ test('Yellow cards follow the match-wide distribution, including dives and secon
 })
 
 test('Removed tactic cannot be submitted',()=>assert.equal(engine.valid({...sheet(),tactic:6}),false))
-test('Stars and line contributions lose 25% less to fatigue, substitutes start fresh',()=>{
+test('Stars and line contributions lose 10% less than the previous fatigue model, substitutes start fresh',()=>{
  const t=sheet()
  t.experience=3
  const base=engine.rate(t),end=engine.rate(t,90)
- const factor=1-.75*(.265-.008*20)
+ const factor=1-.75*.9*(.265-.008*20)
  assert.ok(Math.abs(end.total/base.total-factor)<1e-9)
  assert.ok(Math.abs(end.stars[0]/base.stars[0]-factor)<1e-9)
  t.players[1].age=38
  assert.ok(engine.rate(t,90).stars[0]<end.stars[0])
  t.entered={1:90}
  assert.equal(engine.rate(t,90).stars[0],base.stars[0])
+})
+
+test('Relative fatigue rises with age and falls with form and stamina',()=>{
+ function loss(age,fitness,stamina){
+  const side=sheet()
+  Object.assign(side.players[1],{age,fitness,stamina})
+  return 1-engine.rate(side,90).stars[0]/engine.rate(side).stars[0]
+ }
+ const normal=loss(25,20,20)
+ assert.ok(loss(18,20,20)<normal && normal<loss(31,20,20))
+ assert.ok(loss(38,20,20)>loss(33,20,20))
+ assert.ok(loss(25,10,20)>normal && normal>loss(25,25,20))
+ assert.ok(loss(25,20,10)>normal && normal>loss(25,20,25))
+})
+test('Only the leader drops back, with a reversible 25% cap and no change in season matches',()=>{
+ for(const effort of [0,1,2])for(const leader of [0,1]){
+  const sides=[sheet(),sheet()]
+  sides[leader].effort=effort
+  const base=engine.preview(sides,72)
+  for(const lead of [0,1,2,3,4,5,7,3,1]){
+   const score=[1,1];score[leader]+=lead
+   const view=engine.atMinute(sides,[{minute:72,score}],72)
+   const shift=effort===2||lead<2?0:Math.min(25,lead*5)/100
+   assert.deepEqual(view.stats[1-leader],base.stats[1-leader])
+   assert.equal(view.possession,base.possession)
+   const cur=view.stats[leader],old=base.stats[leader]
+   assert.deepEqual(cur.stars,old.stars)
+   cur.z.forEach((v,k)=>assert.ok(Math.abs(v-old.z[k]*(k===3?1:k<3?1+shift:1-shift))<1e-9))
+   assert.equal(cur.total,cur.z.reduce((a,b)=>a+b,0))
+  }
+ }
+})
+test('Live frames apply the lead once and preserve the season-match exception',()=>{
+ for(const effort of [0,1,2]){
+  const sides=[sheet(),sheet()]
+  sides[0].effort=effort
+  const events=[{minute:0,score:[0,0]},{minute:3,score:[3,0]}]
+  const live=require('../reports').broadcast({sides,events})
+  const full=engine.atMinute(sides,events,3)
+  for(let i=0;i<2;i++){
+   const replay=engine.atMinute(live.sides,events,3)
+   replay.stats[0].z.forEach((v,k)=>assert.ok(Math.abs(v-full.stats[0].z[k])<.001))
+  }
+ }
+})
+test('Simulation uses the lead before each shot, for both attacking and defending',()=>{
+ const sides=[engine.rival(1),engine.rival(2)]
+ for(const team of sides)team.frames=Array(110).fill([[40,40,40,50,60,60,60],Array(11).fill(1)])
+ const checked=new Set()
+ for(let seed=1;seed<=40;seed++){
+  for(const e of engine.simulate(sides,seed)){
+   if(e.type!=='shot'||e.setPiece!==null)continue
+   const lead=e.score[e.side]-(e.goal?1:0)-e.score[1-e.side]
+   if(Math.abs(lead)<2)continue
+   const shift=Math.min(5,Math.abs(lead))*.05
+   const attack=lead>0?60*(1-shift):60,defence=lead<0?40*(1+shift):40
+   const expected=engine.conversion(attack/(attack+defence),{xp:1},{xp:1},attack)
+   assert.ok(Math.abs(e.chance-expected)<1e-9)
+   checked.add(Math.sign(lead))
+  }
+ }
+ assert.equal(checked.size,2)
 })

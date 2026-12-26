@@ -121,7 +121,10 @@ const MatchEngine=(()=>{
      const [g,d,h,a,w,pass]=skills
      const elapsed=Math.max(0,minute-(team.entered?.[id]||0))
      const fatigue=elapsed/90*(.265-.008*p.stamina+.018*Math.max(0,(p.age??25)-33))*pace
-     const condition=1-.75*Math.min(.5,fatigue)
+     // 10% slower at age 25 and fitness 20. Keep the extra cost after 33.
+     const age=Math.min(33,p.age??25)
+     const load=1+.001*(age-25)+.002*(20-p.fitness)
+     const condition=1-.75*.90*Math.min(.5,fatigue)*load
      const scale=condition*(1+(p.fitness-20)*.012)
      // Each player has a separate seven-zone budget. Apply tactical
      // multipliers first, then redistribute only that player's contribution.
@@ -175,9 +178,19 @@ const MatchEngine=(()=>{
    return {z,total:z.reduce((a,b)=>a+b,0),stars}
  }
  function share(a,b){return a+b?a/(a+b):.5}
- function preview(teams,minute=0){
-   const stats=teams.map(t=>rate(t,minute))
-   teams.forEach((t,i)=>{stats[i].counter=t.tactic===2})
+ function preview(teams,minute=0,score=[0,0]){
+   const stats=teams.map((team,i)=>{
+     const result=rate(team,minute)
+     result.counter=team.tactic===2
+     const lead=score[i]-score[1-i]
+     if(lead>=2&&team.effort!==2&&!team.keepAttacking){
+       const shift=Math.min(lead,5)*.05
+       // Recompute from the current unadjusted ratings, including replay frames.
+       result.z=result.z.map((value,k)=>k===3?value:value*(k<3?1+shift:1-shift))
+       result.total=result.z.reduce((a,b)=>a+b,0)
+     }
+     return result
+   })
    const possession=share(...stats.map(s=>s.z[3]**2))
    const factor=[1,.60,.45][teams.filter(t=>t.tactic===1).length]
    return {stats,possession,factor,limit:15}
@@ -527,7 +540,7 @@ const MatchEngine=(()=>{
      }
      if(minute===90&&late.added)record(90,'stoppage',{added:late.added})
      if(chances.includes(minute)){
-       const {stats,possession}=preview(teams,minute)
+       const {stats,possession}=preview(teams,minute,score)
        let side=0
        const index=chances.indexOf(minute),dead=minute<90&&deadBall.has(index),specialPlay=minute<90&&special.has(index)
        const error=!dead&&mistake&&index===slotsLeft[0]&&minute<90&&!teams[mistake.side].dismissed?.includes(mistake.id)?mistake:null
@@ -643,7 +656,7 @@ const MatchEngine=(()=>{
        for(const role of ['captain','taker'])if(sides[e.side][role]===e.out)sides[e.side][role]=e.id
      }
    }
-   const summary=preview(sides,minute)
+   const summary=preview(sides,minute,log.at(-1)?.score)
    if(finished)summary.stats.forEach((s,i)=>s.departed=departed[i])
    return {sides,log,score:log.at(-1).score,attempts,...summary}
  }

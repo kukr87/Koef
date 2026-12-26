@@ -47,7 +47,7 @@ function zoneFrame48(m){
  return row(tr('goals'),log.at(-1).score.join(' : '))+row(tr('chances7'),c.map(x=>x.shots).join(' : '))+ '<div class="split48">'+split+'</div>'+lineReport(view.sides,{stats})
 }
 function season48(n=data.schedule.number){return Math.max(1,n-7)}
-function tiers48(country){return Math.max(3,...(data.office.seats||[]).filter(r=>r.country===country).map(r=>1+Math.floor(Math.log2(1+(r.slot>>4)))))}
+function tiers48(country){return Math.max(8,...(data.office.seats||[]).filter(r=>r.country===country).map(r=>1+Math.floor(Math.log2(1+(r.slot>>4)))))}
 function seat48(i){
  if(i>=16)return null
  const seats=data?.office?.seats||[]
@@ -144,7 +144,7 @@ function ticker48(){
    const sides=live?.sides||g.pair.map(c=>rivalSheet(c.id))
    if(!live)MatchEngine.setWeather(sides,g.at,MatchEngine.weatherAt(g.at,g.pair[0].id))
    const crew=live?.crew||Officials.assignment('GB',1,8,g.at>>>0)
-   tickerCache48.set(g.key,{started:g.at,key:g.key,published:!!live,events:live?.events||MatchEngine.simulate(sides,g.at+7200000,crew)})
+   tickerCache48.set(g.key,{started:g.at,key:g.key,published:!!live,events:live?.events||MatchEngine.simulate(sides,g.at+7200000+(g.cup?0:data.schedule.group||0),crew)})
   }
   const game=tickerCache48.get(g.key),minute=minute16(game)
   const score=game.events.filter(e=>e.minute<=minute).at(pending20(game,minute)?-2:-1)?.score

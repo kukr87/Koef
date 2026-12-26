@@ -42,7 +42,7 @@ test('Second coach warning cuts all seven zones only from the incident onwards',
  const view=E.atMinute(teams,events,m)
  assert.ok(!E.atMinute(teams,events,m-1).sides[0].coachOff)
  assert.equal(view.sides[0].coachOff,true)
- const before=E.rate({...view.sides[0],coachOff:false},m)
+ const before=E.preview([{...view.sides[0],coachOff:false},view.sides[1]],m,view.score).stats[0]
  before.z.forEach((z,i)=>assert.ok(Math.abs(view.stats[0].z[i]-.9*z)<1e-8))
  assert.ok(!view.sides[1].coachOff)
 })
@@ -95,6 +95,7 @@ test('Lane conversion anchors and rare finishes near the 28% cutoff',()=>{
 })
 test('Open play compares each lane to the opposite defence and never uses the keeper',()=>{
  const sides=[E.rival(1),E.rival(2)],seen=new Set()
+ for(const t of sides)t.effort=2 // isolate lane conversion from score-dependent tactics
  for(const t of sides)t.frames=Array(100).fill([[0,40,72,50,28,60,100],Array(11).fill(1)])
  for(let seed=0;seed<100;seed++){
   for(const e of E.simulate(sides,seed,{...require('../public/officials').assignment('GB',1,8,seed)},{noInjuries:true})){

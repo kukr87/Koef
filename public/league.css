@@ -105,3 +105,15 @@ aside:first-child .option:nth-of-type(7):before{content:"";position:absolute;ins
 .leagueArrows button:enabled:is(:hover,:focus-visible){background:#ffcf70;color:#21190c}
 .leagueArrows button:disabled{opacity:.32;cursor:default}
 @media(max-width:480px){.leagueArrows{gap:3px}.leagueArrows strong{font-size:11px;gap:3px}.leagueArrows small{font-size:11px}.leagueArrows button{height:36px}}
+.leagueTable h2.leagueArrows{
+ display:flex;gap:6px;align-items:center;margin:0;padding:10px 12px;
+ border:0;border-bottom:1px solid #e1b95b30;border-radius:0;
+ background:linear-gradient(110deg,#302c25,#1c1e24 65%);
+}
+.leagueArrows strong span{flex-direction:column;gap:2px;font-size:12px}
+.leagueArrows strong em{line-height:1.2;font-style:normal;font-size:15px;color:#ffda86}
+.leagueTable .leagueArrows>small{margin:0 0 0 7px;padding-left:12px;border-left:1px solid #ffffff24;color:#ddd6c8;font-size:12px;white-space:nowrap}
+.groups120 summary{padding:10px 14px;cursor:pointer;font-size:13px;color:#ffda86;border-bottom:1px solid #ffffff12}
+.groups120 summary b{float:right;color:#e5ddcd}
+.groups120[open]{max-height:360px;overflow:auto}
+.groups120[open] summary{position:sticky;top:0;background:#202126;z-index:1}

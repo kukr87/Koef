@@ -23,7 +23,11 @@ paths[84]="M3 4h15v15a2 2 0 0 0 4 0V8h-4M3 4v15a2 2 0 0 0 2 2h15M7 9h7M7 13h7M7 
 const icon=i=>`<svg class="icon" viewBox="0 0 24 24"><path d="${paths[paths[i]]||paths[i]||paths[5]}"/></svg>`
 const previewGift=location.hash==='#gift'
 const routes18={orders:79,cupOrders:80,academy:4,reports:76,friends:8,tournaments:72,forum:45,questions:87,aboutGame:88,tactics:46,marketForum:78,stadium:16,staff:17,fans:18,auctions:19,finance:20,world:21,news:84,committee:82,market:3}
-const direct18=visit22?81:currentThread?45:nationCode?77:routes18[location.hash.slice(1)]
+const linkedGroup120=location.hash.match(/^#(?:league|world)\/([A-Z]{2})\/(\d+)$/)
+if(linkedGroup120&&Object.hasOwn(countries,linkedGroup120[1])&&+linkedGroup120[2]>=1&&+linkedGroup120[2]<=255){
+ viewedLeague119={code:linkedGroup120[1],group:Number(linkedGroup120[2])-1}
+}
+const direct18=visit22?81:currentThread?45:viewedLeague119?12:nationCode?77:routes18[location.hash.slice(1)]
 const startPremium=location.hash==='#premium'
 const startMail=previewGift||location.hash==='#mail'
 let lang=+localStorage.lang||0,data={},section=direct18===81?8:[21,77,82,84].includes(direct18)?2:[4,76].includes(direct18)?4:direct18===8?8:direct18===72?1:[45,46,78,87,88].includes(direct18)?5:direct18===3?3:location.hash==='#live'?7:location.hash==='#premiumCup'?1:startMail?9:startPremium?1:0,page=previewGift?83:direct18??({'#roster':11,'#live':22,'#matches':15,'#history':74,'#transfers':75,'#training':14})[location.hash]??(location.hash==='#premiumCup'?73:location.hash==='#cup'?13:startMail?9:startPremium?1:location.hash==='#squad'?11:location.hash==='#league'?12:0),recipient='',busy=false
@@ -33,17 +37,23 @@ let flag=englandFlag
 const logo=()=>`<button class="logo" onclick="go(0)"><img src="${document.querySelector('link[rel=icon]').href}" alt=""><div>TRIUMPH<small>${t(26)}</small></div></button>`
 const navOrder=[0,2,3,4,5,6,7,8,9,1,10]
 const menus=[[0,11,12,13,14,15,10,16,17,18,19,20],[1,73,72],[21,84,89,82],[3],[4,76],[45,46,78],[6],[22],[8],[83,9],[24,25]]
-function go(s,p=s===9?9:menus[s]?.[0]){
+let orderOrigin117
+function go(s,p=s===9?9:menus[s]?.[0],leagueView=null){
  if(!data.user)return
  if(s===2&&p===82&&!data.club.premium)return
  if(p===25){if(confirm(t(64)))api('logout');return}
- if(![79,80].includes(p))selectedFixture34=null
+ if([79,80].includes(p)){
+   if(![79,80].includes(page))orderOrigin117=[0,10,15,72].includes(page)?[section,page]:null
+ }else{selectedFixture34=null;orderOrigin117=null}
+ viewedLeague119=p===12&&leagueView&&(leagueView.code!==data.office.country||leagueView.group!==homeGroup119())?leagueView:null
  if(p!==81)visit22=''
  if(p!==13&&p!==80)stage34=null
  if(p===11)squadSort74='position74'
+ if(p===12)data.leagueChat=[]
  currentThread=0;detailId=null;draftLook=null;leagueYear=8;section=s;page=p;render()
+ if(p===12)refreshLeague120(viewedLeague119)
  if(([72,22].includes(p)||needTours112(p))&&!data.tour?.list)api('check')
- history.replaceState(null,'',location.pathname+location.search+(s===5&&p>=1000?'#forum':p===77?'#world/'+nationCode+(group59===null?'':'/'+(group59+1)):Object.values(routes18).includes(p)?'#'+Object.keys(routes18).find(k=>routes18[k]===p):p===22?'#live':p===15?'#matches':p===74?'#history':p===75?'#transfers':p===14?'#training':p===13?'#cup':p===73?'#premiumCup':p===12?'#league':p===11?'#squad':p===9?'#mail':p===1?'#premium':''))
+ history.replaceState(null,'',location.pathname+location.search+(s===5&&p>=1000?'#forum':p===77?'#world/'+nationCode+(group59===null?'':'/'+(group59+1)):Object.values(routes18).includes(p)?'#'+Object.keys(routes18).find(k=>routes18[k]===p):p===22?'#live':p===15?'#matches':p===74?'#history':p===75?'#transfers':p===14?'#training':p===13?'#cup':p===73?'#premiumCup':p===12?'#league'+(viewedLeague119?'/'+viewedLeague119.code+'/'+(viewedLeague119.group+1):''):p===11?'#squad':p===9?'#mail':p===1?'#premium':''))
 }
 const card=(title,body,i)=>`<article><h2>${i==null?'':icon(i)}${title}</h2>${body}</article>`
 const row=(a,b='')=>`<div class="row"><span>${a}</span><b>${b}</b></div>`
@@ -135,6 +145,11 @@ if(chosen){
   list.scrollLeft=chosen.offsetLeft-list.clientWidth/2+chosen.clientWidth/2
 }
 }
+function refreshLeague120(view){
+ if(page!==12||view!==viewedLeague119)return
+ if(busy)return setTimeout(()=>refreshLeague120(view),100)
+ api('check')
+}
 function submitData(e,a){e.preventDefault();api(a,Object.fromEntries(new FormData(e.target)))}
 async function api(action,fields={}){
 if(busy){
@@ -142,11 +157,13 @@ if(busy){
   return
 }
 busy=action
+const requestedView=viewedLeague119
 const drafts=['vote','reply','publish'].includes(action)?
   [...document.querySelectorAll('.press [name=msg],.press [name=subject]')].filter(el=>!(action==='publish'&&el.name==='subject')&&el.id!==(action==='publish'?'newsDraft':action==='reply'?'reply'+fields.id:'')).map(el=>[el.id,el.value]):[]
 try{
-const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,tourPage:needTours112(page)||[72,22].includes(page)||!!selectedFixture34?.startsWith('private-')||action==='answerTournament',viewOwner:visit22,thread:currentThread,branch:branch39(page),preview:previewGift,ref:new URLSearchParams(location.search).get('ref')||'',...fields})})
+const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,leagueView:page===12?viewedLeague119:null,tourPage:needTours112(page)||[72,22].includes(page)||!!selectedFixture34?.startsWith('private-')||action==='answerTournament',viewOwner:visit22,thread:currentThread,branch:branch39(page),preview:previewGift,ref:new URLSearchParams(location.search).get('ref')||'',...fields})})
 const d=await r.json()
+if(page===12&&requestedView!==viewedLeague119&&action==='check')return
 if(d.error===9){
  document.querySelector('dialog.auction22 input:focus')?.blur()
  setTimeout(()=>api('check'),0)
@@ -159,10 +176,10 @@ if(action==='check'&&section===5&&document.querySelector('.entry30:not([hidden])
 if(action==='check'&&page===12&&d.user&&d.social?.invitations.length===data.social?.invitations.length&&d.social?.unread===data.social?.unread&&d.user===data.user){
   if(data.leagueChat?.[0]?.id!==d.leagueChat?.[0]?.id){
     data.faces=d.faces;data.leagueChat=d.leagueChat
-    document.querySelector('.chatStream').innerHTML=chatStream()
+    if(document.querySelector('.chatStream'))document.querySelector('.chatStream').innerHTML=chatStream()
   }
 }else if(action==='check'&&document.querySelector('input:focus,textarea:focus,select:focus,.press textarea:valid,.press input:valid'))return
-const refresh=(needTours112(page)&&!data.tour?.list&&!!d.tour?.list)||(page===15&&JSON.stringify([data.schedule?.dates,data.schedule?.queues])!==JSON.stringify([d.schedule?.dates,d.schedule?.queues]))||(page===17&&JSON.stringify(data.office?.contracts)!==JSON.stringify(d.office?.contracts))||([0,10,12,13,15,72,79,80].includes(page)&&JSON.stringify(data.schedule?.orderable)!==JSON.stringify(d.schedule?.orderable))||([12,13].includes(page)&&JSON.stringify(data.schedule?.rankings)!==JSON.stringify(d.schedule?.rankings))||d.social?.unread!==data.social?.unread||([72,9,22].includes(page)&&JSON.stringify(data.tour)!==JSON.stringify(d.tour))||notices79(d)!==notices79(data)||(page===22&&data.schedule?.games?.find(g=>g.live)?.live.minute!==d.schedule?.games?.find(g=>g.live)?.live.minute)||(page===22&&data.coach?.live?.key!==d.coach?.live?.key)||(page===15&&JSON.stringify(data.schedule?.games)!==JSON.stringify(d.schedule?.games))||([3,11,19,81].includes(page)&&JSON.stringify([data.marketplace?.lots,data.marketplace?.visitor,data.squad])!==JSON.stringify([d.marketplace?.lots,d.marketplace?.visitor,d.squad]))||d.social?.unread!==data.social?.unread||d.social?.invitations.length!==data.social?.invitations.length||
+const refresh=(page===12&&JSON.stringify(data.office?.groupView)!==JSON.stringify(d.office?.groupView))||(needTours112(page)&&!data.tour?.list&&!!d.tour?.list)||(page===15&&JSON.stringify([data.schedule?.dates,data.schedule?.queues])!==JSON.stringify([d.schedule?.dates,d.schedule?.queues]))||(page===17&&JSON.stringify(data.office?.contracts)!==JSON.stringify(d.office?.contracts))||([0,10,12,13,15,72,79,80].includes(page)&&JSON.stringify(data.schedule?.orderable)!==JSON.stringify(d.schedule?.orderable))||([12,13].includes(page)&&JSON.stringify(data.schedule?.rankings)!==JSON.stringify(d.schedule?.rankings))||d.social?.unread!==data.social?.unread||([72,9,22].includes(page)&&JSON.stringify(data.tour)!==JSON.stringify(d.tour))||notices79(d)!==notices79(data)||(page===22&&data.schedule?.games?.find(g=>g.live)?.live.minute!==d.schedule?.games?.find(g=>g.live)?.live.minute)||(page===22&&data.coach?.live?.key!==d.coach?.live?.key)||(page===15&&JSON.stringify(data.schedule?.games)!==JSON.stringify(d.schedule?.games))||([3,11,19,81].includes(page)&&JSON.stringify([data.marketplace?.lots,data.marketplace?.visitor,data.squad])!==JSON.stringify([d.marketplace?.lots,d.marketplace?.visitor,d.squad]))||d.social?.unread!==data.social?.unread||d.social?.invitations.length!==data.social?.invitations.length||
  (d.user&&((section===5||section===8)&&JSON.stringify([data.social,data.friends?.map(f=>f.name)])!==JSON.stringify([d.social,d.friends.map(f=>f.name)])||
  ((page===84||page===0)&&JSON.stringify(data.releases)!==JSON.stringify(d.releases))||section===2&&JSON.stringify([data.office?.world,data.office?.seats,data.office?.regions])!==JSON.stringify([d.office.world,d.office.seats,d.office.regions])||
  section===4&&JSON.stringify(data.office?.missions)!==JSON.stringify(d.office.missions)))||(d.user&&data.office&&(d.office.capacity!==data.office.capacity||data.office.count!==d.office.count||d.perks.balance!==data.perks.balance))||(page===14&&data.coach?.next!==d.coach?.next)||(page===0&&JSON.stringify(data.releases)!==JSON.stringify(d.releases))||(page===73&&JSON.stringify(data.participants)!==JSON.stringify(d.participants))||data.user!==d.user||d.club?.premium!==data.club?.premium||data.perks?.month!==d.perks?.month||
@@ -177,10 +194,11 @@ if(d.club){
  restoreCrest83(d)
 }
 data=d
+if(d.user&&page===12&&viewedLeague119&&viewedLeague119.code===d.office.country&&viewedLeague119.group===homeGroup119())viewedLeague119=null
 if(d.user&&pending29){const [,kind,id]=pending29;pending29=null;setTimeout(()=>follow29(kind,+id),0)}
 if(d.marketplace)clockDelta22=d.marketplace.now-Date.now()
 if(action==='location'){setTimeout(()=>api('visit'),0)}
-if(action==='order'){if(fields.fixture?.startsWith('private-'))go(1,72);else go(0,fields.fixture?.startsWith('friendly')?15:fields.cup?13:12);savedNotice();return}
+if(action==='order'){if(orderOrigin117)go(...orderOrigin117);else if(fields.fixture?.startsWith('private-'))go(1,72);else go(0,fields.fixture?.startsWith('friendly')?15:fields.cup?13:12);savedNotice();return}
 if(action==='check'&&d.user&&[79,80].includes(page))return
 
 if(d.social?.createdBoard){page=999+d.social.createdBoard;currentThread=0}

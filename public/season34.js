@@ -116,7 +116,7 @@ function clubCalendar34(){
    }
    const live=!score&&g.at<=data.marketplace.now&&!g.open&&!g.invite
    const pair=g.open?'':`<span class="home91">${esc(home)}</span><b class="score91">${score?score.join(' : '):live?'LIVE':'–'}</b><span>${esc(away)}</span>`
-   if(!action&&!score&&!live)action=planButton(!g.round,false,g.fixture)
+   if(!action&&!score&&!live)action=planButton(!g.round,true,g.fixture)
    return `<div class="game91" ${id?'data-match="'+id+'"':''}>
    <span class="kind91" title="${esc(title)}" aria-label="${esc(title)}">${mark}</span>
    <div class="date91">${date}<small>${time34(g.at)}</small></div>
@@ -198,7 +198,7 @@ function saves34(){
    if(g.a===null)continue
    const record=leagueYear===8&&(!g.home||!g.away)?data.coach.records[data.schedule.number+'-league'+(r+1)]:null
    const at=data.schedule.rounds[r].at-(8-leagueYear)*105*dayMS
-   const sim=neutralGame34(g.home,g.away,at)
+   const sim=neutralGame34(g.home,g.away,at,data.schedule.group)
    for(const [side,club] of [g.home,g.away].entries()){
      const team=sides[club]
      const p=team.players[!club&&record?record.lineup[0]:team.lineup[0]]

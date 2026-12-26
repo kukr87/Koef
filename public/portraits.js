@@ -1,6 +1,6 @@
 const portraitSkin74=['#f5b27e','#bd734e','#955337','#e29b64','#824632','#ffcb9b','#c68558']
 function portrait(id,num,mini=false,look=null,slot="",entrance=null,person=null){
-  if(person?.bot)return robot48(mini,entrance)
+  if(person?.bot)return robot48(mini,{...entrance,num})
   if(String(slot).startsWith('ref27'))entrance={staff:true,ref:true,color:'#ffc52d',club:0}
   const rand=randomFor(id*7331),pick=a=>a[rand(a.length)]
   const choose=(index,options)=>look?options[look[index]]:pick(options)
@@ -40,7 +40,7 @@ function portrait(id,num,mini=false,look=null,slot="",entrance=null,person=null)
     <linearGradient id="s${key}" x2="1" y2=".35"><stop stop-color="${skin}"/><stop offset=".6" stop-color="${skin}"/><stop offset="1" stop-color="#462227"/></linearGradient>
   </defs>
   ${(cutIndex===5||cutIndex===6)?`<path fill="${hair}" stroke="#191426" stroke-width="2" d="${cutIndex===5?'M-51 46Q-55 92-68 139L-43 128 -48 151 0 131 47 151 43 130 66 139Q51 104 51 46Z':'M-52 47Q-70 74-54 90Q-73 111-50 127L-55 139 0 133 53 139Q70 118 55 99Q73 70 51 47Z'}"/>`:''}
-  ${entrance?entranceKit41(entrance,skin):String(slot).startsWith('terrace')?terraceKit39(skin,slot):String(slot).startsWith('ref27')?refKit27(skin):look?managerKit(look,skin,String(slot).startsWith('scout')):`<g stroke="#191426" stroke-width="2" stroke-linejoin="round">
+  ${entrance?entranceKit41({...entrance,num},skin):String(slot).startsWith('terrace')?terraceKit39(skin,slot):String(slot).startsWith('ref27')?refKit27(skin):look?managerKit(look,skin,String(slot).startsWith('scout')):`<g stroke="#191426" stroke-width="2" stroke-linejoin="round">
     <path fill="${skin}" d="M-117 238L-122 276H-90L-84 246Z M117 238L122 276H90L84 246Z"/>
     <path fill="${kitColor(0)}" d="M-32 141L-88 160Q-108 166-112 191L-125 242 -83 256 -78 237 -75 283H75L78 237 83 256 125 242 112 191Q108 166 88 160L32 141Z"/>
     ${stripes46(data.club?.patterns?.[0],kitColor(0),'M-32 141L-81 158 -78 237 -75 283H75L78 237 81 158 32 141Z')}
@@ -52,7 +52,7 @@ function portrait(id,num,mini=false,look=null,slot="",entrance=null,person=null)
   <path fill="white" opacity=".16" d="M41 147L90 164 99 172 37 151Z M34 154L102 177 105 182 30 158Z M84 244L122 231 123 238 84 251Z"/>
   <path fill="#71cbff" d="M10 181L61 167 21 189Z" opacity=".48"/>`)}
   <g transform="translate(31 192) scale(.44)">${shieldArt(0)}</g>
-  ${!mini?sponsorMark(0,250,112,kitInk()):''}<text x="-44" y="216" text-anchor="middle" font-family="Arial" font-weight="900" font-size="24" fill="${kitInk()}">${num??''}</text>
+  ${!mini?sponsorMark(0,250,112,kitInk()):''}${shirtNumber115(num,kitColor(0))}
   `}
   <g ${slot==='studio'?'class="head74"':''} transform="scale(${look?1:.93+rand(13)/100} 1)">
   ${both(()=>`<ellipse cx="43" cy="86" rx="${ear}" ry="${earHeight}" transform="rotate(${earTilt} 43 86)" fill="${skin}" stroke="#38202a" stroke-width="2"/><path d="M44 82Q54 72 46 92" stroke="#632e2e" fill="none" stroke-width="3"/>`)}
@@ -100,4 +100,9 @@ function managerKit(look,skin,scout=false){
   <rect x="-26" y="210" width="52" height="40" rx="5" fill="#e9f2ff" stroke="#102440" stroke-width="3"/>
   <path d="M-24 215H24" stroke="#2571aa" stroke-width="7"/><text x="0" y="239" font-size="12" font-weight="900" text-anchor="middle" fill="#102440">SCOUT</text>`:''}
   <path fill="#04102e"  opacity=".23" d="M-94 177L-76 276H-99Z M94 177L76 276H99Z"/>`
+}
+
+function shirtNumber115(num,color){
+ if(!Number.isInteger(num)||num<1||num>99)return ''
+ return `<text class="shirtNumber115" x="-42" y="215" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="31" fill="${kitInk(color)}" stroke="${color}" stroke-width="3" paint-order="stroke">${num}</text>`
 }

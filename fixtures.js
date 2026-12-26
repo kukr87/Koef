@@ -175,10 +175,14 @@ function orderWindow(db,user,now,cal){
  for(const {at} of db.prepare('SELECT at FROM friendlies WHERE status=1 AND at>? AND (host=? OR guest=?)').all(now,user,user))
   games.push({at,fixture:'friendly-'+at})
  if(db.prepare("SELECT 1 FROM sqlite_master WHERE name='tournamentGames'").get()){
-  for(const {id,at,deadline} of db.prepare('SELECT id,at,deadline FROM tournamentGames WHERE result IS NULL AND at>? AND (home=? OR away=?) ORDER BY at,id LIMIT 3').all(now,user,user))
+  for(const {id,at,deadline} of db.prepare('SELECT id,at,deadline FROM tournamentGames WHERE result IS NULL AND at>? AND deadline>? AND (home=? OR away=?) ORDER BY at,id LIMIT 3').all(now,now,user,user))
    games.push({at,deadline,fixture:'private-'+id})
  }
- const next=games.filter(g=>g.at>now).sort((a,b)=>a.at-b.at).slice(0,3)
+ const upcoming=games.filter(g=>g.at>now).sort((a,b)=>a.at-b.at)
+ const next=[
+  ...upcoming.filter(g=>g.round||g.cup).slice(0,3),
+  ...upcoming.filter(g=>!g.round&&!g.cup&&!(g.deadline<=now)).slice(0,3)
+ ]
  const options={}
  for(const g of next){
   if(g.deadline<=now)continue

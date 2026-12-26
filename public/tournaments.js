@@ -95,7 +95,22 @@ function started99(g){
 function kickoff99(g){
  return time34(g.at)+' · '+esc(data.schedule.zone)
 }
+function tourPins117(){
+ return new Set(JSON.parse(localStorage['tourPins:'+data.user]||'[]'))
+}
+function toggleTour117(id){
+ const pins=tourPins117()
+ if(pins.has(id))pins.delete(id)
+ else pins.add(id)
+ localStorage['tourPins:'+data.user]=JSON.stringify([...pins])
+ render()
+}
+function pinButton117(g){
+ const on=tourPins117().has(g.id)
+ return `<button class="pin117" aria-pressed="${on}" onclick="toggleTour117(${g.id})">${on?'✓':'▶'} ${tr(on?'unwatch34':'watch34')}</button>`
+}
 function game92(g){
+ const pin=g.done?'':pinButton117(g)
  if(!started99(g)){
   const {home,away,at,fixture,deadline,locked,banned,pool}=g
   g={home,away,at,fixture,deadline,locked,banned,pool}
@@ -111,7 +126,7 @@ function game92(g){
  return `<div class="game92 ${mine?'mine92':''}">
  <div class="pair92"><span>${tourClub96(g.home)}</span><b>${score}</b><span>${tourClub96(g.away)}</span></div>
  <div class="meta92">${g.pool>=0?'':g.penalties?text92('pen')+' '+g.penalties.join(' : '):''}${g.forfeit?text92('technical'):''}
- ${live?'<strong>● LIVE '+g.minute+'′</strong>':''}${controls}${!started99(g)&&g.locked?'<strong>'+text92('scheduled')+' · '+kickoff99(g)+'</strong>':''}</div>
+ ${live?'<strong>● LIVE '+g.minute+'′</strong>':''}${controls}${pin}${!started99(g)&&g.locked?'<strong>'+text92('scheduled')+' · '+kickoff99(g)+'</strong>':''}</div>
  ${ban.length?'<small>🟥 '+text92('ban')+' · '+esc(ban.join(', '))+'</small>':''}
  ${live?log:log?`<details id="log92-${g.id}" ontoggle="toggle92(this)" ${open92.has('log92-'+g.id)?'open':''}><summary>${tr('match37')} · ${log.length}</summary>${log}</details>`:''}</div>`
 }
@@ -147,9 +162,11 @@ function liveTournaments107(){
  const matches=list.flatMap(c=>(c.games||[]).filter(g=>!g.done).map(g=>({c,g}))).sort((a,b)=>a.g.at-b.g.at)
  if(!matches.length)return ''
  const live=matches.filter(({g})=>g.minute!=null&&started99(g))
- const next=matches.filter(({g})=>g.minute==null&&[g.home,g.away].includes(data.user)).slice(0,4)
+ const pins=tourPins117()
+ const pending=matches.filter(({g})=>g.minute==null)
+ const next=[...pending.filter(({g})=>pins.has(g.id)),...pending.filter(({g})=>!pins.has(g.id)&&[g.home,g.away].includes(data.user)).slice(0,4)]
  if(!live.length&&!next.length)return ''
  return card(t(72),'<div class="tour92">'+live.map(({c,g})=>`<h4 id="tourLive${g.id}">${esc(c.title)} · ${t(33)} ${g.round}</h4>${game92(g)}`).join('')+
- next.map(({c,g})=>row(esc(c.title)+'<br>'+tourClub96(g.home)+' – '+tourClub96(g.away),date26(g.at)+'<br>'+time34(g.at))).join('')+
+ next.map(({c,g})=>row(esc(c.title)+'<br>'+tourClub96(g.home)+' – '+tourClub96(g.away),date26(g.at)+'<br>'+time34(g.at)+(pins.has(g.id)?'<br>'+pinButton117(g):''))).join('')+
  `<button class="more" onclick="go(1,72)">${t(72)} →</button></div>`,13)
 }

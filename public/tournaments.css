@@ -27,3 +27,19 @@
 .members96{display:flex;flex-wrap:wrap;gap:8px}
 .members96 .club96{padding:8px 12px;border-radius:9px;background:#ffffff08;border:1px solid #ffffff14}
 .pair92 .club96{display:inline-flex}
+
+.calendar91{--columns:30px 72px minmax(0,1fr) 48px minmax(0,1fr) 148px}
+.weeks34 .fixture37 button.plan,.tie37 .cup34 button.plan,.order112 button.plan,.controls91 button.plan,.tour92 button.plan,.game92 button.plan{
+ background:var(--metal);color:#251a06;border:1px solid #e1ae48;border-radius:8px;
+ box-shadow:inset 0 1px #fff6b7aa,0 3px 10px #0002;font-size:12px;font-weight:750;
+ padding:8px 6px;justify-content:center;line-height:1.25;white-space:normal
+}
+.controls91 button.plan{width:100%}
+.order112 button.plan:hover,.controls91 button.plan:hover,.game92 button.plan:hover{filter:brightness(1.1)}
+button.pin117{background:#192639;border:1px solid #ceaa61;color:#ffda85;border-radius:8px;padding:7px 9px;font-size:12px}
+button.pin117[aria-pressed=true]{background:#423720}
+.game92 .meta92{flex-wrap:wrap}
+
+button.plan.ordered .check118{margin-inline-start:4px;font-weight:900}
+.weeks34 .fixture37 button.plan{margin:0 auto 8px;min-width:164px}
+.weeks34 .pair38{grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr)}

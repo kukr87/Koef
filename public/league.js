@@ -57,7 +57,7 @@ function managerFacts(){
 function leagueTable(year){
   const archived=year!==8
   const name=archived?division(seasons.find(s=>s[0]===year)[1]):division(data.office.sponsor.division)
-  return `<article class="leagueTable"><h2>${flag} ${name}<small>${t(30)} ${season48(archived?year:data.schedule.number)} · ${archived?tr('complete'):t(33)+' '+currentRound26()}</small></h2>
+  return `<article class="leagueTable">${archived?`<h2>${flag} ${name}<small>${t(30)} ${season48(year)} · ${tr('complete')}</small></h2>`:leagueArrows(data.office.country,homeGroup119())}
   <div class="standings36"><table><thead><tr><th>#</th><th>${t(35)}</th><th>${t(36)}</th><th>${t(40)}</th><th>${t(41)}</th><th>${t(42)}</th><th>${tr('score')}</th><th>${tr('difference')}</th><th>${t(37)}</th></tr></thead>
   <tbody>${leagueData(year).table.map((c,i)=>`<tr class="${c.id===0?'ours':''}"><td>${rankMark(i)}</td><td><div class="teamLink48" ${c.id&&!seat48(c.id)?'data-bot57':`onclick="openSeat48(${c.id})"`}>${badge(c.id)}${teams[c.id]}</div></td><td>${c.played}</td><td>${c.won}</td><td>${c.drawn}</td><td>${c.lost}</td><td>${c.for}:${c.against}</td><td>${c.diff>0?'+':''}${c.diff}</td><td>${c.pts}</td></tr>`).join('')}</tbody></table></div>
   <div class="leagueKey"><span>${tr('up')}</span><span>${tr('down')}</span>
@@ -66,34 +66,44 @@ function leagueTable(year){
 function roundPanel(r,calendar=false){
   if(r<1||r>30)return ''
   const past=r<=currentRound26(),date=data.schedule.rounds[r-1]
-  return `<div class="round"><h2>${calendar?t(33):past?tr('lastRound'):tr('nextRound')}<b>${r}</b>${past?'':allTV48(r)}</h2><div class="matchDate">${matchDate(r)} · 14:00</div>
-    ${leagueData(8).rounds[r-1].map((g,i)=>{
+  return `<div class="round"><h2>${calendar?t(33):past?tr('lastRound'):tr('nextRound')}<b>${r}</b>${past||viewedLeague119?'':allTV48(r)}</h2><div class="matchDate">${matchDate(r)} · 14:00</div>
+    ${leagueSeason120().rounds[r-1].map((g,i)=>{
+     if(viewedLeague119)return `<div class="fixture37"><div class="fixture"><div class="pair38"><span>${teams[g.home]}${groupBadge120(g.home)}</span><b>${past?g.a+' : '+g.b:'–'}</b><span>${groupBadge120(g.away)}${teams[g.away]}</span></div>${icon(15)}</div></div>`
      const mine=!g.home||!g.away
-     const orders=!past&&mine&&date.at>Date.now()
-     const score=past?g.a+' : '+g.b:orders?planButton(false,false,date.fixture):'–'
+     const orders=calendar&&!past&&mine&&date.at>Date.now()?planButton(false,true,date.fixture):''
+     const score=past?g.a+' : '+g.b:'–'
      const id=data.schedule.matchIds[date.fixture+'-'+i]
      const home=teams[g.home]+badge(g.home),away=badge(g.away)+teams[g.away]
-     const pair=orders?
-      `<button class="pair38" onclick="openMatch38(${id})"><span>${home}</span></button>${score}<button class="away38" onclick="openMatch38(${id})"><span>${away}</span></button>`:
-      `<button class="pair38" onclick="openMatch38(${id})"><span>${home}</span><b>${score}</b><span>${away}</span></button>`
-     return `<div class="fixture37"><div class="fixture ${mine?'ours':''}" data-match="${id}">${pair}${past?icon(15):watch34(date,g.home,g.away,i)}</div></div>`
+     const pair=`<button class="pair38" onclick="openMatch38(${id})"><span>${home}</span><b>${score}</b><span>${away}</span></button>`
+     return `<div class="fixture37"><div class="fixture ${mine?'ours':''}" data-match="${id}">${pair}${past?icon(15):watch34(date,g.home,g.away,i)}</div>${orders}</div>`
     }).join('')}</div>`
 }
 function chatStream(){
   return data.leagueChat.map(p=>`<div class="chatPost">${byline(p,"chat")}<p>${esc(p.msg)}</p></div>`).join('')||row(t(52))
 }
+let viewedLeague119=null
+function homeGroup119(){
+ return (data.office.seats.find(r=>r.owner===data.user)?.slot??0)>>4
+}
+function switchLeague119(code,group){
+ if(!worldGroups59(code)[group])return
+ go(0,12,{code,group})
+}
 function leaguePage(){
-  const group=(data.office.seats.find(r=>r.owner===data.user)?.slot??0)>>4
-  return (leagueYear===8?leagueArrows(data.office.country,group):"")+leagueTable(leagueYear)+(leagueYear===8?`<article class="rounds">${roundPanel(currentRound26())}${roundPanel(currentRound26()+1)}</article>`+leagueCalendar34():'')+
+ return (viewedLeague119?groupTable120():leagueTable(leagueYear))+(leagueYear===8?`<article class="rounds">${roundPanel(currentRound26())}${roundPanel(currentRound26()+1)}</article>`+leagueCalendar34():'')+
   `<article class="leagueChat"><h2>${icon(5)}${tr('leagueChat')}</h2>
     <form onsubmit="submitData(event,'post')"><input type="hidden" name="target" value="#league">${input('msg',47)}<button>${t(49)}</button></form><div class="chatStream">${chatStream()}</div></article>`
 }
 function leagueHistory63(){
-  const saved=data.office.leagueArchive||[]
+  const saved=viewedLeague119?groupInfo120().archive:data.office.leagueArchive||[]
   const options=[data.schedule.number,...saved.map(r=>r.season)].map(n=>`<option value="${n}">${t(30)} ${season48(n)} · ${n===data.schedule.number?tr('current'):tr('complete')}</option>`).join('')
-  return card(tr('archives'),`<div class="archives"><select aria-label="${tr('archives')}" onchange="selectSeason(this)">${options}</select></div><div class="history63">${standings(16)}</div>`,15)
+  return card(tr('archives'),`<div class="archives"><select aria-label="${tr('archives')}" onchange="selectSeason(this)">${options}</select></div><div class="history63">${viewedLeague119?history120():standings(16)}</div>`,15)
 }
 function selectSeason(select){
+  if(viewedLeague119){
+    select.closest('article').querySelector('.history63').innerHTML=history120(groupInfo120().archive.find(r=>r.season===+select.value)?.table)
+    return
+  }
   const saved=data.office.leagueArchive?.find(r=>r.season===Number(select.value))
   select.closest('article').querySelector('.history63').innerHTML=standings(16,saved?.table)
 }
@@ -103,7 +113,7 @@ function leagueGoals45(club,season,before=Infinity){
    const g=games.find(g=>[g.home,g.away].includes(club))
    if(!g||g.a===null||data.schedule.rounds[i].at>=before)continue
    const side=Number(g.away===club)
-   const goals=neutralGame34(g.home,g.away,data.schedule.rounds[i].at).goals.filter(([s])=>s===side).map(([,id])=>id)
+   const goals=neutralGame34(g.home,g.away,data.schedule.rounds[i].at,data.schedule.group).goals.filter(([s])=>s===side).map(([,id])=>id)
    for(let j=0;j<(side?g.b:g.a);j++){
      const id=team.players[goals[j]]?goals[j]:team.lineup[10-j%3]
      tally[id]=(tally[id]||0)+1
@@ -129,6 +139,7 @@ function scorers(year){
   return season.top.map((p,i)=>`<div class="scorer"><span>${i+1}</span><div>${p.name}<small>${badge(p.club)}${teams[p.club]}</small></div><b>${p.goals}</b></div>`).join('')
 }
 function leagueAside(){
+  if(viewedLeague119)return groupAside120()
   const sorted=leagueData(leagueYear).table.map(c=>({...c,rating:teamRating34(c.id)})).sort((a,b)=>b.rating-a.rating)
   return card(tr('scorers'),scorers(leagueYear),14)+saves34()+
     card(tr('teamRanks'),sorted.map((c,i)=>`<div class="teamRating"><span>${i+1}</span>${badge(c.id)}${teams[c.id]}<b>${c.rating.toLocaleString(locale(),{minimumFractionDigits:1,maximumFractionDigits:1})}</b></div>`).join(''),12)+
@@ -144,10 +155,64 @@ function roundStars107(){
  for(const {home,away,canonical} of pairings48(r-1,seat)){
   let values=rank.stars[canonical]
   if(!values&&(!home||!away)&&rank.own)values=home?rank.own.slice().reverse():rank.own
-  if(!values)values=neutralGame34(original(home),original(away),s.rounds[r-1].at).stars
+  if(!values)values=neutralGame34(original(home),original(away),s.rounds[r-1].at,s.group).stars
   totals.push({id:home,total:values[0]},{id:away,total:values[1]})
  }
+ return starsCard120(r,totals,badge)
+}
+function starsCard120(r,totals,mark){
  const title=['Звёзды команд тура','Team stars','Étoiles des équipes','Estrellas por equipo','Teamsterne','Estrelas das equipas'][lang]
  return card(title+' · №'+r,totals.sort((a,b)=>b.total-a.total||a.id-b.id).map(({id,total},i)=>
-  `<div class="teamRating stars107"><span>${i+1}</span>${badge(id)}${teams[id]}<b>★ ${total.toFixed(1)}</b></div>`).join(''),null)
+  `<div class="teamRating stars107"><span>${i+1}</span>${mark(id)}${teams[id]}<b>★ ${total.toFixed(1)}</b></div>`).join(''),null)
+}
+
+function groupInfo120(){
+ const v=data.office.groupView
+ return v&&v.code===viewedLeague119.code&&v.group===viewedLeague119.group?v:{games:{},ratings:{},archive:[]}
+}
+function leagueSeason120(){
+ if(!viewedLeague119)return leagueData(8)
+ const shared=Object.fromEntries(Object.entries(groupInfo120().games).map(([key,g])=>[key,g.score]))
+ return leagueData(8,{...data.schedule,seat:0,group:viewedLeague119.group,shared},{})
+}
+function groupSeat120(id){
+ const {code,group}=viewedLeague119
+ return data.office.seats.find(s=>s.country===code&&s.slot===group*16+id)
+}
+function groupBadge120(id){
+ const club=groupSeat120(id)
+ return club?badge(id,club):botMark48()
+}
+function groupTable120(){
+ const {code,group}=viewedLeague119
+ const rows=leagueSeason120().table.map((c,i)=>{
+  const owner=groupSeat120(c.id)?.owner
+  const link=owner?`data-owner="${esc(owner)}" onclick="visitManager22(this.dataset.owner)"`:'data-bot57'
+  return `<tr><td>${rankMark(i)}</td><td><div class="teamLink48" ${link}>${groupBadge120(c.id)}${teams[c.id]}</div></td><td>${c.played}</td><td>${c.won}</td><td>${c.drawn}</td><td>${c.lost}</td><td>${c.for}:${c.against}</td><td>${c.diff>0?'+':''}${c.diff}</td><td>${c.pts}</td></tr>`
+ }).join('')
+ return `<article class="leagueTable">${leagueArrows(code,group)}<div class="standings36"><table><thead><tr>${['#',t(35),t(36),t(40),t(41),t(42),tr('score'),tr('difference'),t(37)].map(x=>'<th>'+x+'</th>').join('')}</tr></thead><tbody>${rows}</tbody></table></div><div class="leagueKey"><span>${tr('up')}</span><span>${tr('down')}</span></div></article>`
+}
+function history120(table=leagueSeason120().table){
+ return `<div class="line head"><span>#</span>${t(35)}<span>${t(36)}</span><span>${t(37)}</span></div>`+table.map((c,i)=>`<div class="line">${rankMark(i)}<div>${groupBadge120(c.id)}${teams[c.id]}</div><span>${c.played}</span><b>${c.pts}</b></div>`).join('')
+}
+function groupAside120(){
+ const {games,ratings}=groupInfo120(),season=leagueSeason120(),round=currentRound26()
+ const sides=teams.map((_,i)=>rivalSheet(i,viewedLeague119.code))
+ const leaders={goal:new Map(),save:new Map()},stars=[]
+ for(const [r,pairs] of season.rounds.entries())for(const {home,away,a} of pairs){
+  if(a===null)continue
+  const result=games[r+'-'+home]||neutralGame34(home,away,data.schedule.rounds[r].at,viewedLeague119.group)
+  for(const [side,id,type,name] of result.leaders||[]){
+   const club=side?away:home,key=club+'-'+id
+   const player=leaders[type].get(key)||{club,name:name||sides[club].players[id]?.name||'#'+id,count:0}
+   player.count++
+   leaders[type].set(key,player)
+  }
+  if(r+1===round&&result.stars)stars.push({id:home,total:result.stars[0]},{id:away,total:result.stars[1]})
+ }
+ const top=kind=>[...leaders[kind].values()].sort((a,b)=>b.count-a.count).slice(0,5).map((p,i)=>`<div class="scorer"><span>${i+1}</span><div>${esc(p.name)}<small>${groupBadge120(p.club)}${teams[p.club]}</small></div><b>${p.count}</b></div>`).join('')||row(t(52))
+ const sorted=sides.map((s,id)=>({id,rating:ratings[id]??MatchEngine.rate(s).total})).sort((a,b)=>b.rating-a.rating)
+ return card(tr('scorers'),top('goal'),14)+card('🧤 '+tr('saves34'),top('save'))+
+ card(tr('teamRanks'),sorted.map(({id,rating},i)=>`<div class="teamRating"><span>${i+1}</span>${groupBadge120(id)}${teams[id]}<b>${rating.toLocaleString(locale(),{minimumFractionDigits:1,maximumFractionDigits:1})}</b></div>`).join(''),12)+
+ (stars.length?starsCard120(round,stars,groupBadge120):'')+leagueHistory63()
 }

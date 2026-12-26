@@ -32,7 +32,7 @@ function pairings48(r,seat=0){
     return matches
 }
 function leagueData(year,schedule=data.schedule,scores=data.coach.scores){
-  const cacheKey=year===8?schedule.number+'-'+schedule.start+'-'+schedule.zone+'-'+currentRound26(schedule)+'-'+JSON.stringify([scores,schedule.seat,schedule.shared]):year
+  const cacheKey=year===8?schedule.number+'-'+schedule.start+'-'+schedule.zone+'-'+currentRound26(schedule)+'-'+JSON.stringify([scores,schedule.seat,schedule.shared,schedule.group]):year
   if(seasonCache.has(cacheKey))return seasonCache.get(cacheKey)
   const rng=randomFor(year*127)
   const table=teams.map((_,id)=>({id,won:0,drawn:0,lost:0,for:0,against:0,pts:0}))
@@ -61,7 +61,7 @@ function leagueData(year,schedule=data.schedule,scores=data.coach.scores){
           const actual=(!home||!away)&&scores?.['league'+(r+1)]
           if(published)[a,b]=published
           else if(actual)[a,b]=home?actual.slice().reverse():actual
-          else [a,b]=neutralGame34(original(home),original(away),schedule.rounds[r].at).score
+          else [a,b]=neutralGame34(original(home),original(away),schedule.rounds[r].at,schedule.group).score
         }else if(year===8&&(home===0||away===0)){
           const actual=scores?.['league'+(r+1)]
           const score=actual?actual.join(':'):schedule.number===8?results[11-r]:null
@@ -125,13 +125,13 @@ function cupRounds29(seeds,premium,schedule=data.schedule,scores=data.coach.scor
  return rounds
 }
 const simulated34=new Map()
-function neutralGame34(home,away,at){
- const key=[home,away,at].join('/')
+function neutralGame34(home,away,at,group=0){
+ const key=[home,away,at,group].join('/')
  if(!simulated34.has(key)){
    const sides=[home,away].map(MatchEngine.rival)
    MatchEngine.setWeather(sides,at,MatchEngine.weatherAt(at,home))
    const crew=Officials.assignment('GB',1,8,at>>>0)
-   const log=MatchEngine.simulate(sides,at+7200000,crew)
+   const log=MatchEngine.simulate(sides,at+7200000+group,crew)
    if(simulated34.size>1500)simulated34.clear()
    simulated34.set(key,{crew,stars:teamStars107(MatchEngine.atMinute(sides,log,log.at(-1).minute)),leaders:cupEvents107(sides,log),score:log.at(-1).score,saves:matchCounts(log).map(c=>c.saves),goals:log.filter(e=>e.goal).map(e=>[e.side,e.id])})
  }

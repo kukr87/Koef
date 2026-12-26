@@ -91,7 +91,10 @@ function shorts82(color,trim,style){
  <g transform="translate(94 36) scale(.23)">${shieldArt(0,style)}</g></svg>`
 }
 
-function division(n){return n===1?t(28):lang===0&&n<=8?['Премьер-лига','Первая лига','Вторая лига','Третья лига','Четвёртая лига','Пятая лига','Шестая лига','Седьмая лига'][n-1]:tr('division')+' '+n}
+function division(n){
+ const roman=['','I','II','III','IV','V','VI','VII','VIII','IX','X'][n]||n
+ return n===1?roman+' · '+t(28):roman+' '+t(12).toLocaleLowerCase(locale())
+}
 function seasonRow([year,league,place,peak,stage]){
   if(year<8)return year===7?row(t(30)+' '+season48(),t(33)+' '+currentRound26()):''
   return `<div class="seasonReport"><strong>${division(league)}<span>${t(30)} ${season48(year)}</span></strong>
@@ -118,7 +121,7 @@ function transferRows(count,year=0){
    <div>${money(s.fee)}<small>${s.season<8?tr('sample')+' · ':''}${t(30)} ${season48(s.season)}</small></div></div>`).join('')
 }
 function trophy([year,league],index){
-  const title=lang===0?['Кубок страны','Премьер-лига','Вторая лига','Третья лига','Четвёртая лига','Пятая лига','Шестая лига','Седьмая лига','Восьмая лига'][league]||division(league):league?division(league):t(13)
+  const title=league?division(league):t(13)
   const label=title+(year?' · '+t(30)+' '+season48(year):' · '+(lang?'Preview':'Образец'))
   const metal=[
     ['#935315','#fff5bd','#f2a332'],['#86460f','#fff8b3','#ffbd35'],

@@ -90,14 +90,21 @@ function needTours112(p){
  return [0,10].includes(p)&&Object.keys(data.schedule?.orderable||{}).some(k=>k.startsWith('private-'))
 }
 function orders112(){
- const games=allGames34()
- const rows=Object.keys(data.schedule.orderable||{}).slice(0,3).map(key=>{
-   const privateMatch=key.startsWith('private-')&&data.tour?.list&&tourFixture92(key)
-   const g=privateMatch||games.find(m=>m.fixture===key)
-   if(!g)return ''
-   const opponent=privateMatch?tourClub96(g.home===data.user?g.away:g.home):gameName34(g)
-   const invalid=privateMatch&&g.banned?.some(id=>data.orders[key]?.lineup.includes(id)||data.orders[key]?.bench?.includes(id))
-   return `<div class="order112"><small>${date26(g.at)} · ${time34(g.at)}</small><strong>${opponent}</strong>${planButton(!!g.cup,true,key,invalid)}</div>`
+ const games=allGames34().filter(g=>(g.round||g.cup)&&Object.hasOwn(data.schedule.orderable||{},g.fixture)).slice(0,3)
+ if(!games.length)return ''
+ const rounds=leagueData(8).rounds
+ const draw=games.some(g=>g.cup)?cupRounds29(nationalSeeds().map((c,i)=>({...c,seed:i+1,mine:c.id===0})),false):[]
+ const rows=games.map(g=>{
+   let home,away
+   if(g.round){
+     const m=rounds[g.round-1][0]
+     home=teams[m.home];away=teams[m.away]
+   }else{
+     const m=draw.find(r=>r.length===g.cup)?.find(m=>m.a?.mine||m.b?.mine)
+     if(!m?.a?.name||!m.b?.name||m.a.pending||m.b.pending)return ''
+     home=m.a.name;away=m.b.name
+   }
+   return `<div class="order112"><small>${t(g.cup?13:12)} · ${date26(g.at)} · ${time34(g.at)}</small><strong>${esc(home)} – ${esc(away)}</strong>${planButton(!!g.cup,true,g.fixture)}</div>`
  }).join('')
- return rows?card(tr('next112'),rows,15):''
+ return rows?card('<span aria-hidden="true">⚽</span> '+tr('next112'),rows):''
 }

@@ -35,6 +35,9 @@ offices.setup(db)
 premiumTools.grantGuestPremium(db)
 require('./managerBonus')(db)
 const pyramid=require('./pyramid');pyramid.setup(db)
+// Keep existing league posts with the author's division when splitting the chat.
+db.exec(`UPDATE posts SET target=(SELECT '#league:'||country||':'||(slot>>4) FROM leagueSeats WHERE owner=author)
+ WHERE target='#league' AND EXISTS(SELECT 1 FROM leagueSeats WHERE owner=author)`)
 const directory=require('./directory')
 const matchDirectory=require('./matchDirectory')
 matchDirectory.setup(db)
@@ -268,6 +271,10 @@ office.receipts=all('SELECT id,paid FROM receipts WHERE owner=?',user)
 if(perks.error)return send(perks)
 const tour=tournaments.manage(db,user,premium,bot,request,now)
 if(tour.error)return send(tour)
+const view=request.leagueView
+const browsing=view&&typeof view.code==='string'&&Object.hasOwn(require('./public/countries'),view.code)&&Number.isInteger(view.group)&&view.group>=0&&view.group<255
+if(browsing)office.groupView=pyramid.groupSummary(db,schedule,now,view.code,view.group,office.seats)
+const chatKey=browsing?'#league:'+view.code+':'+view.group:'#league:'+office.country+':'+((seat?.slot||0)>>4)
 const topic=['#0','#1','#2','#league'].includes(target)
 const other=find(target)?.name
 const social=network.social(db,user,JSON.parse(raw),now)
@@ -275,9 +282,9 @@ if(social.error)return send(social)
 directory.decorate(db,social)
 if(action=='post'){
 if(!(topic||other)||!msg.trim()||msg.length>500)return send({error:1})
-run('INSERT INTO posts(author,target,msg,time) VALUES(?,?,?,?)',user,other||target,msg.trim(),now)
+run('INSERT INTO posts(author,target,msg,time) VALUES(?,?,?,?)',user,target==='#league'?chatKey:other||target,msg.trim(),now)
 }
-const community=communityTools.community(db,user,premium,bot,JSON.parse(raw),now)
+const community=communityTools.community(db,user,premium,bot,JSON.parse(raw),now,chatKey)
 if(community.error)return send(community)
 const friends=all('SELECT users.name,seen FROM users JOIN friends ON friends.name=users.name WHERE owner=?',user)
 const posts=all("SELECT * FROM posts WHERE target IN ('#0','#1','#2',?) OR (author=? AND target NOT LIKE '#%') ORDER BY id DESC LIMIT 300",user,user).reverse()

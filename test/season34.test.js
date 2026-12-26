@@ -183,3 +183,16 @@ test('Missing orders reuse XI and reduce all seven sectors once',()=>{
  normal.z.forEach((v,i)=>assert.ok(Math.abs(reduced.z[i]-.8*v)<1e-8))
  assert.deepEqual(engine.rate(side),normal)
 })
+
+test('Private games and friendlies leave three official order slots available',()=>{
+ const db=database(),now=thu-4*dayMS
+ coach.coach(db,'a',now,{},false)
+ db.prepare("INSERT INTO friendlies(host,guest,at,status) VALUES('a','b',?,1)").run(now+dayMS)
+ db.exec('CREATE TABLE tournamentGames(id,home,away,at,deadline,result)')
+ const add=db.prepare("INSERT INTO tournamentGames VALUES(?,'a','c',?,?,NULL)")
+ add.run(1,now+1000,now)
+ add.run(2,now+dayMS,now+1000)
+ const allowed=fixtures.orderWindow(db,'a',now,fixtures.calendar(thu,now))
+ assert.deepEqual(Object.keys(allowed),['league-8-13','cup-8-128','league-8-14','friendly-'+(now+dayMS),'private-2'])
+ db.close()
+})

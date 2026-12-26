@@ -148,3 +148,16 @@ test('League history preserves the final 16 places before the next season starts
  assert.equal(a.findIndex(c=>c.id===1),b.findIndex(c=>c.id===0))
  db.close()
 })
+
+test('Public division summaries isolate groups and never return a pending score or raw snapshot',()=>{
+ const db=new DatabaseSync(':memory:')
+ league.setup(db)
+ const cal={number:8,rounds:[{at:0}]}
+ const add=db.prepare('INSERT INTO leagueGames(country,division,season,round,home,score,finish) VALUES(?,?,8,1,0,?,?)')
+ add.run('GB',14,'[2,3]',7200000)
+ add.run('GB',13,'[4,0]',7200000)
+ const read=now=>league.groupSummary(db,cal,now,'GB',14,[]).games
+ assert.deepEqual(read(7199999),{})
+ assert.deepEqual(read(7200000),{'0-0':{score:[2,3]}})
+ db.close()
+})

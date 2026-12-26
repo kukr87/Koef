@@ -14,7 +14,7 @@ function setup(db){
   tomorrow.setUTCHours(20,0,0,0)
   db.prepare('INSERT OR IGNORE INTO calendar VALUES(8,?)').run(tomorrow.getTime())
 }
-function community(db,user,premium,bot,request,now){
+function community(db,user,premium,bot,request,now,chatKey='#league'){
   const get=(sql,...p)=>db.prepare(sql).get(...p)
   const all=(sql,...p)=>db.prepare(sql).all(...p)
   const run=(sql,...p)=>db.prepare(sql).run(...p)
@@ -67,7 +67,7 @@ function community(db,user,premium,bot,request,now){
   for(const r of releases)r.replies=replies.filter(c=>c.release===r.id)
   const readOrder=fixture=>JSON.parse(get('SELECT plan FROM orders WHERE owner=? AND fixture=?',user,fixture)?.plan||'null')
   const participants=all('SELECT owner FROM identity WHERE premiumUntil>? ORDER BY owner',now).map(r=>r.owner)
-  const leagueChat=all("SELECT id,author,msg,time FROM posts WHERE target='#league' ORDER BY id DESC LIMIT 80")
+  const leagueChat=all("SELECT id,author,msg,time FROM posts WHERE target=? ORDER BY id DESC LIMIT 80",chatKey)
   const authors=new Set([...leagueChat,...releases,...replies].map(r=>r.author))
   const faces=Object.fromEntries([...authors].map(name=>[name,JSON.parse(get('SELECT appearance FROM clubs WHERE owner=?',name)?.appearance||'null')]))
   return {orders:Object.fromEntries(all('SELECT * FROM orders WHERE owner=?',user).map(o=>[o.fixture,JSON.parse(o.plan)])),releases,order:readOrder('league-8-13'),cupOrder:readOrder('cup-8-64'),kickoff,participants,leagueChat,faces}
