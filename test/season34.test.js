@@ -27,16 +27,16 @@ test('Local 14:00 games and Sunday 17:00 training even over DST',()=>{
    }
  }
  const plan=projectGrowth({age:15,days:0,level:0,target:25,minutes:90,trainer:5,leader:10,assistant:5,intensity:70,next:nextSession(thu),tick:thu})
- assert.equal(plan.at(-1).sessions,77)
+ assert.equal(plan.at(-1).sessions,57)
  assert.equal(plan.at(-1).level,25)
 })
-test('Experience affects every zone in two stages, morale affects midfield only',()=>{
+test('Experience affects every zone across both halves, morale affects midfield only',()=>{
  const a=engine.rival(7),b={...a,experience:2}
- for(const [min,factor] of [[34,1],[35,.85],[79,.85],[80,.75]]){
+ for(const [min,factor] of [[34,1],[35,.9],[45,.9],[46,.95],[69,.95],[70,.85],[90,.85]]){
    const base=engine.rate(a,min)
    engine.rate(b,min).z.forEach((n,i)=>assert.ok(Math.abs(n-base.z[i]*factor)<1e-8))
  }
- assert.deepEqual(engine.simulate([a,b],317).filter(e=>e.type==='confusion').map(e=>e.minute),[35,80])
+ assert.deepEqual(engine.simulate([a,b],317).filter(e=>e.type==='confusion').map(e=>[e.minute,e.loss,e.penalty]),[[35,10,10],[46,-5,5],[70,10,15]])
  for(const [i,loss] of [22,19,18,15,12,10,7,5,3,0].entries())assert.equal(engine.midfield(i+1),1-loss/100)
  const counter={...a,tactic:2}
  assert.equal(engine.preview([a,counter]).stats[1].counter,true)
@@ -62,7 +62,7 @@ test('Three independent orders, live sheets, Sunday report, growth and spirit ar
  const read=at=>coach.coach(db,'a',at,{},false)
  read(now)
  const lineup=Array.from({length:11},(_,i)=>i+1)
- const templates=['cup-8-128','league-8-13','league-8-14']
+ const templates=['league-8-13','cup-8-128','league-8-14']
  const shapes=['5-4-1','4-4-2','3-4-3']
  templates.forEach((fixture,i)=>{
    const req={action:'order',fixture,formation:shapes[i],lineup,captain:2,taker:8,effort:1,tactic:0,subs:[],moves:Array(11).fill(0),bench:[12,13,14,15,16,17]}
@@ -77,7 +77,7 @@ test('Three independent orders, live sheets, Sunday report, growth and spirit ar
  assert.equal(after.growth.length,3)
  assert.equal(after.experience[shapes[0]],1)
  assert.equal(after.reports.at(0).date,thu+3*dayMS+3*3600000)
- assert.ok(after.reports[0].rows.every(r=>r.minutes<=90))
+ assert.ok(after.reports[0].rows.every(r=>r.minutes<=135))
  assert.deepEqual(read(thu+4*dayMS).growth,after.growth)
  assert.ok(Math.abs(after.spirit-9.7)<.001)
  db.close()
@@ -93,6 +93,13 @@ test('Friendly queue pairs the oldest eligible manager, once and only after elim
  assert.equal(join('c').games[0].host,'b')
  assert.equal(db.prepare('SELECT count(*) n FROM pool').get().n,1)
  const kickoff=db.prepare('SELECT at FROM friendlies').get().at
+ fixtures.settle(db,kickoff-1)
+ const waiting=fixtures.manage(db,'b',{},kickoff-1,false).games[0]
+ assert.equal(waiting.live,undefined)
+ assert.equal(waiting.score,undefined)
+ assert.equal(db.prepare('SELECT count(*) n FROM broadcasts').get().n,0)
+ fixtures.settle(db,kickoff)
+ assert.equal(fixtures.manage(db,'b',{},kickoff,false).games[0].live.minute,0)
  fixtures.settle(db,kickoff+3600000)
  const live=fixtures.manage(db,'b',{},kickoff+3600000,false).games[0].live
  assert.equal(live.minute,45)
@@ -106,8 +113,8 @@ test('Stadium, roof and weekly financier reserve use one ledger',()=>{
  db.prepare("INSERT INTO ledger VALUES('a','preview',0,?)").run(1200000000)
  const act=(action,fields={})=>office.office(db,'a',{action,...fields},thu)
  assert.equal(act('roof').error,1)
- assert.equal(act('hire',{members:[4],grades:[1,1,1,1,5]}).available,1e9)
- assert.equal(act('withdraw').available,1050000000)
+ assert.equal(act('hire',{mode:'sign',job:4,level:5,years:1}).available,1e9-1250000)
+ assert.equal(act('withdraw').available,1050000000-1250000)
  assert.equal(act('withdraw').error,1)
  for(let i=0;i<4;i++)for(let j=0;j<(i%2?16:20);j++)assert.ok(!act('build',{stand:i}).error)
  assert.equal(act().capacity,150000)
@@ -138,4 +145,41 @@ test('Dated queues preserve seniority and clear only conflicting requests',()=>{
  const invite=call('c','invite26',first,{guest:'a'}).games[0]
  assert.equal(call('a','accept26',first,{id:invite.id}).queue,undefined)
  db.close()
+})
+
+test('League training is credited on each match day, with half credit above 90 and none for cup',()=>{
+ const db=database(),now=thu-4*dayMS
+ const read=at=>coach.coach(db,'a',at,{},false)
+ coach.coach(db,'a',now,{action:'schedule',skill:6,intensity:70},false)
+ const first=read(thu-2*dayMS+fixtures.duration)
+ assert.ok(Object.values(first.week).some(r=>r.minutes===90))
+ const cup=read(thu+fixtures.duration)
+ assert.deepEqual(cup.week,first.week)
+ const sat=read(thu+2*dayMS+fixtures.duration)
+ assert.ok(Object.values(sat.week).some(r=>r.minutes===135))
+ assert.deepEqual(read(thu+2*dayMS+fixtures.duration).week,sat.week)
+ assert.deepEqual(read(thu+4*dayMS).reports[0].rows.map(r=>r.minutes),Object.values(sat.week).map(r=>r.minutes))
+ db.close()
+})
+test('Order window excludes unearned cup ties and fourth match, bans only next match of same competition',()=>{
+ const db=database(),now=thu-4*dayMS
+ coach.coach(db,'a',now,{},false)
+ db.exec("UPDATE coaching SET state=json_set(state,'$.bans',json('{\"league\":[1],\"cup\":[2]}'))")
+ const window=fixtures.orderWindow(db,'a',now,fixtures.calendar(thu,now))
+ assert.deepEqual(window,{'league-8-13':[1],'cup-8-128':[2],'league-8-14':[]})
+ const end=coach.coach(db,'a',thu+2*dayMS+fixtures.duration,{},false)
+ assert.ok(!end.records['8-league13'].lineup.includes(1))
+ assert.ok(!end.records['8-cup128'].lineup.includes(2))
+ assert.ok(end.records['8-league14'].noOrders)
+ db.close()
+})
+test('Missing orders reuse XI and reduce all seven sectors once',()=>{
+ const side=engine.rival(3),normal=engine.rate(side)
+ const select=require('../selection')
+ const state={lastXI:{...side,at:100},bans:{cup:[side.lineup[0]]}}
+ const plan=select(Object.keys(side.players).map(Number),id=>side.players[id],state,'league',null,101)
+ assert.deepEqual(plan.lineup,side.lineup)
+ const reduced=engine.rate({...side,...plan})
+ normal.z.forEach((v,i)=>assert.ok(Math.abs(reduced.z[i]-.8*v)<1e-8))
+ assert.deepEqual(engine.rate(side),normal)
 })

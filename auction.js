@@ -66,7 +66,7 @@ function settle(db,now){
      const {id,seller,player,leader,ends,price}=lot
      if(!db.prepare('UPDATE auctions SET closed=0 WHERE id=? AND closed IS NULL').run(id).changes)continue
      db.prepare('UPDATE squad SET listed=0 WHERE owner=? AND id=?').run(seller,player)
-     if(!leader||readTeam(db,leader,ends).size>=36)continue
+     if(!leader||readTeam(db,leader,ends).size>=45)continue
      const p=readTeam(db,seller,ends).get(player)
      if(!p)continue
      const used=new Set([...readTeam(db,leader,ends).values()].map(p=>p.num))
@@ -103,7 +103,7 @@ function act(db,user,request,now,available){
    }
    const lot=db.prepare('SELECT * FROM auctions WHERE id=? AND closed IS NULL AND ends>?').get(id,now)
    if(action!=='raise'||!lot||lot.seller===user||lot.leader===user||!Number.isSafeInteger(amount)||amount<nextBid(lot)||amount>1e12)return invalid
-   if(readTeam(db,user,now).size+db.prepare('SELECT count(*) n FROM auctions WHERE leader=? AND closed IS NULL').get(user).n>=36)return invalid
+   if(readTeam(db,user,now).size+db.prepare('SELECT count(*) n FROM auctions WHERE leader=? AND closed IS NULL').get(user).n>=45)return invalid
    if(amount>available)return {error:6}
    const ends=lot.ends+(lot.leader&&lot.ends-now<=extension?extension:0)
    db.prepare('UPDATE auctions SET leader=?,price=?,ends=? WHERE id=?').run(user,amount,ends,id)

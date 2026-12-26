@@ -71,12 +71,15 @@ function localInstant(wall,zone='UTC'){
 }
 const spiritGain=[0,.25,.5,1,2,3]
 const formLimit=[0,1,2,3,4,5]
+function leagueCredit(prior,minutes){
+ return minutes-.5*Math.min(minutes,Math.max(0,prior+minutes-90))
+}
 function creditedMinutes(n){return n>0?Math.min(90,Math.max(5,n)):0}
 function trainingPoints(intensity,assistant=0,minutes=90){
  return Math.min(70,intensity)*(100+5*assistant)/100*(creditedMinutes(minutes)/90)
 }
 // Weekly units. The best staff at 70% and 90 minutes earn 87.5 points.
-const sessionsNeeded=[1,1,1,1,1,1,2,2,2,2,3,3,3,3,3,3,3,4,4,4,5,5,5,6,7]
+const sessionsNeeded=[1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,3,3,3,3,3,4,4,4,4,5]
 function trainingDays(level){return 7*sessionsNeeded[level]}
 function workload(age,level,trainer=4,leadership=7){
  if(age>35||level>=25)return Infinity
@@ -90,21 +93,35 @@ function earnedShare(state,key,age,level){
  const legacy=Math.round((200+35*n+4*n*n)*(1+Math.max(0,age-20)**2/52)/(.6+.075*state.level+.025*state.leadership))
  return Math.min(1,points/(state.targets?.[key]||legacy))
 }
-function projectGrowth({age,days,level,target,minutes,trainer,leader,assistant,intensity,next,tick,zone="UTC",progress=0}){
- const points=trainingPoints(intensity,assistant,minutes)
+function weeklyCredits(minutes,saturday){
+ const tue=creditedMinutes(minutes),sat=creditedMinutes(saturday)
+ return [tue,leagueCredit(tue,sat)]
+}
+function projectGrowth({age,days,level,target,minutes,saturday,prior=0,now=0,trainer,leader,assistant,intensity,next,tick,zone="UTC",progress=0}){
+ const credits=weeklyCredits(minutes,saturday)
+ const full=trainingPoints(intensity,assistant)
  const gains=[]
- if(!points||age>=36)return gains
+ if(!full||!credits.some(Boolean)||age>=36)return gains
  const cutoff=tick+((36-age)*102-days)*dayMS
  let sessions=0
- for(let at=next;at<cutoff&&level<target;at=nextSession(at,zone)){
-   const current=ageAt({age,days},tick,at)
-   const need=workload(current.age,level,trainer,leader)
+ // Anchor the two local final whistles to the Sunday report, even across DST.
+ const wall=next+(next-localInstant(next,zone))
+ for(let sunday=wall;sunday<cutoff+7*dayMS&&level<target;sunday+=7*dayMS){
    sessions++
-   progress+=points/need
-   if(progress<1-1e-10)continue
-   level++
-   gains.push({level,at,sessions,...current})
-   progress=level<25?Math.max(0,progress-1)*need/workload(current.age,level,trainer,leader):0
+   for(const [i,offset] of [5,1].entries()){
+     const at=localInstant(sunday-offset*dayMS-3600000,zone)
+     if(at<now||at>=cutoff)continue
+     const n=i&&sessions===1&&prior?leagueCredit(prior,creditedMinutes(saturday)):credits[i]
+     if(!n)continue
+     const current=ageAt({age,days},tick,at)
+     const need=workload(current.age,level,trainer,leader)
+     progress+=full*n/90/need
+     if(progress<1-1e-10)continue
+     level++
+     gains.push({level,at,sessions,...current})
+     if(level>=target)break
+     progress=Math.max(0,progress-1)*need/workload(current.age,level,trainer,leader)
+   }
  }
  return gains
 }
@@ -126,7 +143,7 @@ function ageAt(p,born,at){
  const days=p.days+Math.max(0,Math.floor((at-born)/dayMS))
  return {age:p.age+Math.floor(days/102),days:days%102}
 }
-if(typeof module!=='undefined')module.exports={localInstant,projectGrowth,creditedMinutes,trainingDays,earnedShare,forecastTraining,spiritGain,formLimit,trainingPoints,formations,slotsFor,trains,autoEleven,nextSession,dayMS,workload,trainingMinutes,trainingIds,ageAt}
+if(typeof module!=='undefined')module.exports={weeklyCredits,leagueCredit,localInstant,projectGrowth,creditedMinutes,trainingDays,earnedShare,forecastTraining,spiritGain,formLimit,trainingPoints,formations,slotsFor,trains,autoEleven,nextSession,dayMS,workload,trainingMinutes,trainingIds,ageAt}
 
 // Wall-clock calendar in the host's zone. Zero days selects the three-hour format.
 function tournamentWall95(wall,days,round){

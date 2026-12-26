@@ -107,7 +107,7 @@ function priorGoals45(game,side,p){
    const tally=club>0?leagueGoals45(club,leagueData(8),game.started).tally:{}
    const seeds=nationalSeeds().map((c,i)=>({...c,seed:i+1,mine:c.id===0}))
    for(const [i,round] of cupRounds29(seeds,false).entries()){
-     const at=data.schedule.tuesdays[5+i].at
+     const at=data.schedule.tuesdays[6+i].at
      if(at>=game.started)break
      const g=round.find(m=>m.score&&(m.a.name===side.name||m.b.name===side.name))
      if(!g)continue

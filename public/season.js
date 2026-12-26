@@ -45,6 +45,9 @@ function matchDate(r){
  return date26(data.schedule.rounds[r-1].at)
 }
 function planButton(cup=false,label=false,key=nextKey34(cup),invalid=false){
+ if(!key||!Object.hasOwn(data.schedule.orderable||{},key))return ''
+ const banned=data.schedule.orderable[key]
+ if(data.orders[key]&&[...data.orders[key].lineup,...(data.orders[key].bench||[])].some(id=>banned.includes(id)))invalid=true
  const clipboard='<svg class="icon" viewBox="0 0 24 24"><path d="M8 4H4V22H20V4H16M8 2H16V6H8ZM7 16L10 19M10 16L7 19M9 12Q10 9 16 10V15M13 13L16 16L19 13"/></svg>'
  const order=data.orders[key]
  const done=!invalid&&order&&order.lineup.includes(order.captain)&&order.lineup.includes(order.taker)&&order.lineup.every(id=>!data.squad.some(r=>r.id===id&&r.removed))
@@ -60,7 +63,7 @@ function cupPage(stage=page===73?0:stage34){
  if(seeds.length<2)return card(title,intro+row(tr('waiting')),13)
  const rounds=cupRounds29(seeds,premium)
  if(stage==null){
-   const upcoming=rounds.findIndex((games,i)=>data.schedule.tuesdays[5+i].at>Date.now()&&games.some(g=>g.a?.mine||g.b?.mine))
+   const upcoming=rounds.findIndex((games,i)=>data.schedule.tuesdays[6+i].at>Date.now()&&games.some(g=>g.a?.mine||g.b?.mine))
    stage=Math.max(0,upcoming)
  }
  if(!premium)stage34=stage
@@ -74,7 +77,7 @@ function cupPage(stage=page===73?0:stage34){
    return `<div class="${c.mine?'ours':''}"><small>${c.seed}</small>${mark}${esc(c.name)}${premium?'':'<em>D'+c.tier+'</em>'}</div>`
  }
  function tie(g,i){
-   const index=+g.key.split('-')[0],date=data.schedule.tuesdays[5+index]
+   const index=+g.key.split('-')[0],date=data.schedule.tuesdays[6+index]
    const mine=g.a?.mine||g.b?.mine
    const ready=g.a&&g.b&&!g.a.pending&&!g.b.pending
    const controls=!premium&&ready&&!g.score&&date.at>Date.now()?(mine?planButton(true,true,date.fixture):'')+watch34(date,g.a,g.b,i):''
@@ -90,9 +93,9 @@ function cupPage(stage=page===73?0:stage34){
    if(mine)groups.unshift(html)
    else groups.push(html)
  }
- const at=data.schedule.tuesdays[5+stage]?.at
+ const at=data.schedule.tuesdays[6+stage]?.at
  const friendly=!premium&&data.schedule.dates.includes(at)?friendlySlot79(at):''
- return `<article class="drawBox"><h2>${icon(13)}${title}</h2>${friendly}${intro}${premium?'':'<div class="tools">'+roundName(games.length)+' · '+date26(data.schedule.tuesdays[5+stage].at)+' · 14:00'+'</div>'}<div class="roundTabs">${tabs}</div>${groups.join('')}</article>`
+ return `<article class="drawBox"><h2>${icon(13)}${title}</h2>${friendly}${intro}${premium?'':'<div class="tools">'+roundName(games.length)+' · '+date26(data.schedule.tuesdays[6+stage].at)+' · 14:00'+'</div>'}<div class="roundTabs">${tabs}</div>${groups.join('')}</article>`
 }
 function premiumAside(){
  return card(tr('participants'),data.participants.map((name,i)=>row(esc(name),i+1)).join('')||row(tr('waiting')),1)
@@ -114,3 +117,33 @@ function cupAside(){
  }).join(''),15)
 }
 
+
+function cupLeaders107(){
+ const seeds=nationalSeeds().map((c,i)=>({...c,seed:i+1,mine:c.id===0}))
+ const counts={goal:new Map(),save:new Map()},bots=new Map()
+ for(const [r,round] of cupRounds29(seeds,false).entries()){
+  const at=data.schedule.tuesdays[6+r].at
+  if(at+7200000>data.marketplace.now)break
+  for(const match of round){
+   if(!match.score)continue
+   const clubs=[match.a,match.b]
+   const ids=clubs.map(c=>c.id??128+c.seed)
+   const actual=clubs.some(c=>c.mine)&&data.schedule.rankings?.cup[round.length]
+   const events=actual||neutralGame34(ids[0],ids[1],at).leaders
+   for(const [side,id,type,player] of events){
+    const index=actual&&match.b.mine?1-side:side
+    const club=clubs[index],key=club.seed+'-'+id
+    const list=counts[type]
+    if(!list.has(key)){
+     if(!player&&!bots.has(ids[index]))bots.set(ids[index],Object.values(rivalSheet(ids[index]).players))
+     const name=player||bots.get(ids[index])[id%100]?.name||'BOT'
+     list.set(key,{name,team:club.name,n:0})
+    }
+    list.get(key).n++
+   }
+  }
+ }
+ return ['goal','save'].map(k=>card(tr(k==='goal'?'scorers':'saves34')+' · TOP 5',
+  [...counts[k].values()].sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name)).slice(0,5).map((p,i)=>
+  `<div class="scorer"><span>${i+1}</span><div>${esc(p.name)}<small>${esc(p.team)}</small></div><b>${p.n}</b></div>`).join('')||row(t(52)),null)).join('')
+}

@@ -16,11 +16,11 @@ test('Five-minute minimum, linear age difference and 102-day birthday',()=>{
  const target=projectGrowth({age:15,days:0,level:1,target:5,minutes:90,trainer:4,leader:7,assistant:0,intensity:80,next:thu+3*dayMS+3*3600000,tick:thu-dayMS})
  assert.deepEqual(target.map(g=>g.sessions),[2,3,5,6])
 })
-test('15 weeks with 30 league rounds and one confirmed friendly per free Tuesday',()=>{
+test('15 weeks with 30 league rounds and one confirmed friendly per free Thursday',()=>{
  const cal=fixtures.calendar(thu,thu)
  assert.equal(cal.rounds.length,30)
  assert.equal(new Set(cal.rounds.map(g=>g.opponent)).size,15)
- assert.ok(cal.rounds.every((g,i)=>new Date(g.at).getUTCDay()===(i%2?6:4)))
+ assert.ok(cal.rounds.every((g,i)=>new Date(g.at).getUTCDay()===(i%2?6:2)))
  assert.equal(fixtures.calendar(thu,cal.start+fixtures.season).number,9)
  const db=new DatabaseSync(':memory:')
  db.exec(`CREATE TABLE users(name TEXT,seen INTEGER); INSERT INTO users VALUES('a',0),('b',0),('c',0);
@@ -28,7 +28,7 @@ test('15 weeks with 30 league rounds and one confirmed friendly per free Tuesday
  for(const mod of ['community','coach','office','premium','auction'])require('../'+mod).setup(db)
  db.prepare('UPDATE calendar SET kickoff=?').run(thu)
  fixtures.setup(db)
- const now=thu-5*dayMS,at=thu-2*dayMS
+ const now=thu-5*dayMS,at=thu
  const act=(user,action,more={})=>fixtures.manage(db,user,{action,...more},now,false)
  assert.ok(act('a','invite26',{guest:'b',at:thu+5*dayMS}).error)
  for(const name of ["a","b"])require("../coach").coach(db,name,now,{},false)
@@ -37,11 +37,11 @@ test('15 weeks with 30 league rounds and one confirmed friendly per free Tuesday
  assert.ok(act('c','accept26',{id}).error)
  assert.equal(act('b','accept26',{id}).games[0].status,1)
  assert.ok(act('c','invite26',{guest:'a',at}).error)
- fixtures.settle(db,thu)
+ fixtures.settle(db,thu+fixtures.duration)
  const result=JSON.parse(db.prepare('SELECT result FROM friendlies').get().result)
  assert.equal(result.length,2)
  assert.deepEqual(result[0].score,result[1].score)
- assert.equal(require('../coach').coach(db,'a',thu,{},false).appearances[0].at,at+fixtures.duration)
+ assert.ok(!require('../coach').coach(db,'a',thu+fixtures.duration,{},false).appearances.some(g=>g?.at===at+fixtures.duration))
  db.close()
 })
 test('Specialists, set pieces and open play share the match budget',()=>{

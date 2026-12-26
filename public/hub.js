@@ -64,19 +64,6 @@ function scoutReports(){
 function signYouth(id){
  if(confirm(tr('choose19')+' · '+basePlayer(id).name+'?'))api('signYouth',{id})
 }
-function staffPage(){
- const {members,grades}=data.office
- return `<div class="box18"><div class="tools">${tr('staffLimit')}<b>${members.length}/3</b></div><div class="staffGrid">${staff18.map((name,i)=>{
- const hired=members.includes(i)
- return `<div class="staffSlot"><button class="person18" aria-pressed="${hired}" ${!hired&&members.length>=3?'disabled':''} onclick="toggleStaff(${i})">${face18(i+8,looks18[i],'job'+i)}<b>${name}</b><small>${i===4?tr('accountant34'):terms('jobs18')[i]}</small><em>${hired?'✓':'+'}</em></button>
- ${hired?`<div class="level19">${tr('coachLvl')} ${grades[i]}/5<div>${[1,2,3,4,5].map(n=>`<button class="${grades[i]>=n?'lit':''}" aria-label="${tr('coachLvl')} ${n}" onclick="grade19(${i},${n})">${n}</button>`).join('')}</div><small class="effect21">${staffEffect21(i,grades[i])}</small></div>`:''}</div>`
- }).join('')}</div></div>`
-}
-function grade19(i,n){
- const grades=data.office.grades.slice()
- grades[i]=n
- api('hire',{members:data.office.members,grades})
-}
 let currentThread=Number(location.hash.match(/^#forum\/(\d+)$/)?.[1]||0)
 function forumHeader(p,key){
  return byline(p,key).replace('<time>','<small>Northbridge FC</small><time>')

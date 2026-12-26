@@ -1,7 +1,7 @@
 const fixtures=require('./fixtures')
 const engine=require('./public/engine')
 const {basePlayer,specialtyFor,playerName}=require('./public/progression')
-const {spiritGain,earnedShare,trainingPoints,formations,trainingMinutes,autoEleven,nextSession,dayMS,workload,ageAt}=require('./public/drills')
+const {leagueCredit,spiritGain,earnedShare,trainingPoints,formations,trainingMinutes,autoEleven,nextSession,dayMS,workload,ageAt}=require('./public/drills')
 function setup(db){
  require("./reports").setup(db)
  db.exec(`CREATE TABLE IF NOT EXISTS coaching(owner TEXT PRIMARY KEY,state TEXT);
@@ -23,6 +23,17 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
  state.zone=zone
  state.level??=1
  state.leadership??=1
+ const hasDeals=db.prepare("SELECT 1 FROM sqlite_master WHERE name='staffDeals'").get()
+ function staffing(at){
+   if(!hasDeals)return
+   const contracts=require('./contracts')
+   const roster=contracts.active(db,user,at)
+   const head=roster.find(c=>c.job===5)
+   state.level=head?.level||1
+   state.leadership=head?.leader||1
+   state.temper=head?.temper??null
+   staff=contracts.levels(roster)
+ }
  state.spirit??=5
  state.xp??={}
  const profile=zone==='UTC'?null:get('SELECT division,joined FROM offices WHERE owner=?')
@@ -47,9 +58,14 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
  const friendly=scheduled?all('SELECT * FROM friendlies WHERE (host=? OR guest=?) AND status=1 AND result IS NOT NULL AND at>=?',user,Math.min(now,state.next)-8*dayMS).map(g=>JSON.parse(g.result)[g.host===user?0:1]).filter(Boolean):[]
  const squad=all('SELECT * FROM squad WHERE owner=?')
  const ids=[...Array.from({length:35},(_,i)=>i+1),...squad.filter(r=>r.id>35).map(r=>r.id)].filter(id=>!squad.some(r=>r.id===id&&r.removed))
- function plan(type,fixture){
+ state.bans??={league:[],cup:[]}
+ function plan(type,fixture,at=now){
    fixture??=type==='cup'?'cup-8-64':'league-8-13'
    const order=JSON.parse(get('SELECT plan FROM orders WHERE owner=? AND fixture=?',fixture)?.plan||'null')
+   if(scheduled){
+    const selected=require('./selection')(ids,resolve,state,type,order,at,friendly)
+    return {...selected,order:selected}
+   }
    const formation=order?.formation||'4-4-2'
    const lineup=order?.lineup.every(id=>ids.includes(id))?order.lineup:autoEleven(ids,formation,resolve)
    const subs=lineup===order?.lineup?order.subs?.filter(s=>ids.includes(s.in))||[]:[]
@@ -71,7 +87,8 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
  state.eliminated??={}
  function finishMatch(index,at,key,opponent,number,live=false){
    if(state.played[key]&&!state.live)return
-   let {formation,lineup,subs,order}=state.live?.key===key?state.live:scheduled?plan(index?'cup':'league',key.replace(/^(\d+)-(league|cup)(\d+)$/,'$2-$1-$3')):plans[index]
+   staffing(at-fixtures.duration)
+   let {formation,lineup,subs,order}=state.live?.key===key?state.live:scheduled?plan(index?'cup':'league',key.replace(/^(\d+)-(league|cup)(\d+)$/,'$2-$1-$3'),at-fixtures.duration):plans[index]
    if(!lineup.every(Boolean))return
    let summary={},publicView,attendanceInfo
    let changes=subs.filter(s=>!s.when),score=null,crew
@@ -82,7 +99,7 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
        const p=resolve(id)
        players[id]={...p,name:p.name||playerName(id),num:squad.find(q=>q.id===id)?.num||id,...ageAt(p,state.start[id],at),xp:state.xp[id]??p.xp??0,fitness:Math.min(25,p.fitness+(state.form[id]||0)),skills:p.skills.map((_,k)=>skillValue(p,k)),stamina:state.stamina[id]??p.stamina,specialty:p.specialty===undefined?specialtyFor(p.face||id,p.role):p.specialty}
      }
-     const side={coachTemper:engine.coachTemper(user),homeColor:fixtures.homeColor(db,user,at-fixtures.duration),awayColor:fixtures.awayColor(db,user,at-fixtures.duration),formation,lineup,moves:Array(11).fill(0),effort:0,tactic:0,...order,players,bench,subs,experience:state.experience[formation]||0,doctor:staff[1],assistant:staff[2],spirit:Math.min(10,state.spirit+spiritGain[staff[0]])}
+     const side={coachTemper:state.temper??engine.coachTemper(user),homeColor:fixtures.homeColor(db,user,at-fixtures.duration),awayColor:fixtures.awayColor(db,user,at-fixtures.duration),formation,lineup,moves:Array(11).fill(0),effort:0,tactic:0,...order,players,bench,subs,experience:state.experience[formation]||0,doctor:staff[1],assistant:staff[2],spirit:Math.min(10,state.spirit+spiritGain[staff[0]])}
      const weather=engine.weatherAt(at,opponent)
      const serial=Number(key.match(/\d+$/)[0])+(index?30:0)
      if(scheduled)crew=require('./officials').assign(db,user,user+':'+key,number,serial)
@@ -107,8 +124,10 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
      delete state.live
      const events=shared?.events||engine.simulate(sides,at,crew)
      const end=engine.atMinute(sides,events,events.at(-1).minute)
+     state.bans[index?'cup':'league']=events.filter(e=>e.type==='card'&&e.dismissed&&e.side===0).map(e=>e.id)
+     state.lastXI={at,formation,lineup,zones:sides[0].zones,bench:sides[0].bench}
      const goals=events.filter(e=>e.goal&&e.side===0)
-     summary={minutes:engine.playedMinutes({sides,events},0),goals:goals.map(e=>e.id),
+     summary={noOrders:!!sides[0].noOrders,minutes:engine.playedMinutes({sides,events},0),goals:goals.map(e=>e.id),
        assists:goals.map(e=>e.setPiece===1?e.taker:e.provider).filter((id,i)=>id&&goals[i].id!==id),
        saves:events.filter(e=>e.type==='shot'&&e.side===1&&!e.goal&&!e.offside&&!e.variant).length,
        stars:Object.fromEntries(end.sides[0].lineup.map((id,i)=>[id,end.stats[0].stars[i]]))}
@@ -143,8 +162,43 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
    const game={at,formation,zones:order?.zones,lineup,changes,score,index,crew,opponent,...summary}
    for(const [id,minutes] of trainingMinutes([game],6))state.xp[id]=Math.min(25,(state.xp[id]??resolve(id).xp??0)+engine.experienceGain(index?"cup":"league"))
    state.appearances[key]=game
+   if(scheduled&&!bot&&!index)train([game],at)
  }
- const firstGame=fixtures.calendar(kickoff,kickoff,zone).tuesdays[5].at
+ function train(matches,at){
+   const trainees=trainingMinutes(matches,state.skill)
+   trainees.forEach((minutes,id)=>{
+     if(!ids.includes(id))return
+     if(state.start[id]>at)return
+     const p=resolve(id),k=state.skill,key=id+'-'+k
+     const old=skillValue(p,k),{age}=ageAt(p,state.start[id],at)
+     const stamina=state.stamina[id]??p.stamina
+     const entry=state.week[key]??={id,skill:k,minutes:0,old,stamina}
+     state.trainingLoad??={}
+     const prior=state.trainingLoad[id]||0
+     state.trainingLoad[id]=prior+minutes
+     minutes=leagueCredit(prior,minutes)
+     entry.minutes+=minutes
+     const need=workload(age,old,state.level,state.leadership)
+     entry.level=old
+     if(age>35){
+       // Maintenance offsets part of the weekly decline, never all of it.
+       state.maintenance[id]=(state.maintenance[id]||0)+state.intensity/100*(minutes/90)
+     }else if(old<25&&state.intensity){
+       const earned=trainingPoints(state.intensity,staff[2])*minutes/90
+       state.progress[key]=earnedShare(state,key,age,old)*need+earned
+       state.targets[key]=need
+       if(state.progress[key]>=need-1e-8){
+         entry.level++
+         state.progress[key]=entry.level===25?0:Math.max(0,state.progress[key]-need)
+         state.targets[key]=entry.level===25?0:workload(age,entry.level,state.level,state.leadership)
+         run('INSERT INTO upgrades VALUES(?,?,?,?)','group-'+at+'-'+id,id,k)
+         run('INSERT OR REPLACE INTO alerts VALUES(?,?,?)',id,k)
+       }
+     }
+     entry.energy=stamina
+   })
+ }
+ const firstGame=fixtures.calendar(kickoff,kickoff,zone).rounds[12].at
  let processed=state.lastFixture??Math.max(firstGame-1,(profile?.joined||0)-1,Math.min(now,state.next)-7*dayMS)
  function atTime(at){
    if(scheduled){
@@ -155,6 +209,10 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
        const end=g.at+fixtures.duration
        if(end<=processed||g.at>at||g.at<firstGame)continue
        if(g.cup&&state.eliminated[active.number])continue
+       if(g.cup&&g.cup<128){
+         const score=state.appearances[active.number+'-cup'+g.cup*2]?.score
+         if(!score||score[0]<=score[1])continue
+       }
        const key=active.number+'-'+(g.cup?'cup'+g.cup:'league'+g.round)
        finishMatch(g.cup?1:0,end,key,g.opponent||128+2*g.cup,active.number,end>at)
        if(end>at){
@@ -167,7 +225,7 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
        played('friendly'+game.at,game.formation)
        state.spirit=engine.moodAfter(state.spirit,game.effort)
      }
-     const recent=[...Object.values(state.appearances),...friendly].filter(g=>g.at<=at&&g.at>at-fixtures.week)
+     const recent=Object.values(state.appearances).filter(g=>g.index===0&&g.at<=at&&g.at>at-fixtures.week)
      if(recent.length)return recent
      return []
    }
@@ -177,7 +235,7 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
      const result=state.appearances[index?'cup64':'league13']
      return result&&at>=result.at&&at<result.at+7*dayMS?result:plan
    })
-   return selected
+   return selected.slice(0,1)
  }
  if(state.next<=now&&!bot){
    db.exec('BEGIN')
@@ -186,34 +244,8 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
        const at=state.next
        state.next=nextSession(at,zone)
        const matches=atTime(at)
-       const trainees=trainingMinutes(matches,state.skill)
-       trainees.forEach((minutes,id)=>{
-         if(!ids.includes(id))return
-         if(state.start[id]>at)return
-         const p=resolve(id),k=state.skill,key=id+'-'+k
-         const old=skillValue(p,k),{age}=ageAt(p,state.start[id],at)
-         const stamina=state.stamina[id]??p.stamina
-         const entry=state.week[key]??={id,skill:k,minutes:0,old,stamina}
-         entry.minutes+=minutes
-         const need=workload(age,old,state.level,state.leadership)
-         entry.level=old
-         if(age>35){
-           // Maintenance offsets part of the weekly decline, never all of it.
-           state.maintenance[id]=(state.maintenance[id]||0)+state.intensity/100*(minutes/90)
-         }else if(old<25&&state.intensity){
-           const earned=trainingPoints(state.intensity,staff[2],minutes)
-           state.progress[key]=earnedShare(state,key,age,old)*need+earned
-           state.targets[key]=need
-           if(state.progress[key]>=need-1e-8){
-             entry.level++
-             state.progress[key]=entry.level===25?0:Math.max(0,state.progress[key]-need)
-             state.targets[key]=entry.level===25?0:workload(age,entry.level,state.level,state.leadership)
-             run('INSERT INTO upgrades VALUES(?,?,?,?)','group-'+at+'-'+id,id,k)
-             run('INSERT OR REPLACE INTO alerts VALUES(?,?,?)',id,k)
-           }
-         }
-         entry.energy=stamina
-       })
+       staffing(at)
+       if(!scheduled)train(matches,at)
        {
          state.spirit=Math.max(1,state.spirit*.97)
          const played=matches.map(g=>trainingMinutes([g],6))
@@ -257,6 +289,7 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
          }
          run('INSERT OR REPLACE INTO weekly VALUES(?,?,?)',at,JSON.stringify(Object.values(state.week)))
          state.week={}
+         state.trainingLoad={}
          state.maintenance={}
        }
      }
@@ -265,7 +298,8 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
    }catch(e){db.exec('ROLLBACK');throw e}
  }
  const appearances=atTime(now).map(plan=>plan.changes?plan:null)
- const seasonNumber=fixtures.calendar(kickoff,now).number
+ staffing(now)
+ const seasonNumber=fixtures.calendar(kickoff,now,zone).number
  const scores=Object.fromEntries(Object.entries(state.appearances).filter(([key])=>key.startsWith(seasonNumber+'-')).map(([key,g])=>[key.split('-')[1],g.score]))
  for(const [key,g] of Object.entries(state.appearances))if(g.at<now-fixtures.season)delete state.appearances[key]
  if(bot)state.next=nextSession(now,zone)

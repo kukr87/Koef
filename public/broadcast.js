@@ -75,8 +75,8 @@ function shotText24(event,team){
  const word=terms('whistles'),player=team.players[event.id]
  const provider=team.players[event.provider]||player
  const setup=[team.name,event.setPiece!=null?terms('dead26')[event.setPiece]:terms('zoneLabels')[4+lane],counter?word[6]:'',creative?word[7]+' · '+terms('specialties')[provider.specialty]+(provider===player?'':' · '+provider.name):''].filter(Boolean)
- const heading=creative&&player.specialty===4
- const extra=event.blunder?tr('blunder48')+' ':heading?(event.minute%2?terms('dead26')[1]:terms('dead26')[0])+' · '+terms('special48')[4]:creative?terms('special48')[player.specialty]+' ':''
+ const heading=creative&&provider.specialty===4
+ const extra=event.blunder?tr('blunder48')+' ':heading?(event.minute%2?terms('dead26')[1]:terms('dead26')[0])+' · '+terms('special48')[4]:creative?terms('special48')[provider.specialty]+' ':''
  if(GoalReplay.eligible(event)){
    const [direction,finish]=GoalReplay.words(event,lang)
    const added=event.addedMinute===1?tr('added47')+' +'+event.addedTotal+'′. ':''
@@ -120,6 +120,7 @@ function call16(event,sides){
    return team.name+' · '+tr('head45')+' '+coach.name+' '+terms('conduct61')[event.reason]+'. '+(event.second?tr('sentOff61')+'. '+tr('loss61'):tr('yellow32'))+'.'
  }
  if(type==='stoppage')return tr('added47')+' +'+event.added+'′.'
+ if(type==='confusion'&&event.loss<0)return team.name+' · '+tr('rest110')+' +5%'
  if(type==='confusion')return team.name+' · '+tr('confusion34')+' −'+event.loss+'%'
  if(!team)return word[['kick','half','resume','end'].indexOf(type)]
  const player=team.players[id]
@@ -210,3 +211,5 @@ setInterval(()=>{
  if(page===22&&main&&afterWhistle47(game)>=13000&&main.dataset.minute!=='null')return render()
  if(page===22&&main&&main.dataset.minute!=='null'&&(main.dataset.intro!==String(entrance41(game)?.index??10)||(!document.activeElement.matches('.pick20 select')&&main.dataset.minute+':'+main.dataset.pending!==tick)))refresh16()
 },100)
+
+dictionary.rest110=['После перерыва все линии восстановили','After the break all lines regain','Après la pause, toutes les lignes récupèrent','Tras el descanso, todas las líneas recuperan','Nach der Pause erholen sich alle Linien um','Após o intervalo, todas as linhas recuperam']

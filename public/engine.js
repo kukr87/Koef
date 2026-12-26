@@ -52,7 +52,7 @@ const MatchEngine=(()=>{
    if(positions.some(({line,x},i)=>Math.abs(x)>(line===0?0:line===3?1:2)||
      (i&&positions[i-1].line===line&&positions[i-1].x>=x)))return false
    if(!Array.isArray(bench)||bench.length!==6||new Set([...lineup,...bench.filter(Boolean)]).size!==11+bench.filter(Boolean).length)return false
-   if(!Number.isInteger(tactic)||tactic<0||tactic>6||![0,1,2].includes(effort))return false
+   if(!Number.isInteger(tactic)||tactic<0||tactic>5||![0,1,2].includes(effort))return false
    if(!Array.isArray(moves)||moves.length!==11||!moves.every((m,i)=>positions[i].moves.includes(m)))return false
    if(!Array.isArray(subs)||subs.length>5)return false
    const used=new Set()
@@ -81,7 +81,7 @@ const MatchEngine=(()=>{
  function centerPercent(team){
    if(team.tactic===3)return 70+directionBonus(tacticLevel(team))
    if(team.tactic===4)return 30-directionBonus(tacticLevel(team))
-   return team.tactic===6?55:35
+   return 35
  }
  function counterQuota(level,seed){
    const draw=random(Math.imul(seed^(seed>>>16),0x6a09e667)>>>0)
@@ -103,6 +103,10 @@ const MatchEngine=(()=>{
    const exp=taker.xp||0
    return (attack-keeper.skills[6])/Math.max(1,attack)>( (keeper.xp||0)-exp)/Math.max(1,exp)+1e-9
  }
+ const formationChanges={35:10,46:-5,70:10}
+ function formationPenalty(minute){
+   return minute>=70?15:minute>=46?5:minute>=35?10:0
+ }
  function rate(team,minute=0){
    if(team.frames){
      const [z,stars]=team.frames[minute]
@@ -116,7 +120,8 @@ const MatchEngine=(()=>{
      const skills=matchSkills(p,team)
      const [g,d,h,a,w,pass]=skills
      const elapsed=Math.max(0,minute-(team.entered?.[id]||0))
-     const condition=Math.max(.5,1-elapsed/90*(.265-.008*p.stamina+.018*Math.max(0,(p.age??25)-33))*pace)
+     const fatigue=elapsed/90*(.265-.008*p.stamina+.018*Math.max(0,(p.age??25)-33))*pace
+     const condition=1-.75*Math.min(.5,fatigue)
      const scale=condition*(1+(p.fitness-20)*.012)
      // Each player has a separate seven-zone budget. Apply tactical
      // multipliers first, then redistribute only that player's contribution.
@@ -146,7 +151,6 @@ const MatchEngine=(()=>{
      }
      if(team.tactic===3){v[0]*=.9;v[2]*=.9}
      if(team.tactic===4)v[1]*=.9
-     if(team.tactic===6){v[3]*=1.05;v[5]*=.94}
      function shift(from,to,fraction=.25){
        const amount=v[from]*fraction
        v[from]-=amount
@@ -164,9 +168,10 @@ const MatchEngine=(()=>{
      v.forEach((value,k)=>z[k]+=value*scale)
      stars.push(playerStars(p,s.line,condition,skills))
    })
+   if(team.noOrders)for(let k=0;k<7;k++)z[k]*=.8
    if(team.coachOff)for(let k=0;k<7;k++)z[k]*=.9
    z[3]*=midfield(team.spirit??10)*effort
-   if(team.experience<=2&&minute>=35)for(let i=0;i<7;i++)z[i]*=minute>=80?.75:.85
+   if(team.experience<=2)for(let i=0;i<7;i++)z[i]*=1-formationPenalty(minute)/100
    return {z,total:z.reduce((a,b)=>a+b,0),stars}
  }
  function share(a,b){return a+b?a/(a+b):.5}
@@ -252,15 +257,46 @@ const MatchEngine=(()=>{
    const roll=random(Math.imul(seed^(seed>>>16),0x45d9f3b))(100)
    return roll<20?1:roll<55?2:roll<85?3:roll<95?4:5
  }
- // Open-play conversion anchors. Experience shifts the chance by at most four points.
- function conversion(ratio,actor,keeper){
-   if(ratio<.28)return 0
-   const curve=[[.28,0],[.30,.06],[.40,.22],[.50,.50],[.80,.80],[1,1]]
+ // Ratio compares a single attacking lane with the facing defensive lane.
+ const curve=[[.30,0],[.40,.22],[.50,.52],[.60,.78],[.70,.90],[.80,.95],[.90,.98],[1,.99]]
+ function conversion(ratio,actor,keeper,power=100){
+   if(ratio<=.28+1e-12||power<=0)return 0
    ratio=Math.min(1,ratio)
-   const i=curve.findIndex(([x],j)=>j&&x>=ratio)
+   if(ratio>=1&&power>=100)return 1
+   const delta=(actor.xp||0)-(keeper.xp||0)
+   // At 30:70 only an experience lead above ten can unlock a finish.
+   const rare=.125*Math.max(0,Math.min(1,(delta-10)/15))
+   if(Math.abs(ratio-.30)<1e-12)return rare
+   if(ratio<.30)return rare*(ratio-.28)/.02
+   if(ratio<.40)return rare+(.22+.12*Math.max(-1,Math.min(1,delta/25))-rare)*(ratio-.30)/.10
+   const i=curve.findIndex(([x])=>x>=ratio)
    const [a,b]=curve[i-1],[x,y]=curve[i]
-   const base=ratio===x?y:b+(y-b)*(ratio-a)/(x-a)
-   return Math.min(1,base+(Math.min(1,base*5))*.04*((actor.xp||0)-(keeper.xp||0))/25)
+   const base=ratio===1 ? .80+.002*power : ratio===x?y:b+(y-b)*(ratio-a)/(x-a)
+   const gap=Math.max(-1,Math.min(1,delta/25))
+   return base+gap*Math.min(.12,base*.5,(1-base)*(gap>0?.9:2))
+ }
+ // Draw the playing line first so adding forwards doesn't multiply their share.
+ function shooter(team,lines,active,draw,corner=false,exclude=null,direct=false){
+   const groups=[[],[],[],[]]
+   lines.forEach(({line},i)=>{
+     const id=team.lineup[i]
+     if(active.includes(id)&&id!==exclude&&(corner||line&&team.players[id].role!==0))groups[line].push(id)
+   })
+   const weights=[corner?19:0,13,35,50]
+   let ticket=draw(groups.reduce((n,g,i)=>n+(g.length?weights[i]:0),0))
+   for(const [line,ids] of groups.entries()){
+     if(!ids.length)continue
+     if((ticket-=weights[line])>=0)continue
+     if(direct){
+       const best=Math.max(...ids.map(id=>team.players[id].skills[6]))
+       const candidates=ids.filter(id=>team.players[id].skills[6]===best)
+       return candidates[draw(candidates.length)]
+     }
+     const headers=corner?ids.filter(id=>team.players[id].specialty===4):[]
+     const pool=headers.length?headers:ids
+     return pool[draw(pool.length)]
+   }
+   return active.find(id=>id!==team.lineup[0]&&id!==exclude)
  }
  function coachTemper(key){
    let n=17
@@ -297,7 +333,7 @@ const MatchEngine=(()=>{
    const balances=new Map()
    return (side,ratio,chance)=>{
      // Keep low-percentage attempts separate from clear chances.
-     const key=side*10+Math.floor(ratio*10)
+     const key=side*11+Math.floor(ratio*10)
      if(!balances.has(key))balances.set(key,{phase:draw(1000000)/1000000,balance:0})
      const bucket=balances.get(key)
      const before=bucket.balance
@@ -332,6 +368,8 @@ const MatchEngine=(()=>{
    }
    const rand=random(seed),teams=structuredClone(input),events=[],score=[0,0],attempts=[0,0]
    const {factor,limit:shotLimit,stats:initial}=preview(teams)
+   const positions=teams.map(t=>layout(t.formation,t.zones))
+   const finishDraw=random(Math.imul(seed^(seed>>>16),0x62ab3915))
    const unlucky=upsetSide(initial,seed),convert=finishingPool(seed)
    const creativity=teams.filter(t=>t.tactic===5).length
    const forecast=random(Math.imul(seed^(seed>>>16),0x98764321))
@@ -387,7 +425,7 @@ const MatchEngine=(()=>{
    const injury=2+medical(87)
    // Reserve two extra incidents for fouls, VAR reversals and direct reds.
    let warningsLeft=yellowTarget(seed)
-   const blocked=new Set([35,45,46,80,injury,...teams.flatMap(t=>t.subs.map(s=>s.minute))])
+   const blocked=new Set([35,45,46,70,injury,...teams.flatMap(t=>t.subs.map(s=>s.minute))])
    const stops=Array.from({length:85},(_,i)=>i+4).filter(m=>!blocked.has(m)&&!chances.includes(m)&&!chances.includes(m-1))
    const sanctions=new Set(Array.from({length:warningsLeft+2},()=>stops.splice(cards(stops.length),1)[0]))
    const conduct=touchline(teams,seed)
@@ -423,8 +461,10 @@ const MatchEngine=(()=>{
    let homeTarget=.1+budget(8000)/10000,regularHome=0,freeLeft=free
    record(0,'kick')
    for(let minute=1;minute<=Math.max(90,89+late.added);minute++){
-     if(minute===35||minute===80)teams.forEach((t,side)=>{if(t.experience<=2)record(minute,'confusion',{side,loss:minute===35?15:25})})
      if(minute===46)record(minute,'resume')
+     if(formationChanges[minute])teams.forEach((t,side)=>{
+       if(t.experience<=2)record(minute,'confusion',{side,loss:formationChanges[minute],penalty:formationPenalty(minute)})
+     })
      teams.forEach((t,side)=>{
        const available=id=>id&&!used[side].has(id)
        function change(out,id,reason){
@@ -524,21 +564,20 @@ const MatchEngine=(()=>{
        const defenders=opponent.lineup.filter(id=>!opponent.dismissed?.includes(id))
        const forwards=t.lineup.slice(11-Number(t.formation.at(-1))).filter(id=>active.includes(id))
        if(!forwards.length)forwards.push(active.at(-1))
-       const taker=active.includes(t.taker)?t.taker:active.reduce((best,id)=>t.players[id].skills[6]>t.players[best].skills[6]?id:best)
        const provider=creative?pools[side][rand(pools[side].length)]:null
-       const headers=active.filter(id=>t.players[id].specialty===4)
-       const id=creative?provider:setPiece!==null&&setPiece!==1?taker:setPiece===1&&headers.length?headers[0]:forwards[rand(forwards.length)]
+       const taker=active.includes(t.taker)?t.taker:shooter(t,positions[side],active,finishDraw,false,null,true)
+       const id=setPiece===null?shooter(t,positions[side],active,finishDraw):setPiece===1?shooter(t,positions[side],active,finishDraw,true,taker):taker
        const keeper=opponent.players[defenders[0]]
        const ratio=share(power,def)
-       const ordinary=setPiece===null&&!creative&&!error
-       const chance=luckyKick?1:ordinary?conversion(ratio,t.players[id],keeper):
-         creative||error||setPiece===1&&headers.includes(id)?xpChance(t.players[id],keeper):Number(standard(t.players[taker],keeper))
+       const ordinary=setPiece===null
+       const chance=luckyKick?1:ordinary?conversion(ratio,t.players[id],keeper,power):
+         setPiece===1?xpChance(t.players[id],keeper):Number(standard(t.players[taker],keeper))
        const roll=minute<90?rand(10000):0
        if(!luckyKick&&minute<90&&factor<1&&press(1000000)>=keep*1000000)continue
-       const pool=ordinary&&chance>0?convert(side,ratio,chance):null
-       let finish=ordinary?!!pool&&(minute>=90||pool.finish):roll<chance*10000
-       if(unlucky===side)finish=false
-       else if(unlucky>=0&&!score[side]&&chance>0)finish=true
+       const pool=ordinary&&chance>0&&chance<1?convert(side,ratio,chance):null
+       let finish=ordinary?chance===1||!!pool&&(minute>=90&&ratio>.30||pool.finish):roll<chance*10000
+       if(unlucky===side&&!(ordinary&&chance===1))finish=false
+       else if(unlucky>=0&&!score[side]&&chance>0&&(!ordinary||ratio>.30))finish=true
        attempts[side]++
        let decision
        if(setPiece===2){
@@ -562,7 +601,7 @@ const MatchEngine=(()=>{
          }
        }else if(setPiece===null&&finish&&minute<90&&!creative&&!error){
          // Once a full goal has accrued, use a clean onside chance.
-         const clear=pool?.due||unlucky>=0
+         const clear=ratio<=.30||chance>=.75||pool?.due||unlucky>=0
          const off=video(100)<19&&!clear
          decision=call('line',off?'offside':'goal',minute,1+(side+(minute>45?1:0))%2,clear)
        }
@@ -578,7 +617,7 @@ const MatchEngine=(()=>{
        if(goal)score[side]++
        const variant=setPiece!=null&&!goal?0:rand(4)
        const clip=goal?{replayId:replay(100)}:!offside&&variant===0?{saveReplayId:saves(100)}:{}
-       record(minute,'shot',{...clip,...(minute>=90?{addedMinute:minute-89,addedTotal:late.added}:{}),side,id,lane,decision,counter:counter&&setPiece===null,creative,blunder:error?.id,provider,setPiece,taker,goal,offside,variant,chance})
+       record(minute,'shot',{...clip,...(minute>=90?{addedMinute:minute-89,addedTotal:late.added}:{}),side,id,line:positions[side][t.lineup.indexOf(id)].line,lane,decision,counter:counter&&setPiece===null,creative,blunder:error?.id,provider,setPiece,taker,goal,offside,variant,chance})
      }
      if(minute===45)record(minute,'half')
    }

@@ -64,3 +64,11 @@ button.fixture{width:100%;padding:0}
 .kitEdit .pairKits{grid-template-columns:repeat(2,minmax(0,1fr))}
 .kitEdit .pattern46{display:grid;gap:6px;text-align:left}
 .pattern46 select{width:100%;min-width:0;font:inherit;color:#ffeab9;background:#101216;border:1px solid #75613a;padding:9px 4px;border-radius:7px}
+.honourShelf .award{padding:5px 0;min-width:0}
+.honourShelf .award svg{width:95%;height:auto}
+.honourShelf .awards{position:relative;overflow:visible}
+.honourShelf .award:is(:hover,:focus){z-index:2;border-color:#dbac52}
+.honourShelf .award span{width:138px;left:50%;transform:translateX(-50%);bottom:72%;text-align:center;white-space:normal}
+.honourShelf .award:nth-child(5n+1) span{left:0;transform:none}
+.honourShelf .award:nth-child(5n) span{left:auto;right:0;transform:none}
+.stars107 b{color:#ffda86;font-variant-numeric:tabular-nums}

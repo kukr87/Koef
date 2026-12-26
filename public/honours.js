@@ -30,8 +30,8 @@ function kitInk(color=kitColor(0)){
 function shieldArt(i,style){
   style??=i?seat48(i):data.club
   if(style?.design)return Crest83.art(style.design)
-  const fill=i?1:style?.shield??1
-  const ink=i?0:style?.letter??0
+  const fill=style?.shield??1
+  const ink=style?.letter??0
   return `<path d="M32 3 61 12V34Q61 56 32 69Q3 56 3 34V12Z" fill="${palette[fill]}" stroke="#fff" stroke-width="3"/>
   <text x="32" y="49" text-anchor="middle" font-family="Arial" font-weight="900" font-size="39" fill="${palette[ink]}" stroke="${kitInk(palette[ink])}" stroke-width="1.1" paint-order="stroke">${teams[i][0]}</text>`
 }
@@ -118,18 +118,26 @@ function transferRows(count,year=0){
    <div>${money(s.fee)}<small>${s.season<8?tr('sample')+' · ':''}${t(30)} ${season48(s.season)}</small></div></div>`).join('')
 }
 function trophy([year,league],index){
-  const title=(league?division(league):t(13))
-  const label=terms('stages')[0]+' · '+title+(year?' · '+t(30)+' '+season48(year):' · DEMO')
+  const title=lang===0?['Кубок страны','Премьер-лига','Вторая лига','Третья лига','Четвёртая лига','Пятая лига','Шестая лига','Седьмая лига','Восьмая лига'][league]||division(league):league?division(league):t(13)
+  const label=title+(year?' · '+t(30)+' '+season48(year):' · '+(lang?'Preview':'Образец'))
   const metal=[
     ['#935315','#fff5bd','#f2a332'],['#86460f','#fff8b3','#ffbd35'],
-    ['#4e6586','#f1fbff','#99aecb'],['#7a3521','#ffd5a4','#d28051']
+    ['#4e6586','#f1fbff','#99aecb'],['#7a3521','#ffd5a4','#d28051'],
+    ['#284675','#e2f6ff','#62b4de'],['#12665f','#d6fff1','#4db794'],
+    ['#70384b','#ffe3ce','#de8291'],['#553477','#fbecff','#ba9de5'],
+    ['#354448','#d9edef','#84a4ae']
    ][league]||["#394551","#d5dfe9","#778491"]
   const shape=[
     'M24 21H76L67 33C90 68 58 58 50 76C42 58 10 68 33 33Z',
     'M16 10L32 19L39 6L50 18L61 6L68 19L84 10L81 28Q78 64 50 74Q22 64 19 28Z',
     'M22 12L50 29L78 12L70 55L50 72L30 55Z',
-    'M12 25H88L78 48L50 71L22 48Z'
-  ][league%4]
+    'M12 25H88L78 48L50 71L22 48Z',
+    'M24 12H76L70 22L79 41L57 72H43L21 41L30 22Z',
+    'M19 13Q50 29 81 13L69 31Q79 62 50 73Q21 62 31 31Z',
+    'M30 7L50 19L70 7L76 52L50 74L24 52Z',
+    'M15 17H85Q68 34 70 49L50 72L30 49Q32 34 15 17Z',
+    'M26 10H74V47Q74 67 50 74Q26 67 26 47Z'
+  ][league]||'M22 12H78L64 65H36Z'
   const id='prize'+year+'-'+league+'-'+index
   return `<button class="award" aria-label="${label}" title="${label}">
    <svg viewBox="0 0 100 112">
@@ -143,12 +151,21 @@ function trophy([year,league],index){
    <rect x="33" y="97" width="34" height="8" rx="2"/>
    ${league===0?'<path d="M24 19Q50 -6 76 19Z"/><circle cx="50" cy="6" r="5"/>':league===1?'<path d="M21 17L16 3 37 12 50 1 63 12 84 3 79 17Z"/>':''}
    </g><path d="M31 32L37 51L44 60Z" fill="#fff9"/>
-   <text x="50" y="54" text-anchor="middle" fill="#482b15" font-size="22" font-weight="900">${league?['','I','II','III'][league]||league:'★'}</text>
-   </svg><small>${year?season48(year):"★"}</small><span>${label}</span></button>`
+   <text x="50" y="54" text-anchor="middle" fill="#482b15" font-size="${league>6?14:20}" font-weight="900">${league?['','I','II','III','IV','V','VI','VII','VIII'][league]||league:'★'}</text>
+   </svg><small>${year?season48(year):"–"}</small><span>${label}</span></button>`
 }
 function earned(){
- const awards=seasons.filter(([year])=>year>=8).flatMap(([year,league,place,,stage])=>[...(place===1?[[year,league]]:[]),...(stage===0?[[year,0]]:[])])
- return awards.concat([[0,1],[0,2],[0,3],[0,4],[0,0],[0,5],[0,2],[0,3],[0,1],[0,0]].slice(0,Math.max(0,10-awards.length)))
+ const awards=[]
+ for(const item of data.office.leagueArchive||[]){
+  if(item.table[0]?.id===0&&item.table[0].tier)awards.push([item.season,item.table[0].tier])
+ }
+ for(const year of data.office.cupWins||[])awards.push([year,0])
+ if(data.schedule.rounds.at(-1).at+7200000<=data.marketplace.now&&leagueData(8).table[0].id===0)
+  awards.push([data.schedule.number,data.office.sponsor.division])
+ awards.sort((a,b)=>b[0]-a[0])
+ // Keep unearned designs visible as previews without a season number.
+ const catalogue=[1,2,3,4,5,6,7,8,0].map(n=>[0,n])
+ return awards.concat(catalogue.filter(([,n])=>!awards.some(a=>a[1]===n)))
 }
 function clubSidebar(){
   const more=fn=>`<button class="more" onclick="${fn}()">${tr('full')} →</button>`

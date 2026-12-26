@@ -5,17 +5,17 @@ test('Open chances accumulate by side, respect the threshold and reflect experie
  const p={xp:10},senior={xp:23}
  assert.equal(E.conversion(.279,senior,p),0)
  assert.equal(E.conversion(.28,p,p),0)
- assert.equal(E.conversion(.3,p,p),.06)
+ assert.equal(E.conversion(.3,p,p),0)
  assert.equal(E.conversion(.4,p,p),.22)
  assert.ok(E.conversion(.5,senior,p)>.5)
  assert.ok(E.conversion(.5,p,senior)<.5)
  for(let seed=0;seed<250;seed++){
   const roll=E.finishingPool(seed)
-  for(const [ratio,n,count] of [[.5,4,2],[.8,5,4]]){
+  for(const [ratio,n,count] of [[.5,25,13],[.8,20,19]]){
    const chance=E.conversion(ratio,p,p)
    const shots=Array.from({length:n},()=>roll(0,ratio,chance).finish)
    assert.equal(shots.filter(Boolean).length,count)
-   if(ratio===.5)assert.equal(shots[0]+shots[1],1)
+   if(ratio===.5)assert.ok([1,2].includes(shots.slice(0,3).filter(Boolean).length))
   }
  }
 })
@@ -78,4 +78,32 @@ test('A surprise loss works on either side even for a large favourite and is ann
   assert.match(ctx.call16(end,pair),/сенсация.*Northbridge/)
   assert.equal(ctx.call16({...end,upset:false},pair),'Обычный финал')
  }
+})
+test('Lane conversion anchors and rare finishes near the 28% cutoff',()=>{
+ const low={xp:0},high={xp:25}
+ for(const [ratio,chance] of [[.5,.52],[.6,.78],[.7,.9],[.9,.98]])assert.equal(E.conversion(ratio,low,low),chance)
+ assert.equal(E.conversion(1,low,high,100),1)
+ assert.ok(Math.abs(E.conversion(1,low,low,90)-.98)<1e-10)
+ assert.equal(E.conversion(.28,high,low),0)
+ assert.equal(E.conversion(.3,{xp:10},low),0)
+ assert.equal(E.conversion(.3,high,low),.125)
+ assert.equal(E.conversion(.5,high,low,0),0)
+ for(let seed=0;seed<100;seed++){
+   const draw=E.finishingPool(seed)
+   assert.equal(Array.from({length:8},()=>draw(0,.30,.125).finish).filter(Boolean).length,1)
+ }
+})
+test('Open play compares each lane to the opposite defence and never uses the keeper',()=>{
+ const sides=[E.rival(1),E.rival(2)],seen=new Set()
+ for(const t of sides)t.frames=Array(100).fill([[0,40,72,50,28,60,100],Array(11).fill(1)])
+ for(let seed=0;seed<100;seed++){
+  for(const e of E.simulate(sides,seed,{...require('../public/officials').assignment('GB',1,8,seed)},{noInjuries:true})){
+   if(e.type!=='shot'||e.setPiece!==null)continue
+   seen.add(e.lane)
+   assert.notEqual(e.line,0)
+   assert.equal(e.chance,[0,.78,1][e.lane])
+   if(e.lane!==1)assert.equal(e.goal,e.lane===2)
+  }
+ }
+ assert.equal(seen.size,3)
 })

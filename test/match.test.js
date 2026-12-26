@@ -102,7 +102,7 @@ test('A striker adds one point per attack and half a point per wing skill',()=>{
 })
 test('Every allowed arrow conserves points for all formations and tactics',()=>{
  for(const formation of require('../public/drills').formations){
-   for(let tactic=0;tactic<=6;tactic++){
+   for(let tactic=0;tactic<=5;tactic++){
      const t={...sheet(),formation,tactic}
      const base=engine.rate(t,45)
      engine.layout(formation).forEach(({moves},i)=>{
@@ -181,4 +181,18 @@ test('Yellow cards follow the match-wide distribution, including dives and secon
   const warnings=events.filter(e=>e.type==='card'&&e.yellow)
   assert.equal(warnings.length,engine.yellowTarget(seed),'seed '+seed)
  }
+})
+
+test('Removed tactic cannot be submitted',()=>assert.equal(engine.valid({...sheet(),tactic:6}),false))
+test('Stars and line contributions lose 25% less to fatigue, substitutes start fresh',()=>{
+ const t=sheet()
+ t.experience=3
+ const base=engine.rate(t),end=engine.rate(t,90)
+ const factor=1-.75*(.265-.008*20)
+ assert.ok(Math.abs(end.total/base.total-factor)<1e-9)
+ assert.ok(Math.abs(end.stars[0]/base.stars[0]-factor)<1e-9)
+ t.players[1].age=38
+ assert.ok(engine.rate(t,90).stars[0]<end.stars[0])
+ t.entered={1:90}
+ assert.equal(engine.rate(t,90).stars[0],base.stars[0])
 })

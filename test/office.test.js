@@ -35,7 +35,11 @@ test('staff and region constraints exclude guests and bots from rankings',()=>{
  const hire=members=>read({action:'hire',members})
  assert.equal(hire([0,1,2,3]).error,1)
  assert.equal(hire([0,0]).error,1)
- assert.deepEqual(hire([3,1,2]).members,[3,1,2])
+ const sign=job=>read({action:'hire',mode:'sign',level:1,years:1,job})
+ sign(3);sign(1)
+ assert.deepEqual(sign(2).members,[3,1,2])
+ assert.equal(sign(0).error,1)
+ assert.equal(sign(5).contracts.length,4)
  assert.equal(Object.keys(countries).length,100)
  assert.equal(Object.keys(countries)[0],'RU')
  for(const c of Object.values(countries))assert.ok(Object.keys(c.regions).length&&c.brands.length>=2)
@@ -82,9 +86,9 @@ test('online leagues, new staff and level selection',()=>{
  assert.equal(read().activity[0].n,1)
  assert.equal(read({},45000).activity.length,0)
  assert.deepEqual(read().members,[])
- const hire={action:'hire',members:[1],grades:[1,5,1,1]}
+ const hire={action:'hire',mode:'sign',job:1,level:5,years:1}
  assert.equal(read(hire).grades[1],5)
- assert.equal(read({...hire,grades:[1,6,1,1]}).error,1)
+ assert.equal(read({...hire,job:2,level:6}).error,1)
  assert.equal(read().grades[1],5)
 })
 test('all four sectors expand independently without waiting',()=>{
@@ -126,4 +130,30 @@ test('Each of one to three scouts offers a separate pair and a single signing',(
    assert.equal(db.prepare('SELECT COUNT(*) n FROM squad').get().n,n)
    db.close()
  }
+})
+test('Coach price, random temperament, renewal, expiry and dismissal are enforced by the server',()=>{
+ const {read}=fixture(),term=15*week
+ const sign={action:'hire',mode:'sign',level:5,leader:10,job:5,years:2}
+ const cash=read().available
+ assert.equal(read({...sign,years:3}).error,6)
+ assert.equal(read({...sign,leader:11}).error,1)
+ assert.equal(read({...sign,years:0}).error,1)
+ const hired=read(sign),c=hired.contracts[0]
+ assert.equal(hired.available,cash-10000000)
+ assert.equal(c.ends,start+term*2)
+ assert.ok(Number.isInteger(c.temper)&&c.temper>=0&&c.temper<6)
+ assert.equal(read(sign).error,1)
+ const renew={action:'hire',mode:'renew',job:5,years:1,deal:c.id,ends:c.ends}
+ const next=read(renew,14*week).contracts[0]
+ assert.equal(next.temper,c.temper)
+ assert.equal(next.ends,start+3*term)
+ assert.equal(read(renew,14*week).error,1)
+ assert.equal(read({},3*term).contracts.length,0)
+ const second=fixture().read
+ const h=second({...sign,years:1}).contracts[0]
+ const fire={action:'hire',mode:'release',job:5,deal:h.id,ends:h.ends}
+ const result=second(fire,term/2)
+ assert.equal(result.contracts.length,0)
+ assert.equal(result.history.at(-1).amount,-500000)
+ assert.equal(second(fire,term/2).error,1)
 })

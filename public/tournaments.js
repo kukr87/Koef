@@ -107,7 +107,7 @@ function game92(g){
  const ban=(g.banned||[]).map(id=>roster().find(p=>p.id===id)?.name||'#'+id)
  const plan=data.orders[g.fixture]
  const invalid=plan&&g.banned?.some(id=>[...plan.lineup,...plan.bench].includes(id))
- const controls=!mine||g.done||live?'':g.locked?text92('closed'):`${text92('until')} ${date26(g.deadline)} · ${time34(g.deadline)} ${planButton(false,true,g.fixture,invalid)}`
+ const controls=!mine||g.done||live||!g.locked&&!Object.hasOwn(data.schedule.orderable||{},g.fixture)?'':g.locked?text92('closed'):`${text92('until')} ${date26(g.deadline)} · ${time34(g.deadline)} ${planButton(false,true,g.fixture,invalid)}`
  return `<div class="game92 ${mine?'mine92':''}">
  <div class="pair92"><span>${tourClub96(g.home)}</span><b>${score}</b><span>${tourClub96(g.away)}</span></div>
  <div class="meta92">${g.pool>=0?'':g.penalties?text92('pen')+' '+g.penalties.join(' : '):''}${g.forfeit?text92('technical'):''}
@@ -125,7 +125,7 @@ function tournament92(c){
   const label=g.pool<0?roundName(c.games.filter(m=>m.round===g.round).length):t(33)+' '+g.round+(c.tables.length>1?' · '+text92('group')+' '+String.fromCharCode(65+g.pool):'')
   const head=last===label?'':`<h4>${label} · ${date26(g.at)} · ${kickoff99(g)}</h4>`
   last=label
-  return head+game92(g)
+  return head+game92(g)+(g.minute!=null&&started99(g)?`<button class="more" onclick="go(7,22);document.getElementById('tourLive${g.id}')?.scrollIntoView({block:'center'})">● ${t(7)} →</button>`:'')
  }).join('')
  return title+(c.winner?row('🏆',tourClub96(c.winner)):'')+tables+stats92(c)+schedule
 }
@@ -140,4 +140,16 @@ function tourAside92(){
  const next=list.flatMap(c=>(c.games||[]).filter(g=>!g.done&&[g.home,g.away].includes(data.user)).map(g=>({...g,title:c.title}))).sort((a,b)=>a.at-b.at)
  return card(t(72),row(tr('clubs89'),copyId34(data.marketplace.clubId))+row(t(72),list.length)+row('🏆',list.filter(c=>c.winner===data.user).length),13)+
  card(t(32),next.slice(0,4).map(g=>row(esc(g.title)+'<br>'+tourClub96(g.home===data.user?g.away:g.home),started99(g)&&g.minute!=null?'LIVE '+g.minute+'′':date26(g.at)+'<small>'+kickoff99(g)+'</small>')).join('')||row('—'),15)
+}
+
+function liveTournaments107(){
+ const list=data.tour?.list||[]
+ const matches=list.flatMap(c=>(c.games||[]).filter(g=>!g.done).map(g=>({c,g}))).sort((a,b)=>a.g.at-b.g.at)
+ if(!matches.length)return ''
+ const live=matches.filter(({g})=>g.minute!=null&&started99(g))
+ const next=matches.filter(({g})=>g.minute==null&&[g.home,g.away].includes(data.user)).slice(0,4)
+ if(!live.length&&!next.length)return ''
+ return card(t(72),'<div class="tour92">'+live.map(({c,g})=>`<h4 id="tourLive${g.id}">${esc(c.title)} · ${t(33)} ${g.round}</h4>${game92(g)}`).join('')+
+ next.map(({c,g})=>row(esc(c.title)+'<br>'+tourClub96(g.home)+' – '+tourClub96(g.away),date26(g.at)+'<br>'+time34(g.at))).join('')+
+ `<button class="more" onclick="go(1,72)">${t(72)} →</button></div>`,13)
 }

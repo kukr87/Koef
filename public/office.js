@@ -49,10 +49,6 @@ function buildStand(stand){
 }
 const staff18=['James Miller','Lucas Bell','Daniel Hughes','Tom Lucas','Marcus Hill']
 const looks18=[[3,1,2,2,1,1,0,1,1,0,1],[2,2,1,0,1,1,3,0,0,1,0],[0,3,4,1,2,1,1,1,1,2,2],[4,2,3,2,0,1,1,0,0,2,0],[5,1,0,2,1,1,0,2,0,0,2]]
-function toggleStaff(i){
- const list=data.office.members
- api('hire',{members:list.includes(i)?list.filter(n=>n!==i):[...list,i]})
-}
 function fanPage(){
  const o=data.office
  return fanArt()+clubField('fans')+`<div class="box18">${progress18(o.count,5000)}<small>${money(o.count)} / 5 000</small></div><h2>${icon(15)}${tr('fanHistory')}</h2><div class="history18">${o.fans.map(f=>row(date18(f.date)+' · '+money(f.count),(f.add>0?'+':'')+f.add)).join('')}</div>`
@@ -100,13 +96,13 @@ function nationData(code){
  const total=registered.reduce((n,r)=>n+r.n,0)
  return {code,clubs:16*(2**divisions-1),name:nationName(code),continent:terms('continents')[countries[code].continent],divisions,registered,total}
 }
-dictionary.leagues59=['Лучшие лиги','Top leagues','Meilleures ligues','Mejores ligas','Beste Ligen','Melhores ligas']
+dictionary.leagues59=['Все лиги','All leagues','Toutes les ligues','Todas las ligas','Alle Ligen','Todas as ligas']
 dictionary.empty59=['Рейтинг появится после первых матчей лиги.','Rankings appear after the first league games.','Classement après les premiers matchs.','Clasificación tras los primeros partidos.','Rangliste nach den ersten Spielen.','Classificação após os primeiros jogos.']
 dictionary.top59=['Лучшие менеджеры','Top managers','Meilleurs managers','Mejores mánagers','Beste Manager','Melhores gestores']
 const nationPath59=location.hash.match(/^#world\/([A-Z]{2})(?:\/(\d+))?$/)
 let nationCode=nationPath59&&Object.hasOwn(countries,nationPath59[1])?nationPath59[1]:''
-let group59=Number(nationPath59?.[2]||1)-1
-function openNation(code,group=0){
+let group59=nationPath59?.[2]?Number(nationPath59[2])-1:null
+function openNation(code,group=null){
  nationCode=code
  group59=group
  go(2,77)
@@ -127,12 +123,12 @@ function worldGroups59(code){
  return groups
 }
 function groupTable59(code,g){
- const members=new Map(data.office.seats.filter(r=>r.country===code).map(r=>[r.slot,r.owner]))
+ const members=new Map(data.office.seats.filter(r=>r.country===code).map(r=>[r.slot,r]))
  const scores=new Map(data.office.world.rows.filter(r=>r.country===code).map(r=>[r.slot,r]))
  return teams.map((team,i)=>{
-  const slot=16*g+i,owner=members.get(slot)
+  const slot=16*g+i,club=members.get(slot),owner=club?.owner
   const {won=0,drawn=0,lost=0,gf=0,ga=0}=scores.get(slot)||{}
-  return {slot,team,owner,g,won,drawn,lost,gf,ga,played:won+drawn+lost,pts:won*3+drawn}
+  return {slot,team,owner,club,g,won,drawn,lost,gf,ga,played:won+drawn+lost,pts:won*3+drawn}
  }).sort((a,b)=>b.pts-a.pts||b.gf-b.ga-(a.gf-a.ga)||b.gf-a.gf||a.slot-b.slot)
 }
 function managerTop59(code){
@@ -144,17 +140,16 @@ function managerTop59(code){
 function nationAside59(code){
  const groups=worldGroups59(code)
  function list(key){
-  return groups.slice().sort((a,b)=>b[key]-a[key]||a.g-b.g).map(r=>`<button class="rank18 group59" aria-pressed="${r.g===group59}" onclick="openNation('${code}',${r.g})"><span>${groupName59(r.g)}</span><b>${key==='online'?'<i>●</i> ':''}${r[key]}${key==='count'?' / 16':''}</b></button>`).join('')
+  return groups.slice().sort((a,b)=>key==='count'?a.g-b.g:b.online-a.online||a.g-b.g).map(r=>`<button class="rank18 group59" aria-pressed="${r.g===group59}" onclick="openNation('${code}',${r.g})"><span>${groupName59(r.g)}</span><b>${key==='online'?'<i>●</i> ':''}${r[key]}${key==='count'?' / 16':''}</b></button>`).join('')
  }
- return worldNumbers89()+card(tr('leagues59'),`<small class="label59">${tr('real18')}</small>`+list('count'),12)+card(tr('active19')+' · '+t(29),list('online'),7)+managerTop59(code)
+ return card(tr('leagues59'),`<small class="label59">${tr('real18')}</small>`+list('count'),12)+worldNumbers89()+card(tr('active19')+' · '+t(29),list('online'),7)+managerTop59(code)
 }
 function groups48(code){
  const groups=worldGroups59(code)
  if(!groups[group59])group59=0
- const buttons=groups.map(({g})=>`<button aria-pressed="${g===group59}" onclick="openNation('${code}',${g})">${groupName59(g)}</button>`).join('')
  const table=groupTable59(code,group59)
- const body=table.map((r,i)=>`<tr class="${r.owner===data.user?'ours':''}"><td>${rankMark(i)}</td><td><button class="club59" ${r.owner?`data-owner="${esc(r.owner)}" onclick="visitManager22(this.dataset.owner)"`:'data-bot57'}>${r.owner?badge(0):botMark48()}<span>${r.team}<small>${esc(r.owner||'BOT')}</small></span></button></td><td>${r.played}</td><td>${r.won}</td><td>${r.drawn}</td><td>${r.lost}</td><td>${r.gf} : ${r.ga}</td><td>${r.gf-r.ga}</td><td>${r.pts}</td></tr>`).join('')
- return `<div class="tabs59">${buttons}</div>${leagueArrows(code,group59)}<div class="leagueTable world59"><table><thead><tr><th>#</th><th>${t(35)}</th><th>${t(36)}</th><th>${t(40)}</th><th>${t(41)}</th><th>${t(42)}</th><th>${tr('score')}</th><th>${tr('difference')}</th><th>${t(37)}</th></tr></thead><tbody>${body}</tbody></table></div>`
+ const body=table.map((r,i)=>`<tr class="${r.owner===data.user?'ours':''}"><td>${rankMark(i)}</td><td><button class="club59" ${r.owner?`data-owner="${esc(r.owner)}" onclick="visitManager22(this.dataset.owner)"`:'data-bot57'}>${r.owner?badge(r.slot%16,r.club):botMark48()}<span>${r.team}<small>${esc(r.owner||'BOT')}</small></span></button></td><td>${r.played}</td><td>${r.won}</td><td>${r.drawn}</td><td>${r.lost}</td><td>${r.gf} : ${r.ga}</td><td>${r.gf-r.ga}</td><td>${r.pts}</td></tr>`).join('')
+ return `${leagueArrows(code,group59)}<div class="leagueTable world59"><table><thead><tr><th>#</th><th>${t(35)}</th><th>${t(36)}</th><th>${t(40)}</th><th>${t(41)}</th><th>${t(42)}</th><th>${tr('score')}</th><th>${tr('difference')}</th><th>${t(37)}</th></tr></thead><tbody>${body}</tbody></table></div>`
 }
 function worldPage(){
  return `<div class="box18"><div class="tools"><b>${Object.keys(countries).length} · ${tr('countries89')}</b><input type="search" placeholder="${tr('search18')}" oninput="filterNations(this.value)"></div><div class="countryList"><div class="countryRow"><b>${tr('countries89')}</b><span>${tr('clubs89')}</span><span>${tr('real89')}</span><span>${tr('division')}</span></div>
@@ -169,6 +164,10 @@ function worldAside(){
  return worldNumbers89()+card(tr('real18')+' · TOP 10',list.map(n=>`<button class="rank18" onclick="openNation('${n.code}')">${nationFlag(n.code)} ${n.name}<b>${n.total}</b></button>`).join('')+`<small class="box18">${tr('guest18')}</small>`,2)+card(tr('active19')+' · '+t(29),online.map(a=>`<button class="rank18" onclick="openNation('${a.code}',${a.g})">${nationFlag(a.code)}<span>${nationName(a.code)}<small>${groupName59(a.g)}</small></span><b>● ${a.online}</b></button>`).join('')||row(t(52)),7)
 }
 function nationPage(code){
+ if(group59!==null)return `<div class="nation18">
+ <div class="hero19">${nationFlag(code)}<strong>${groupName59(worldGroups59(code)[group59]?.g??0)}</strong>
+ <button onclick="openNation('${code}')">← ${nationName(code)}</button></div>
+ ${groups48(code)}</div>`
  const n=nationData(code),c=countries[code]
  const names=Object.entries(c.regions).map(([id,words])=>({id,name:words[lang]})).sort((a,b)=>a.name.localeCompare(b.name,locale()))
  const regionCount=id=>n.registered.find(r=>r.region===id)?.n||0
@@ -178,13 +177,11 @@ function nationPage(code){
  ${trophies89(code)}
  ${cityBlock89(code)}
  <div class="tools"><select aria-label="${tr('region18')}"><option value="">${tr('region18')}</option>${names.map(r=>option16(r.id,r.name,code===data.office.country?data.office.region:null)).join('')}</select><button class="action18" onclick="saveNation()">${tr('save')}</button></div>
- ${groups48(code)}
  <details><summary>${tr('sponsor18')} · ${tr('base18')}</summary>
  ${Array.from({length:n.divisions},(_,i)=>row(division(i+1),esc(c.brands[i%c.brands.length])+' · '+money(Math.round(160000*.72**i)))).join('')}
  </details>
- <h3>${tr('regions18')} · ${names.length}</h3>
-
- <table><thead><tr><th>${tr('regions18')}</th><th>${tr('real18')}</th></tr></thead><tbody>${[...names,{id:null,name:tr('noRegion')}].map(r=>`<tr><td>${r.name}</td><td>${regionCount(r.id)}</td></tr>`).join('')}</tbody></table></div>`
+ <details><summary>${tr('regions18')} · ${names.length}</summary>
+ ${[...names,{id:null,name:tr('noRegion')}].map(r=>row(esc(r.name),regionCount(r.id))).join('')}</details></div>`
 }
 function saveNation(){
    const code=nationCode,n=nationData(code)

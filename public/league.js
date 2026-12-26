@@ -42,7 +42,7 @@ function managerFacts(){
      if(!g)return
      const other=g.a.mine?g.b:g.a
      if(!other||other.pending)return
-     matches.push({key:schedule.tuesdays[5+i].fixture,at:schedule.tuesdays[5+i].at,op:other.id,name:other.name,score:g.score?(g.a.mine?g.score:g.score.slice().reverse()).join(' : '):null})
+     matches.push({key:schedule.tuesdays[6+i].fixture,at:schedule.tuesdays[6+i].at,op:other.id,name:other.name,score:g.score?(g.a.mine?g.score:g.score.slice().reverse()).join(' : '):null})
    })
  }
  matches.sort((a,b)=>a.at-b.at)
@@ -132,5 +132,22 @@ function leagueAside(){
   const sorted=leagueData(leagueYear).table.map(c=>({...c,rating:teamRating34(c.id)})).sort((a,b)=>b.rating-a.rating)
   return card(tr('scorers'),scorers(leagueYear),14)+saves34()+
     card(tr('teamRanks'),sorted.map((c,i)=>`<div class="teamRating"><span>${i+1}</span>${badge(c.id)}${teams[c.id]}<b>${c.rating.toLocaleString(locale(),{minimumFractionDigits:1,maximumFractionDigits:1})}</b></div>`).join(''),12)+
-    leagueHistory63()
+    roundStars107()+leagueHistory63()
+}
+
+function roundStars107(){
+ const s=data.schedule,rank=s.rankings
+ if(leagueYear!==8||!rank?.round)return ''
+ const r=rank.round,seat=s.seat||0
+ const original=id=>id===0?seat:id===seat?0:id
+ const totals=[]
+ for(const {home,away,canonical} of pairings48(r-1,seat)){
+  let values=rank.stars[canonical]
+  if(!values&&(!home||!away)&&rank.own)values=home?rank.own.slice().reverse():rank.own
+  if(!values)values=neutralGame34(original(home),original(away),s.rounds[r-1].at).stars
+  totals.push({id:home,total:values[0]},{id:away,total:values[1]})
+ }
+ const title=['Звёзды команд тура','Team stars','Étoiles des équipes','Estrellas por equipo','Teamsterne','Estrelas das equipas'][lang]
+ return card(title+' · №'+r,totals.sort((a,b)=>b.total-a.total||a.id-b.id).map(({id,total},i)=>
+  `<div class="teamRating stars107"><span>${i+1}</span>${badge(id)}${teams[id]}<b>★ ${total.toFixed(1)}</b></div>`).join(''),null)
 }

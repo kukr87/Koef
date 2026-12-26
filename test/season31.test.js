@@ -16,7 +16,7 @@ test('Weekly growth follows target level, 70% ceiling, staff, minutes and linear
  assert.deepEqual(plan({age:36}),[])
  for(let level=0;level<25;level++){
    const weeks=workload(15,level,5,10)/trainingPoints(70,5)
-   assert.equal(weeks,[1,1,1,1,1,1,2,2,2,2,3,3,3,3,3,3,3,4,4,4,5,5,5,6,7][level])
+   assert.equal(weeks,[1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,3,3,3,3,3,4,4,4,4,5][level])
    assert.deepEqual(plan({level,target:level+1}),[weeks])
    for(let age=15;age<=35;age++)assert.ok(Math.abs(workload(age,level,5,10)/87.5-weeks*(1+.01*(age-15)))<1e-10)
    assert.ok(workload(15,level,4,10)>workload(15,level,5,10))
@@ -70,4 +70,14 @@ test('Season reviews are reproducible, count second yellows, stay isolated and d
  assert.equal(board[0].rank,1)
  assert.equal(board[1].rank,null)
  db.close()
+})
+test('Individual Tue and Sat credits carry over across levels and forecast actual match days',()=>{
+ const {weeklyCredits}=require('../public/drills')
+ assert.deepEqual(weeklyCredits(90,90),[90,45])
+ assert.deepEqual(weeklyCredits(0,90),[0,90])
+ assert.deepEqual(weeklyCredits(90,0),[90,0])
+ assert.deepEqual(weeklyCredits(60,60),[60,45])
+ const plan=projectGrowth({...best,saturday:90})
+ assert.deepEqual(plan.map(g=>g.sessions),[1,2,2])
+ assert.deepEqual(plan.map(g=>new Date(g.at).getUTCDay()),[2,2,6])
 })

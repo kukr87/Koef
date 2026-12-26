@@ -135,7 +135,7 @@ function prepare38(ref,saved){
   const sides=initial=ids.map(i=>rivalSheet(i))
   MatchEngine.setWeather(sides,started,MatchEngine.weatherAt(started,ids[0]))
   crew=Officials.assignment('GB',1,8,started>>>0)
-  let log=MatchEngine.simulate(sides,started+7200000,crew)
+  let log=MatchEngine.simulate(sides,started+7200000,crew,{noInjuries:ref.kind==="friendly"})
   // Historical seed fixtures predate snapshots. Keep the published score authoritative.
   sample=!ref.kickoff||ids.includes(0)
   if(sample||log.at(-1).score.some((n,i)=>n!==score[i])&&ref.kind!=='cup'){
@@ -186,7 +186,7 @@ function matchPage38(){
   return `<article>${header}<div class="detail37"><div><span>${esc(ref.home||tr('waiting'))}</span><b>${buttons||"–"}</b><span>${esc(ref.away||tr('waiting'))}</span></div>${running?'<button class="more" onclick="go(7,22)">● LIVE</button>':active>=0?'<button class="more" onclick="watchNow34('+active+')">● LIVE</button>':ref.kind==='demo'?tr('demoGame'):tr('waiting')}</div></article>`
  }
  const {sides,stats,log}=view
- return `<article class="archivedGame">${header}${liveScore16(view,90)}${decider?row(tr('decider38'),ref.result):''}${sharedPitch(sides,stats,'final')}${changes20(view,true)}</article>${awards47(view)}`+
+ return `<article class="archivedGame">${header}${liveScore16(view,90)}${decider?row(tr('decider38'),ref.result):''}${sharedPitch(sides,stats,'final')}${changes20(view)}</article>${awards47(view)}`+
  card(tr('comparison7'),timeline48(report38.game,view,view.log.at(-1).minute),12)+card(tr('commentary'),log.map(e=>event27(e,sides)).join(''),15)
 }
 function matchAside38(){
@@ -194,5 +194,5 @@ function matchAside38(){
  const info=matchFacts44(game,ref)
  if(!view)return info
 
- return info+ratings48(view)+card(tr('rating7'),view.sides.map((s,i)=>row(s.name,view.stats[i].total.toFixed(1))).join('')+row(tr('chances7'),view.attempts.join(' : ')),12)+reportAside(game,view)+crew27(game,view.log)
+ return info+card(tr('rating7'),view.sides.map((s,i)=>row(s.name,view.stats[i].total.toFixed(1))).join(''),12)+reportAside(game,view)+crew27(game,view.log)
 }

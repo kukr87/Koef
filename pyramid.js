@@ -42,6 +42,7 @@ function arrange(db,number){
     // Persist the same final ranking used by promotion, before moving the club.
     const local=r.slot%16
     const rows=tables.get(group).map(({id,played,pts})=>({id:id===local?0:id===0?local:id,played,pts}))
+    rows[0].tier=tier(r.slot)
     archive.run(r.owner,r.season,JSON.stringify(rows))
     const place=rows.findIndex(c=>!c.id)+1
     r.slot=movement(r.slot,place,depth[r.country])
@@ -96,7 +97,7 @@ function match(db,me,round,at,side,crew,weather){
  }
  const manager=db.prepare('SELECT owner FROM leagueSeats WHERE country=? AND slot=?').get(me.country,other)
  const engine=require('./public/engine')
- const rival=manager&&require('./fixtures').lineup(db,manager.owner,at,'league-'+me.season+'-'+round)
+ const rival=manager&&require('./fixtures').lineup(db,manager.owner,at-7200000,'league-'+me.season+'-'+round)
  const sides=[side,rival||engine.rival(index)]
  engine.setWeather(sides,at-7200000,weather)
  const events=engine.simulate(sides,at,crew)
@@ -146,3 +147,22 @@ function worldStats(db,cal,now){
  return {online,rows:[...rows.values()]}
 }
 module.exports.worldStats=worldStats
+
+// A manager may be offline while another manager has already settled their match.
+module.exports.previousLeague=function(db,user,at,state){
+ const me=seat(db,user)
+ if(!me)return
+ const after=Math.max(0,...Object.values(state.appearances||{}).filter(g=>g.index===0).map(g=>g.at))
+ const rows=db.prepare('SELECT round,home,finish FROM leagueGames WHERE country=? AND division=? AND season=? AND finish>? AND finish<=? AND snapshot IS NOT NULL ORDER BY finish DESC').all(me.country,me.slot>>4,me.season,after,at)
+ for(const row of rows){
+  const pair=pairings48(row.round-1,me.slot%16)[0]
+  if(pair.canonical!==row.home)continue
+  const {snapshot}=db.prepare('SELECT snapshot FROM leagueGames WHERE country=? AND division=? AND season=? AND round=? AND home=?').get(me.country,me.slot>>4,me.season,row.round,row.home)
+  const {sides,events}=JSON.parse(snapshot),i=pair.home===0?0:1
+  const {formation,lineup,zones,bench}=sides[i]
+  if(row.finish>(state.lastXI?.at||0))state.lastXI={at:row.finish,formation,lineup,zones,bench}
+  state.bans??={}
+  state.bans.league=events.filter(e=>e.type==='card'&&e.dismissed&&e.side===i).map(e=>e.id)
+  break
+ }
+}

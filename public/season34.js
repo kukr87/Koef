@@ -1,5 +1,5 @@
 Object.assign(dictionary,Object.fromEntries(`xp34|Опыт|Experience|Expérience|Experiencia|Erfahrung|Experiência
-limit34|В составе максимум 36 игроков с учётом лидирующих ставок|36-player limit including leading bids|36 joueurs maximum, enchères en tête comprises|Límite de 36 jugadores con pujas ganadoras|Maximal 36 Spieler inklusive Höchstgebote|Limite de 36 jogadores com lances vencedores
+limit34|В составе максимум 45 игроков с учётом лидирующих ставок|45-player limit including leading bids|45 joueurs maximum, enchères en tête comprises|Límite de 45 jugadores con pujas ganadoras|Maximal 45 Spieler inklusive Höchstgebote|Limite de 45 jogadores com lances vencedores
 final34|Выставить игрока? Снять его с торгов до окончания аукциона нельзя.|List the player? You cannot cancel the auction.|Mettre en vente ? Enchère irrévocable.|¿Poner en venta? No se puede cancelar.|Anbieten? Die Auktion ist nicht stornierbar.|Colocar à venda? O leilão não pode ser cancelado.
 refs34|Судьи|Officials|Arbitres|Árbitros|Schiedsrichter|Árbitros
 beards34|Нет,Щетина,Борода|None,Stubble,Beard|Aucune,Barbe courte,Barbe|No,Barba corta,Barba|Keine,Stoppeln,Bart|Não,Barba curta,Barba
@@ -119,7 +119,7 @@ function clubCalendar34(){
    if(!action&&!score&&!live)action=planButton(!g.round,false,g.fixture)
    return `<div class="game91" ${id?'data-match="'+id+'"':''}>
    <span class="kind91" title="${esc(title)}" aria-label="${esc(title)}">${mark}</span>
-   <div class="date91">${date}<small>${time34(g.at)}</small>${copyId34(id)}</div>
+   <div class="date91">${date}<small>${time34(g.at)}</small></div>
    ${g.open?'<span class="slot91">'+title+'</span>':pair}
    <div class="controls91">${action||(id?matchId37(g.fixture+(g.round?'-0':''))||icon(15):'')}</div></div>`
  }).join('')
@@ -165,12 +165,17 @@ function actions79(name,dates){
 }
 function trainingWeek34(skill){
  const {next,records}=data.coach
- const games=allGames34().filter(g=>g.at<next&&g.at>=next-7*dayMS)
- const team=roster(),plans=[]
+ const games=allGames34().filter(g=>g.round&&g.at<next&&g.at>=next-7*dayMS)
+ const team=roster(),plans=[],loads=new Map()
  const rows=games.map(g=>{
    const record=records[g.fixture.replace(/^(league|cup)-(\d+)-(\d+)$/,'$2-$1$3')]
    const plan=g.record||record||data.orders[g.fixture]
    const list=plan?trainingMinutes([plan],skill):new Map()
+   for(const [id,n] of list){
+     const prior=loads.get(id)||0
+     loads.set(id,prior+n)
+     list.set(id,leagueCredit(prior,n))
+   }
    if(plan)plans.push(plan)
    return `<details class="week34" open><summary>${date26(g.at)} · ${gameName34(g)} <b>${list.size}</b></summary>${team.filter(p=>list.has(p.id)).map(p=>`<div class="trainee active">${miniPlayer(p,g.fixture)}<span>${trait34(p)}</span><div>${p.name}</div><b>${p.skills[skill]}/25</b><strong>${list.get(p.id)}′</strong></div>`).join('')|| (g.at>Date.now()?planButton(!g.round,false,g.fixture):'—')}</details>`
  }).join('')

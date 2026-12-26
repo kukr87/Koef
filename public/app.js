@@ -42,8 +42,8 @@ function go(s,p=s===9?9:menus[s]?.[0]){
  if(p!==13&&p!==80)stage34=null
  if(p===11)squadSort74='position74'
  currentThread=0;detailId=null;draftLook=null;leagueYear=8;section=s;page=p;render()
- if(p===72&&!data.tour?.list)api('check')
- history.replaceState(null,'',location.pathname+location.search+(s===5&&p>=1000?'#forum':p===77?'#world/'+nationCode+'/'+(group59+1):Object.values(routes18).includes(p)?'#'+Object.keys(routes18).find(k=>routes18[k]===p):p===22?'#live':p===15?'#matches':p===74?'#history':p===75?'#transfers':p===14?'#training':p===13?'#cup':p===73?'#premiumCup':p===12?'#league':p===11?'#squad':p===9?'#mail':p===1?'#premium':''))
+ if(([72,22].includes(p)||needTours112(p))&&!data.tour?.list)api('check')
+ history.replaceState(null,'',location.pathname+location.search+(s===5&&p>=1000?'#forum':p===77?'#world/'+nationCode+(group59===null?'':'/'+(group59+1)):Object.values(routes18).includes(p)?'#'+Object.keys(routes18).find(k=>routes18[k]===p):p===22?'#live':p===15?'#matches':p===74?'#history':p===75?'#transfers':p===14?'#training':p===13?'#cup':p===73?'#premiumCup':p===12?'#league':p===11?'#squad':p===9?'#mail':p===1?'#premium':''))
 }
 const card=(title,body,i)=>`<article><h2>${i==null?'':icon(i)}${title}</h2>${body}</article>`
 const row=(a,b='')=>`<div class="row"><span>${a}</span><b>${b}</b></div>`
@@ -98,7 +98,7 @@ function render(){
 document.title="TRIUMPH · "+t(26)
 document.documentElement.lang=['ru','en','fr','es','de','pt'][lang]
 if(!data.user){
-app.innerHTML=`<article class="login">${languagePicker()}${logo()}<form onsubmit="submitData(event,event.submitter.value)">${input('name',48)}${input('password',58)}<button value="login">${t(56)}</button><button value="register">${t(57)}</button></form><button onclick="api('guest')">${t(60)}</button></article>`
+app.innerHTML=`<article class="login">${languagePicker()}${logo()}<form onsubmit="submitData(event,event.submitter.value)">${input('name',48)}${input('password',58)}<button value="login">${t(56)}</button><button type="button" onclick="registration106(this.form)">${t(57)}</button></form><button onclick="api('guest')">${t(60)}</button></article>`
 return
 }
 if(page===82&&!data.club.premium){
@@ -115,9 +115,9 @@ app.innerHTML=`${ad()}<header><div class="top">${logo()}<div class="team">${badg
 <main class="${[11,86].includes(page)?'squadLayout':page===85?'report38':''}"><aside><article><h3>${section===9?labels[9][lang]:section===0?t(31):section===5?tr('board19'):section===10?t(63):t(section)}</h3>${(section===5?[45,87,88,...menus[5].slice(3).sort((a,b)=>+subscribed(b)-subscribed(a))]:menus[section]).map(p=>`<button class="option ${page===p||page===77&&p===21?'active':''}" ${p===82?lock33():''} onclick="go(${section},${p})">${icon(p)}${t(p)}${section===5&&subscribed(p)?" ★":""}<em>${p===82&&!data.club.premium?icon(1):'›'}</em></button>`).join('')}</article>
 ${section===5?`<article><form class="newBoard19" onsubmit="submitData(event,'board')"><input name="subject" maxlength="36" required placeholder="${tr('boardName19')}"><button title="${tr('create')}">＋</button></form></article>`:''}
 <article class="manager"  onclick="go(0,10)">${profile()}${managerFacts()}</article></aside>
-<div class="center">${data.club.bot?row(tr('managerBot')):''}${trainingAlert()}${page===85?matchPage38():page===86?profileBody38():page===22?watchBar48()+liveMain16()+livePanel34()+demoList38():page===74||page===75?archivePage():page===1?premiumPage():page===12?leaguePage():page===0?clubPage()+pressPage():page===13||page===73?cupPage():page===15?clubCalendar34():card(page===11?t(11)+" · "+roster().length:t(page),content(),page)}</div>
-<aside>${page===72?tourAside92():page===85?matchAside38():page===86?profileAside38():page===81?visitorAside34():page===10?managers34():page===1?premiumAside34():page===82?panelSide32():section===4?academyAside():section===5?forumAside():[3,16,17,18,19,20,21,77,84].includes(page)&&section!==5?officeAside():page===22?liveAside16():page===14?coachAside():page===13?cupAside():page===73?premiumAside():page===12?leagueAside():page===0?clubSidebar():page===11?squadPanel():`${card(t(34),standings()+`<button class="more" onclick="go(0,12)">${t(38)} →</button>`,12)}
-${card(t(39),`<button class="form" onclick="go(0,15)">${results.map((_,i)=>form(i)).join('')}</button>`,7)}`}</aside></main>${ad()}`
+<div class="center">${data.club.bot?row(tr('managerBot')):''}${trainingAlert()}${page===85?matchPage38():page===86?profileBody38():page===22?liveTournaments107()+watchBar48()+liveMain16()+livePanel34()+demoList38():page===74||page===75?archivePage():page===1?premiumPage():page===12?leaguePage():page===0?clubPage()+pressPage():page===13||page===73?cupPage():page===15?clubCalendar34():card(page===11?t(11)+" · "+roster().length:t(page),content(),page)}</div>
+<aside>${page===72?tourAside92():page===85?matchAside38():page===86?profileAside38():page===81?visitorAside34():page===10?orders112()+managers34():page===1?premiumAside34():page===82?panelSide32():section===4?academyAside():section===5?forumAside():[3,16,17,18,19,20,21,77,84].includes(page)&&section!==5?officeAside():page===22?liveAside16():page===14?coachAside():page===13?card(tr('awards'),honoursPage(),13)+cupAside()+cupLeaders107():page===73?premiumAside():page===12?leagueAside():page===0?orders112()+clubSidebar():page===11?squadPanel():`${card(t(34),standings()+`<button class="more" onclick="go(0,12)">${t(38)} →</button>`,12)}
+${page===15?poolAside109():card(t(39),`<button class="form" onclick="go(0,15)">${results.map((_,i)=>form(i)).join('')}</button>`,7)}`}</aside></main>${ad()}`
 if(page===79||page===80)mountTactics(page===80)
 
 updateTimers22()
@@ -145,7 +145,7 @@ busy=action
 const drafts=['vote','reply','publish'].includes(action)?
   [...document.querySelectorAll('.press [name=msg],.press [name=subject]')].filter(el=>!(action==='publish'&&el.name==='subject')&&el.id!==(action==='publish'?'newsDraft':action==='reply'?'reply'+fields.id:'')).map(el=>[el.id,el.value]):[]
 try{
-const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,tourPage:page===72||!!selectedFixture34?.startsWith('private-')||action==='answerTournament',viewOwner:visit22,thread:currentThread,branch:branch39(page),preview:previewGift,ref:new URLSearchParams(location.search).get('ref')||'',...fields})})
+const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,tourPage:needTours112(page)||[72,22].includes(page)||!!selectedFixture34?.startsWith('private-')||action==='answerTournament',viewOwner:visit22,thread:currentThread,branch:branch39(page),preview:previewGift,ref:new URLSearchParams(location.search).get('ref')||'',...fields})})
 const d=await r.json()
 if(d.error===9){
  document.querySelector('dialog.auction22 input:focus')?.blur()
@@ -162,7 +162,7 @@ if(action==='check'&&page===12&&d.user&&d.social?.invitations.length===data.soci
     document.querySelector('.chatStream').innerHTML=chatStream()
   }
 }else if(action==='check'&&document.querySelector('input:focus,textarea:focus,select:focus,.press textarea:valid,.press input:valid'))return
-const refresh=d.social?.unread!==data.social?.unread||([72,9].includes(page)&&JSON.stringify(data.tour)!==JSON.stringify(d.tour))||notices79(d)!==notices79(data)||(page===22&&data.schedule?.games?.find(g=>g.live)?.live.minute!==d.schedule?.games?.find(g=>g.live)?.live.minute)||(page===22&&data.coach?.live?.key!==d.coach?.live?.key)||(page===15&&JSON.stringify(data.schedule?.games)!==JSON.stringify(d.schedule?.games))||([3,11,19,81].includes(page)&&JSON.stringify([data.marketplace?.lots,data.marketplace?.visitor,data.squad])!==JSON.stringify([d.marketplace?.lots,d.marketplace?.visitor,d.squad]))||d.social?.unread!==data.social?.unread||d.social?.invitations.length!==data.social?.invitations.length||
+const refresh=(needTours112(page)&&!data.tour?.list&&!!d.tour?.list)||(page===15&&JSON.stringify([data.schedule?.dates,data.schedule?.queues])!==JSON.stringify([d.schedule?.dates,d.schedule?.queues]))||(page===17&&JSON.stringify(data.office?.contracts)!==JSON.stringify(d.office?.contracts))||([0,10,12,13,15,72,79,80].includes(page)&&JSON.stringify(data.schedule?.orderable)!==JSON.stringify(d.schedule?.orderable))||([12,13].includes(page)&&JSON.stringify(data.schedule?.rankings)!==JSON.stringify(d.schedule?.rankings))||d.social?.unread!==data.social?.unread||([72,9,22].includes(page)&&JSON.stringify(data.tour)!==JSON.stringify(d.tour))||notices79(d)!==notices79(data)||(page===22&&data.schedule?.games?.find(g=>g.live)?.live.minute!==d.schedule?.games?.find(g=>g.live)?.live.minute)||(page===22&&data.coach?.live?.key!==d.coach?.live?.key)||(page===15&&JSON.stringify(data.schedule?.games)!==JSON.stringify(d.schedule?.games))||([3,11,19,81].includes(page)&&JSON.stringify([data.marketplace?.lots,data.marketplace?.visitor,data.squad])!==JSON.stringify([d.marketplace?.lots,d.marketplace?.visitor,d.squad]))||d.social?.unread!==data.social?.unread||d.social?.invitations.length!==data.social?.invitations.length||
  (d.user&&((section===5||section===8)&&JSON.stringify([data.social,data.friends?.map(f=>f.name)])!==JSON.stringify([d.social,d.friends.map(f=>f.name)])||
  ((page===84||page===0)&&JSON.stringify(data.releases)!==JSON.stringify(d.releases))||section===2&&JSON.stringify([data.office?.world,data.office?.seats,data.office?.regions])!==JSON.stringify([d.office.world,d.office.seats,d.office.regions])||
  section===4&&JSON.stringify(data.office?.missions)!==JSON.stringify(d.office.missions)))||(d.user&&data.office&&(d.office.capacity!==data.office.capacity||data.office.count!==d.office.count||d.perks.balance!==data.perks.balance))||(page===14&&data.coach?.next!==d.coach?.next)||(page===0&&JSON.stringify(data.releases)!==JSON.stringify(d.releases))||(page===73&&JSON.stringify(data.participants)!==JSON.stringify(d.participants))||data.user!==d.user||d.club?.premium!==data.club?.premium||data.perks?.month!==d.perks?.month||

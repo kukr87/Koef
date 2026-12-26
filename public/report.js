@@ -116,5 +116,5 @@ function archiveSummary(){
    const time=new Date(g.started).toLocaleString(locale(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
    return option16(g.started,g.sides.map(s=>s.name).join(' – ')+' · '+time+' · '+g.events.at(-1).score.join(' : '),game.started)
  }).join('')
- return `<article class="archivedGame" data-latest="${demoArchive()[0].started}"><div class="tools"><b>${tr('pastDemos')}</b><select onchange="selectedReport=Number(this.value);render()">${options}</select></div>${liveScore16(view,90)}${sharedPitch(view.sides,view.stats,'past')}${changes20(view,true)}${lineReport(view.sides,view)}<div class="log16">${view.log.map(e=>event27(e,view.sides)).join('')}</div></article>`
+ return `<article class="archivedGame" data-latest="${demoArchive()[0].started}"><div class="tools"><b>${tr('pastDemos')}</b><select onchange="selectedReport=Number(this.value);render()">${options}</select></div>${liveScore16(view,90)}${sharedPitch(view.sides,view.stats,'past')}${changes20(view)}${lineReport(view.sides,view)}<div class="log16">${view.log.map(e=>event27(e,view.sides)).join('')}</div></article>`
 }

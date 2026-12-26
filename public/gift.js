@@ -6,7 +6,7 @@ helloCoach|Вам пришла карточка игрока. С подписк�
 flip|Открыть карточку|Reveal player|Révéler le joueur|Revelar jugador|Karte aufdecken|Revelar jogador
 sign|Добавить в состав|Add to squad|Ajouter à l’effectif|Añadir a la plantilla|In den Kader aufnehmen|Adicionar ao plantel
 received|Получено|Claimed|Reçu|Recibido|Erhalten|Recebido
-noNumber|В составе может быть до 36 игроков с учётом лидирующих ставок|No free squad numbers|Aucun numéro disponible|No hay dorsales disponibles|Keine Nummer frei|Sem números disponíveis`.split('\n').map(line=>{
+noNumber|В составе может быть до 45 игроков с учётом лидирующих ставок|No free squad numbers|Aucun numéro disponible|No hay dorsales disponibles|Keine Nummer frei|Sem números disponíveis`.split('\n').map(line=>{
   const [key,...words]=line.split('|')
   return [key,words]
 })))

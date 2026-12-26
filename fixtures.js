@@ -31,13 +31,13 @@ function setup(db){
  db.prepare('INSERT OR IGNORE INTO calendar VALUES(9,?)').run(+d+season)
 }
 function calendar(kickoff,time,zone="UTC"){
- const origin=kickoff-6*week
+ const origin=kickoff-6*week-2*day
  const offset=Math.max(0,Math.floor((time-origin)/season))
  const start=origin+offset*season
  const number=8+offset
  const ring=[13,12,11,10,9,8,7,6,5,4,3,2,1,14,15]
- const rounds=Array.from({length:30},(_,i)=>({round:i+1,opponent:ring[i%15],fixture:"league-"+number+"-"+(i+1),at:localInstant(start+Math.floor(i/2)*week+i%2*2*day,zone)}))
- const tuesdays=Array.from({length:15},(_,i)=>({at:localInstant(start+i*week+5*day,zone),fixture:"cup-"+number+"-"+(128>>(i-5)),cup:i>=5&&i<13?128>>(i-5):0}))
+ const rounds=Array.from({length:30},(_,i)=>({round:i+1,opponent:ring[i%15],fixture:"league-"+number+"-"+(i+1),at:localInstant(start+Math.floor(i/2)*week+i%2*4*day,zone)}))
+ const tuesdays=Array.from({length:15},(_,i)=>({at:localInstant(start+i*week+2*day,zone),fixture:"cup-"+number+"-"+(128>>(i-6)),cup:i>=6&&i<14?128>>(i-6):0}))
  return {zone,number,start,rounds,tuesdays}
 }
 function freeSlot(db,user,at,kickoff,visiting=false){
@@ -67,13 +67,15 @@ function lineup(db,name,at,fixture='friendly-'+at,excluded=[]){
  const players=Object.fromEntries([...team].map(([id,p])=>[id,{...p,specialty:p.specialty===undefined?specialtyFor(p.face,p.role):p.specialty}]))
  const order=JSON.parse(db.prepare("SELECT plan FROM orders WHERE owner=? AND fixture=?").get(name,fixture)?.plan||'null')
  const state=JSON.parse(db.prepare('SELECT state FROM coaching WHERE owner=?').get(name)?.state||'{}')
- const staff=require('./office').staffLevels(db,name)
- const formation=order?.formation||'4-4-2'
- const valid=order?.lineup.every(id=>team.has(id))
- const lineup=valid?order.lineup:autoEleven([...team.keys()],formation,id=>players[id])
- if(!lineup.every(Boolean))return null
- const bench=valid&&order.bench?order.bench.map(id=>team.has(id)?id:null):[...team.keys()].filter(id=>!lineup.includes(id)).slice(0,6)
- return {coachTemper:engine.coachTemper(name),homeColor:homeColor(db,name,at),awayColor:awayColor(db,name,at),formation,lineup,bench,players,moves:Array(11).fill(0),experience:state.experience?.[formation]||0,spirit:Math.min(10,(state.spirit||5)+require("./public/drills").spiritGain[staff[0]]),assistant:staff[2],tactic:0,effort:0,subs:[],...(valid?{...order,bench,subs:(order.subs||[]).filter(s=>team.has(s.in))}:{}),doctor:require('./office').staffLevels(db,name)[1]}
+ const contracts=require('./contracts').active(db,name,at)
+ const staff=require('./contracts').levels(contracts)
+ const type=fixture.split('-')[0]
+ require('./pyramid').previousLeague(db,name,at,state)
+ const recent=db.prepare("SELECT 1 FROM sqlite_master WHERE name='friendlies'").get()&&db.prepare('SELECT host,result FROM friendlies WHERE status=1 AND (host=? OR guest=?) AND result IS NOT NULL AND at<=? ORDER BY at DESC LIMIT 1').get(name,name,at-duration)
+ const previous=recent?JSON.parse(recent.result)[recent.host===name?0:1]:null
+ const plan=require('./selection')([...team.keys()],id=>players[id],state,type,order,at,[previous],excluded)
+ if(!plan.lineup.every(Boolean))return null
+ return {coachTemper:contracts.find(c=>c.job===5)?.temper??engine.coachTemper(name),homeColor:homeColor(db,name,at),awayColor:awayColor(db,name,at),players,moves:Array(11).fill(0),experience:state.experience?.[plan.formation]||0,spirit:Math.min(10,(state.spirit||5)+require("./public/drills").spiritGain[staff[0]]),assistant:staff[2],tactic:0,effort:0,...plan,doctor:staff[1]}
 }
 function settle(db,now){
  for(const game of db.prepare('SELECT * FROM friendlies WHERE status=1 AND result IS NULL AND at<=?').all(now)){
@@ -86,7 +88,7 @@ function settle(db,now){
      if(!saved)engine.setWeather(sides,game.at,engine.weatherAt(game.at,game.id))
      if(!saved)db.prepare('INSERT INTO broadcasts VALUES(?,?)').run(game.id,JSON.stringify({crew,sides}))
      if(game.at+duration>now)continue
-     const log=engine.simulate(sides,game.at+game.id,crew)
+     const log=engine.simulate(sides,game.at+game.id,crew,{noInjuries:true})
      require("./reports").save(db,"friendly:"+game.id,crew,engine.atMinute(sides,log,log.at(-1).minute))
      require('./officials').record(db,game.host,'friendly:'+game.id,season,game.id,log,crew,game.at+duration)
      sides.forEach(({formation,zones,lineup,effort},i)=>result.push({crew,formation,zones,lineup,effort,at:game.at+duration,score:log.at(-1).score,changes:log.filter(e=>e.side===i&&(e.dismissed||['injury','sub'].includes(e.type))).map(e=>({minute:e.minute,out:e.dismissed?e.id:e.out,in:e.dismissed?null:e.id}))}))
@@ -126,7 +128,7 @@ function manage(db,user,request,now,bot){
  if(action==='leavePool')db.prepare('DELETE FROM pool WHERE owner=? AND at=?').run(user,at??dates[0]??0)
  if(action==='pool'){
    const preference=request.preference||''
-   if(bot||!dates.length||preference&&!Object.hasOwn(require('./public/countries'),preference))return invalid
+   if(bot||!dates.length||typeof preference!=='string'||preference&&!Object.hasOwn(require('./public/countries'),preference))return invalid
    const country=db.prepare('SELECT country FROM offices WHERE owner=?').get(user).country
    const at=request.at??dates[0]
    if(!dates.includes(at))return invalid
@@ -141,10 +143,10 @@ function manage(db,user,request,now,bot){
  const games=db.prepare('SELECT * FROM friendlies WHERE (host=? OR guest=?) AND (at>? OR (status=1 AND at>?)) ORDER BY at').all(user,user,now,now-season).map(({result,...g})=>({...g,record:JSON.parse(result||"[]")[g.host===user?0:1],score:JSON.parse(result||'[]')[0]?.score}))
  for(const g of games){
    const raw=db.prepare('SELECT snapshot FROM broadcasts WHERE id=?').get(g.id)
-   if(!raw)continue
+   if(!raw||g.at>now)continue
    const {crew,sides}=JSON.parse(raw.snapshot)
    // Only the match sheet is shared. Opponents' private skills stay on the server.
-   const events=engine.simulate(sides,g.at+g.id,crew)
+   const events=engine.simulate(sides,g.at+g.id,crew,{noInjuries:true})
    const end=events.at(-1).minute
    let minute=0
    while(minute<end&&engine.scheduledFraction(minute+1,end)*duration<=now-g.at)minute++
@@ -158,6 +160,30 @@ function manage(db,user,request,now,bot){
      }))
    }))}
  }
- return {...cal,dates,games,queues,queue:queues[0]}
+ return {...cal,dates,games,queues,queue:queues[0],orderable:orderWindow(db,user,now,cal)}
 }
-module.exports={freeSlot,homeColor,awayColor,lineup,zoneOf,setup,manage,settle,calendar,week,season,duration}
+module.exports={orderWindow,freeSlot,homeColor,awayColor,lineup,zoneOf,setup,manage,settle,calendar,week,season,duration}
+
+// Only qualified fixtures count toward the three upcoming matches.
+function orderWindow(db,user,now,cal){
+ const state=JSON.parse(db.prepare('SELECT state FROM coaching WHERE owner=?').get(user)?.state||'{}')
+ const games=cal.rounds.filter(g=>cal.number!==8||g.round>=13)
+ if(!state.eliminated?.[cal.number]){
+  const cup=cal.tuesdays.find(g=>g.cup&&!state.appearances?.[cal.number+'-cup'+g.cup])
+  if(cup)games.push(cup)
+ }
+ for(const {at} of db.prepare('SELECT at FROM friendlies WHERE status=1 AND at>? AND (host=? OR guest=?)').all(now,user,user))
+  games.push({at,fixture:'friendly-'+at})
+ if(db.prepare("SELECT 1 FROM sqlite_master WHERE name='tournamentGames'").get()){
+  for(const {id,at,deadline} of db.prepare('SELECT id,at,deadline FROM tournamentGames WHERE result IS NULL AND at>? AND (home=? OR away=?) ORDER BY at,id LIMIT 3').all(now,user,user))
+   games.push({at,deadline,fixture:'private-'+id})
+ }
+ const next=games.filter(g=>g.at>now).sort((a,b)=>a.at-b.at).slice(0,3)
+ const options={}
+ for(const g of next){
+  if(g.deadline<=now)continue
+  const type=g.round?'league':g.cup?'cup':null
+  options[g.fixture]=type&&next.find(m=>g.round?m.round:m.cup)===g?state.bans?.[type]||[]:[]
+ }
+ return options
+}

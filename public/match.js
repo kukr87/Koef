@@ -9,10 +9,10 @@ coachTitle|Тренер|Coach|Entraîneur|Entrenador|Trainer|Treinador
 coachLvl|Уровень|Level|Niveau|Nivel|Stufe|Nível
 leader|Лидерство|Leadership|Leadership|Liderazgo|Führung|Liderança
 schemes|Опыт построений|Formation experience|Expérience tactique|Experiencia táctica|Formationserfahrung|Experiência tática
-warning|Опыт ≤ 2 · с 35′ все линии −15%, с 80′ −25%|Experience ≤ 2 · risk of confusion|Expérience ≤ 2 · risque de confusion|Experiencia ≤ 2 · riesgo de confusión|Erfahrung ≤ 2 · Verwechslungsgefahr|Experiência ≤ 2 · risco de confusão
+warning|Опыт ≤ 2 · все линии с 35′ −10%, с 46′ −5%, с 70′ −15%|Experience ≤ 2 · risk of confusion|Expérience ≤ 2 · risque de confusion|Experiencia ≤ 2 · riesgo de confusión|Erfahrung ≤ 2 · Verwechslungsgefahr|Experiência ≤ 2 · risco de confusão
 reports|Недельные отчёты|Weekly reports|Bilans hebdomadaires|Informes semanales|Wochenberichte|Relatórios semanais
 nextReport|Следующий отчёт|Next report|Prochain bilan|Próximo informe|Nächster Bericht|Próximo relatório
-weekPlan|Каждое воскресенье|Every Sunday|Chaque dimanche|Cada domingo|Jeden Sonntag|Todo domingo
+weekPlan|Лига · Вт и Сб|League · Tue & Sat|Ligue · Mar et sam|Liga · Mar y sáb|Liga · Di und Sa|Liga · Ter e sáb
 included|Тренируются|Training|À l’entraînement|Entrenan|Im Training|Em treino
 excluded|Без тренировки|Not training|Au repos|Sin entrenar|Trainingsfrei|Sem treino
 commentary|Комментарий матча|Match commentary|Fil du match|Relato del partido|Spielbericht|Relato do jogo
@@ -56,7 +56,7 @@ function miniPlayer(p,slot){
 function groupPage(){
  const {skill,intensity}=data.coach
  return `<div class="drill">
- <div class="tools"><b>${tr('weekPlan')} · 17:00</b><span>90 min</span></div>
+ <div class="tools"><b>${tr('weekPlan')}</b><span>90′ + 90′ × ½ = 135′</span></div>
 
  <div class="drillTabs">${skillKeys.map((k,i)=>`<button value="${i}" aria-pressed="${skill===i}" onclick="this.parentElement.querySelectorAll('button').forEach(el=>el.setAttribute('aria-pressed',el===this));updateDrill()">${tr(k)}</button>`).join('')}</div>
  <div class="splitLoad">${loadText(skill,intensity)}</div>
@@ -106,7 +106,7 @@ function coachCard(){
  const coach=data.coach
  const head=headCoach45(teams[0])
  const face=data.club.bot?robot48(true,null,head.look):portrait(head.id,0,true,head.look,'coach')
- return card(tr('coachTitle'),`<div class="coachInfo"><span class="face">${face}</span><b>${head.name}</b></div>${row(tr('temper'),terms('temperaments')[MatchEngine.coachTemper(data.user)])}${blocks(tr('coachLvl'),coach.level,5)}${blocks(tr('leader'),coach.leadership,10)}`,10)
+ return card(tr('coachTitle'),`<div class="coachInfo"><span class="face">${face}</span><b>${head.name}</b></div>${row(tr('temper'),coach.temper==null?tr('hidden109'):terms('temperaments')[coach.temper])}${blocks(tr('coachLvl'),coach.level,5)}${blocks(tr('leader'),coach.leadership,10)}`,10)
 }
 function coachAside(){
  let saturday=data.coach.next

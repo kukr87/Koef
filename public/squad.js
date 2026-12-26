@@ -158,7 +158,7 @@ function squadView(){
 }
 function squadPanel(){
   const team=roster()
-  return `<article class="squadPanel"><h2>${icon(8)}${tr('players')}<b>${team.length}</b></h2>
+  return `<article class="squadPanel"><h2>${icon(8)}${tr('players')}<b>${team.length} / 45</b></h2>${team.length>=40?row(lang?"Recommended squad size":"Рекомендуемый состав","40"):""}
   <div class="roster">${team.map(p=>`<button class="${p.id===detailId?'chosen':''}" onclick="showPlayer(${p.id})">
   <span>${p.num}</span>${portrait(p.face||p.id,p.num,true,null,"list",null,p)}<div>${p.name}<small>${position(p)}</small></div>
   ${p.listed?icon(3):''}<b title="${tr('total')}">${p.total}</b></button>`).join('')}</div></article><article class="sideRating27">${ratings22(mySheet())||row(tr('rating22'),t(11)+' < 11')}</article>${medical31()}`

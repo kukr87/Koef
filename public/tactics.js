@@ -6,7 +6,7 @@ reserve|Запасные|Bench|Remplaçants|Suplentes|Ersatzbank|Reservas
 formationName|Построение|Formation|Formation|Formación|Formation|Formação
 energyPlan|Настрой команды|Team attitude|Mentalité|Actitud|Einstellung|Mentalidade
 energyValues|Обычно,Вполсилы,Матч сезона|Normal,Relaxed,Match of the season|Normal,Économique,Match de la saison|Normal,A medio gas,Partido de la temporada|Normal,Locker,Spiel der Saison|Normal,Meia força,Jogo da temporada
-styles|Обычно,Прессинг,Контратаки,Атака по центру,Атака по флангам,Играть творчески,Низовой футбол|Normal,Pressing,Counterattack,Through the centre,Down the wings,Creative,Ground play|Normal,Pressing,Contre-attaque,Axe,Ailes,Créatif,Jeu au sol|Normal,Presión,Contraataque,Centro,Bandas,Creativo,A ras de suelo|Normal,Pressing,Konter,Durch die Mitte,Flügel,Kreativ,Flachspiel|Normal,Pressão,Contra-ataque,Centro,Alas,Criativo,Jogo rasteiro
+styles|Обычно,Прессинг,Контратаки,Атака по центру,Атака по флангам,Играть творчески|Normal,Pressing,Counterattack,Through the centre,Down the wings,Creative|Normal,Pressing,Contre-attaque,Axe,Ailes,Créatif|Normal,Presión,Contraataque,Centro,Bandas,Creativo|Normal,Pressing,Konter,Durch die Mitte,Flügel,Kreativ|Normal,Pressão,Contra-ataque,Centro,Alas,Criativo
 styleLabel|Тактика|Tactics|Tactique|Táctica|Taktik|Tática
 reserveNames|Вратарь,Центральный защитник,Крайний защитник,Центральный полузащитник,Правый полузащитник,Нападающий|Goalkeeper,Centre-back,Full-back,Central midfielder,Right midfielder,Forward|Gardien,Défenseur central,Latéral,Milieu central,Milieu droit,Attaquant|Portero,Central,Lateral,Mediocentro,Medio derecho,Delantero|Torwart,Innenverteidiger,Außenverteidiger,Zentraler Mittelfeldspieler,Rechter Mittelfeldspieler,Stürmer|Goleiro,Zagueiro,Lateral,Meia central,Meia direita,Atacante
 whenSubs|Всегда,Ведём,Ничья,Проигрываем|Always,Ahead,Level,Behind|Toujours,Devant,Égalité,Menés|Siempre,Ganando,Empate,Perdiendo|Immer,Führung,Remis,Rückstand|Sempre,Vencendo,Empate,Perdendo
@@ -36,11 +36,12 @@ function reserves16(team){
 }
 function mySheet(cup=false,key){
  const order=(key?data.orders[key]:selectedPlan34(cup))||{}
- const bans=typeof selectedFixture34!=='undefined'&&selectedFixture34?.startsWith('private-')&&[79,80].includes(page)?tourFixture92(selectedFixture34)?.banned||[]:[]
+ const fixtureKey=key||([79,80].includes(page)?selectedFixture34:null)
+ const bans=typeof selectedFixture34!=='undefined'&&selectedFixture34?.startsWith('private-')&&[79,80].includes(page)?tourFixture92(selectedFixture34)?.banned||[]:data.schedule?.orderable?.[fixtureKey]||[]
  const eligible=roster().filter(p=>!bans.includes(p.id))
  const selection=trainingSelection(cup,order,eligible)
  const players=Object.fromEntries(eligible.map(p=>[p.id,p]))
- const side={coachTemper:MatchEngine.coachTemper(data.user),name:teams[0],...selection,players,effort:order.effort??0,tactic:order.tactic??0,moves:order.moves||Array(11).fill(0),subs:structuredClone(order.subs||[]),experience:data.coach.experience[selection.formation]||0}
+ const side={coachTemper:data.coach.temper??MatchEngine.coachTemper(data.user),name:teams[0],...selection,players,effort:order.effort??0,tactic:order.tactic===6?0:order.tactic??0,moves:order.moves||Array(11).fill(0),subs:structuredClone(order.subs||[]),experience:data.coach.experience[selection.formation]||0}
  side.spirit=data.coach.spirit
  side.assistant=activeGrade(2)
  side.doctor=data.office.members.includes(1)?data.office.grades[1]:0
@@ -87,11 +88,14 @@ function field16(side,editable=false,selected=-1,stars=null,slot='home'){
  }).join('')}</div>`).join('')}${editable?tacticBar49(side):''}</div>`
 }
 function planMatch(cup=false,key){
+ if(!Object.hasOwn(data.schedule.orderable||{},key))return
  selectedFixture34=key
  go(0,cup?80:79)
  window.scrollTo(0,0)
 }
 function mountTactics(cup){
+ selectedFixture34??=nextKey34(cup)
+ if(!Object.hasOwn(data.schedule.orderable||{},selectedFixture34))return go(0,15)
  const main=document.querySelector('main')
  main.className='orderPage22'
  const privateGame=selectedFixture34?.startsWith('private-')?tourFixture92(selectedFixture34):null
@@ -104,7 +108,8 @@ function mountTactics(cup){
  if(team.lineup.some(id=>!id)){body.innerHTML=row(t(11)+' < 11');return}
  const fixture=allGames34().find(g=>g.fixture===(selectedFixture34||nextKey34(cup)))
  const seeds=cup?nationalSeeds():[]
- const cupRival=cup?seeds[255-seeds.findIndex(s=>s.id===0)]:null
+ const tie=fixture?.cup?cupRounds29(seeds.map((c,i)=>({...c,seed:i+1,mine:c.id===0})),false).find(r=>r.length===fixture.cup)?.find(g=>g.a?.mine||g.b?.mine):null
+ const cupRival=tie?seeds[(tie.a.mine?tie.b:tie.a).seed-1]:cup?seeds[255-seeds.findIndex(s=>s.id===0)]:null
  const cupIndex=cup?128+seeds.indexOf(cupRival)+1:0
  let opponent=cup?cupIndex:fixture?.opponent??nextOpponent26(),tab=0,pick=1,highlight=false
  const player=i=>team.players[i<11?team.lineup[i]:team.bench[i-11]]
@@ -169,6 +174,7 @@ function mountTactics(cup){
    const railScroll=root.querySelector('.choices16')?.scrollTop||0
    const top=root.querySelector('.editorScroll')?.scrollTop||0
    body.innerHTML=`<div class="tabs16">${tabs.map((name,i)=>`<button data-tab="${i}" aria-pressed="${tab===i}">${icon([11,15,12][i])}${name}</button>`).join('')}</div>
+   ${roster().filter(p=>(privateGame?.banned||data.schedule.orderable[selectedFixture34]||[]).includes(p.id)).map(p=>'<small class="danger">🟥 '+esc(p.name)+'</small>').join(' ')}
    ${duties()}<div class="editorScroll">${tab===2?overview():`<div class="editor16"><div><button class="drill20" aria-pressed="${highlight}" data-drill>${icon(14)} ${t(14)} · ${tr(skillKeys[data.coach.skill])} ${data.coach.intensity}%</button>${tab===0?'<small class="hint65">'+tr('zone65')+'</small>':''}${field16(team,true,pick)}${benchRow()}${settings()}</div></div>`}</div>
    <div class="tools"><b>${privateGame?tourClub96(privateGame.home)+" – "+tourClub96(privateGame.away)+" · "+time34(privateGame.at):fixture?date26(fixture.at)+" · "+gameName34(fixture):t(cup?13:12)} ${cup&&!fixture?.status?cupRival.name:""}</b><button class="saveLook">${tr('save')}</button></div>`
    root.querySelector('.right27').innerHTML=`<article class="rail16"><h2>${icon(tab===1?15:11)}${tabs[tab]}</h2>${tab===2?ratings22(team):tab===1?instructions():rosterPanel()}</article>${tab?coachCard():''}`

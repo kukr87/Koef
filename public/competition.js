@@ -110,7 +110,7 @@ function cupRounds29(seeds,premium,schedule=data.schedule,scores=data.coach.scor
  const results26={}
  let rounds=knockout(seeds,results26,premium?2:256)
  if(!premium)for(let r=0;r<8;r++){
-   const at=schedule.tuesdays[5+r].at
+   const at=schedule.tuesdays[6+r].at
    if(at+7200000>Date.now())break
 
    for(const g of rounds[r]){
@@ -133,7 +133,7 @@ function neutralGame34(home,away,at){
    const crew=Officials.assignment('GB',1,8,at>>>0)
    const log=MatchEngine.simulate(sides,at+7200000,crew)
    if(simulated34.size>1500)simulated34.clear()
-   simulated34.set(key,{crew,score:log.at(-1).score,saves:matchCounts(log).map(c=>c.saves),goals:log.filter(e=>e.goal).map(e=>[e.side,e.id])})
+   simulated34.set(key,{crew,stars:teamStars107(MatchEngine.atMinute(sides,log,log.at(-1).minute)),leaders:cupEvents107(sides,log),score:log.at(-1).score,saves:matchCounts(log).map(c=>c.saves),goals:log.filter(e=>e.goal).map(e=>[e.side,e.id])})
  }
  return simulated34.get(key)
 }
@@ -141,3 +141,29 @@ function neutralGame34(home,away,at){
  return {pairings48,teams,results,seasons,currentRound26,leagueData,nationalSeeds,cupRounds29,neutralGame34}
 }
 if(typeof module!=='undefined')module.exports={pairings48,teams,seasons,leagueData,nationalSeeds,cupRounds29,currentRound26}
+
+// Match the one-decimal ratings shown at full time and at each departure.
+function teamStars107(view){
+ return view.stats.map((stats,i)=>{
+  const team=view.sides[i],ratings=new Map()
+  team.lineup.forEach((id,j)=>{
+   if(id&&!team.dismissed?.includes(id))ratings.set(id,stats.stars[j])
+  })
+  for(const p of stats.departed||[])ratings.set(p.id,p.stars)
+  return [...ratings.values()].reduce((sum,n)=>sum+Math.round(Number(n.toFixed(1))*10),0)/10
+ })
+}
+function cupEvents107(sides,log){
+ const lineups=sides.map(t=>t.lineup.slice()),dismissed=[new Set(),new Set()],out=[]
+ const save=typeof module==='undefined'?GoalReplay.isSave:require('./goalReplay').isSave
+ for(const e of log){
+  if(e.type==='sub'||e.type==='injury')lineups[e.side][e.i]=e.id
+  if(e.dismissed)dismissed[e.side].add(e.id)
+  if(e.type!=='shot'||(!e.goal&&!save(e)))continue
+  const side=e.goal?e.side:1-e.side
+  const id=e.goal?e.id:lineups[side].find(n=>n&&!dismissed[side].has(n))
+  if(id)out.push([side,id,e.goal?'goal':'save',sides[side].players[id]?.name])
+ }
+ return out
+}
+if(typeof module!=='undefined')Object.assign(module.exports,{teamStars107,cupEvents107})

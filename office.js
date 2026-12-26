@@ -1,3 +1,4 @@
+const deals=require('./contracts')
 const countries=require('./public/countries')
 const {randomFor,marketPrice}=require('./public/progression')
 const day=86400000,week=7*day
@@ -15,11 +16,10 @@ function setup(db){
  CREATE TABLE IF NOT EXISTS receipts(owner TEXT,id INTEGER,paid INTEGER,PRIMARY KEY(owner,id));
  INSERT OR IGNORE INTO offices(owner,country,guest,joined)
  SELECT name,'GB',CASE WHEN name='AlexPro' OR name GLOB 'Alex[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]' THEN 1 ELSE 0 END,unixepoch()*1000 FROM users;`)
+ deals.setup(db)
 }
-function staffLevels(db,user){
- const members=JSON.parse(db.prepare('SELECT members FROM staff WHERE owner=?').get(user)?.members||'[]')
- const grades=JSON.parse(db.prepare('SELECT levels FROM grades WHERE owner=?').get(user)?.levels||'[1,1,1,1]')
- return grades.map((value,i)=>members.includes(i)?value:0)
+function staffLevels(db,user,at=Date.now()){
+ return deals.levels(deals.active(db,user,at))
 }
 function contract({country,division,place,cup}){
  const brands=countries[country].brands
@@ -54,14 +54,8 @@ function office(db,user,request,now,bot=false,account={net:0,held:0,trades:[]}){
    db.prepare('UPDATE offices SET country=?,region=? WHERE owner=?').run(country,region,user)
    profile.country=country;profile.region=region
  }
- const grades=request.grades??JSON.parse(get('SELECT levels FROM grades WHERE owner=?')?.levels||'[1,1,1,1]')
- if(Array.isArray(grades)&&grades.length===4)grades.push(1)
- if(action==='hire'){
-   if(!Array.isArray(grades)||![4,5].includes(grades.length)||grades.some(v=>!Number.isInteger(v)||v<1||v>5))return invalid
-   if(!Array.isArray(members)||members.length>3||new Set(members).size!==members.length||members.some(n=>![0,1,2,3,4].includes(n)))return invalid
-   run('INSERT OR REPLACE INTO grades VALUES(?,?)',JSON.stringify(grades))
-   run('INSERT OR REPLACE INTO staff VALUES(?,?)',JSON.stringify(members))
- }
+ const contracts=deals.active(db,user,now)
+ const grades=deals.levels(contracts).map(n=>n||1)
  const builds=all('SELECT * FROM builds WHERE owner=? ORDER BY started')
  const levels=[0,0,0,0]
  for(const b of builds)levels[b.stand]++
@@ -81,6 +75,10 @@ function office(db,user,request,now,bot=false,account={net:0,held:0,trades:[]}){
    available-=excess
  }
  const reserve=-history.filter(r=>r.kind==='reserve').reduce((sum,r)=>sum+r.amount,0)
+ if(action==='hire'){
+   const failure=deals.change(db,user,request,now,available,contracts)
+   return failure||office(db,user,{},now,bot,account)
+ }
  if(action==='scout'){
    const {scout}=request
    if(![0,1,2].includes(scout)||!Object.hasOwn(countries[profile.country].regions,region)||missions.some(m=>m.scout===scout&&!m.chosen))return invalid
@@ -134,7 +132,7 @@ function office(db,user,request,now,bot=false,account={net:0,held:0,trades:[]}){
    return office(db,user,{},now,bot,account)
  }
  if(action==='withdraw'){
-   const level=staffLevels(db,user)[4]||0
+   const level=staffLevels(db,user,now)[4]||0
    if(!level||reserve<=0||bot||released)return invalid
    run("INSERT INTO ledger VALUES(?,'reserve',?,?)",now+1,Math.min(reserve,level*10000000))
    return office(db,user,{},now,bot,account)
@@ -152,6 +150,6 @@ function office(db,user,request,now,bot=false,account={net:0,held:0,trades:[]}){
  const regions=db.prepare('SELECT country,region,count(*) n FROM offices LEFT JOIN clubControl ON offices.owner=clubControl.owner WHERE guest=0 AND coalesce(bot,0)=0 GROUP BY country,region').all()
  const activity=db.prepare(`SELECT country,division,count(*) n FROM offices JOIN users ON owner=name
  LEFT JOIN clubControl USING(owner) WHERE guest=0 AND coalesce(bot,0)=0 AND seen>? GROUP BY country,division ORDER BY n DESC,country LIMIT 10`).all(now-45000)
- return {reserve,canWithdraw:!released,history,roof,trial,account,available,activity,grades,missions,scoutFees,country:profile.country,region:profile.region,joined:profile.joined,guest:!!profile.guest,regions,sponsor:contract(profile),next,grants,builds,levels,capacity,costs,adjustment:adjustment(),fans,count,members:JSON.parse(get('SELECT members FROM staff WHERE owner=?')?.members||'[]'),bids:all('SELECT id,amount FROM bids WHERE owner=?')}
+ return {reserve,canWithdraw:!released,history,roof,trial,account,available,activity,grades,missions,scoutFees,country:profile.country,region:profile.region,joined:profile.joined,guest:!!profile.guest,regions,sponsor:contract(profile),next,grants,builds,levels,capacity,costs,adjustment:adjustment(),fans,count,contracts,members:contracts.filter(c=>c.job!==5).map(c=>c.job),bids:all('SELECT id,amount FROM bids WHERE owner=?')}
 }
 module.exports={setup,office,contract,week,staffLevels}

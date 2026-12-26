@@ -1,0 +1,27 @@
+dialog.registration106{box-sizing:border-box;width:min(720px,96vw);max-width:none;max-height:95dvh;padding:0;margin:auto;border:1px solid #746044;border-radius:18px;color:#f6f5f2;background:#191a1e;box-shadow:0 18px 90px #000a}
+.registration106::backdrop{background:#040507cf;backdrop-filter:blur(6px)}
+.registration106 form{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:18px;margin:0;background:none}
+.registration106 header{position:static;display:flex;align-items:center;justify-content:space-between;background:none;box-shadow:none;color:#ffda82;font-size:20px}
+.registration106 header button{font-size:24px;width:32px}
+.map106{position:relative;isolation:isolate;aspect-ratio:360/146;overflow:hidden;border-radius:12px;background:linear-gradient(#b4dfff09 1px,transparent 1px),linear-gradient(90deg,#b4dfff09 1px,transparent 1px),radial-gradient(ellipse at 50% 45%,#213e51,#0a1722);background-size:32px 32px,32px 32px,cover}
+.map106 svg{width:100%;height:100%;display:block;transform-origin:0 0;transition:transform .72s cubic-bezier(.2,.7,.3,1)}
+.map106 path{fill:#31404a;stroke:#122532;stroke-width:.6;vector-effect:non-scaling-stroke;fill-rule:evenodd}
+.map106 [data-code]{cursor:pointer;fill:#607f8e}
+.map106 [data-code]:hover{fill:#f6da92}
+.map106 path.chosen106{fill:#da9f38;stroke:#fff1ad;stroke-width:1.2}
+.map106 canvas{position:absolute;width:clamp(114px,31%,194px);pointer-events:none;transform:translate(-9.75%,-93.33%);filter:drop-shadow(0 4px 4px #0007);transition:top .72s,left .72s}
+.map106 canvas.west106{transform:translate(-90.25%,-93.33%)}
+.map106 [data-reset]{position:absolute;top:8px;left:8px;background:#101922db;border:1px solid #ffffff38;padding:6px 10px;border-radius:8px;color:#ffe2a0;font-size:12px}
+.map106 small{position:absolute;bottom:3px;right:7px;color:#c0ced9;font-size:9px;pointer-events:none}
+.fields106{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fields106 label{display:grid;gap:5px;color:#d3c4a6;font-size:12px;min-width:0}
+.registration106 .fields106 :is(input,select){width:100%;min-width:0;box-sizing:border-box;background:#101115;color:#fff;border:1px solid #ffffff29;border-radius:8px;padding:10px;font-size:14px}
+.towns106{display:flex;flex-wrap:wrap;align-content:flex-start;gap:6px;max-height:86px;overflow:auto}
+.registration106 .towns106 button{font-size:12px;padding:7px 10px;border-radius:8px;color:#ebe8e0;background:#ffffff09;border:1px solid #ffffff1c}
+.registration106 .towns106 button:is(:hover,[aria-pressed=true]){background:#473925;border-color:#d4ae59;color:#ffde8c}
+.registration106 .join106{color:#251908;background:linear-gradient(#ffdf8a,#e7ad39);font-weight:800;border-radius:9px;padding:12px}
+.join106:disabled{opacity:.45;cursor:default}
+@media(max-width:520px){.registration106 form{padding:10px}.map106 canvas{width:91px}.map106 small{font-size:7px}.fields106{gap:6px}}
+@media(prefers-reduced-motion:reduce){.map106 svg,.map106 canvas{transition:none}}
+dialog.registration106 form [data-close]{display:grid;place-items:center;color:#dbceb1;background:#ffffff08;padding:0;width:32px;height:32px;border:1px solid #ffffff20;border-radius:50%;line-height:1;box-shadow:none}
+@media(max-width:520px){.fields106:has(input[type=password]){grid-template-columns:1fr}.map106 canvas{width:31%}}

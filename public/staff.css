@@ -9,3 +9,35 @@
 .effect21 b,.assist21{color:var(--lime)}
 .assist21,.medical21{display:flex;align-items:center;gap:7px;font-size:12px;padding:9px 12px;background:#1d2a32;border-radius:8px}
 .medical21{color:#ffc09a}
+.terms109{display:grid;gap:8px;padding:12px;font-size:12px;min-width:0}
+.terms109 label{display:flex;align-items:center;justify-content:space-between}
+.terms109 select{color:#fff;background:#141b22;border:1px solid #ffffff30;padding:6px;border-radius:7px;min-width:58px;max-width:100%}
+.terms109 .action18,.end109{width:100%;padding:9px;border-radius:8px;font-weight:700;cursor:pointer}
+.terms109 button:disabled{opacity:.4;cursor:default}
+.end109{color:#ffb49f;border:1px solid #e481663d;background:#dd613012}
+.pool109 .terms109{background:linear-gradient(120deg,#30383366,#15171b44);border-bottom:1px solid #ffffff1c}
+.order112{display:grid;gap:6px;padding:12px 14px;border-bottom:1px solid var(--line);font-size:13px;overflow-wrap:anywhere}
+.order112 small{margin:0;color:#edce8a}
+.order112 button.plan{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;height:auto;padding:7px 5px;border-radius:8px;font-size:12px}
+.order112 .plan .icon{width:17px;height:17px}
+.pool109 .terms109 span{font-size:13px;line-height:1.45}
+.list113{display:grid;gap:8px;padding:12px;container-type:inline-size}
+.staff113{display:grid;grid-template-columns:62px minmax(0,1fr) auto;align-items:center;gap:14px;padding:12px 14px;border:1px solid #ffffff14;border-radius:13px;background:linear-gradient(108deg,#292825,#191919)}
+.staff113 .face{width:62px;aspect-ratio:1;height:auto;border-radius:50%;overflow:hidden;background:radial-gradient(#6d685c,#282826);border:1px solid #ffffff35}
+.staff113 .face svg{width:100%;height:100%}
+.chief113{background:linear-gradient(112deg,#443524,#201d19 72%);border-color:#ba924c88}
+.chief113 .face{border:2px solid #e6bd71}
+.bio113{display:grid;gap:4px}
+.bio113 small{margin:0;color:#e5c387;font-size:10px;letter-spacing:.07em;text-transform:uppercase;font-weight:700}
+.bio113 strong{font-size:16px;line-height:1.2;color:#fff}
+.stats113{display:flex;flex-wrap:wrap;gap:4px 12px;color:#c7c3bb;font-size:12px}
+.stats113 b{color:#fff;font-variant-numeric:tabular-nums}
+.status113{color:#b8ae9e;font-size:11px}
+.staff113 button{display:flex;align-items:center;gap:6px;padding:9px 11px;border-radius:9px;background:#dca34d12;border:1px solid #daac6150;color:#f4cd87;font-weight:600;font-size:12px}
+.staff113 button:hover,.staff113 button:focus-visible{background:#edc47d;color:#231d14}
+.limit113{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:#d7d0c4;padding:6px}
+.limit113 b{color:#f1c374}
+.edit113{padding:18px;gap:14px;font-size:14px}
+.edit113 strong{font-size:18px}
+.edit113 small{color:#ebcd96;font-size:13px}
+@container(max-width:470px){.staff113{grid-template-columns:46px 1fr;gap:8px;padding:10px}.staff113 .face{width:46px}.staff113 button{grid-column:2;justify-self:end;padding:6px 10px}}

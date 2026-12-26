@@ -106,6 +106,9 @@ if(!old||!timingSafeEqual(old.hash,scryptSync(password,old.name,32)))return send
 name=old.name
 }else{
 if(old)return send({error:1})
+const place=JSON.parse(raw)
+const located=action==='register'&&(place.country!=null||place.city!=null)
+if(located&&!require('./world').cityExists(place.country,place.city))return send({error:1})
 db.exec('BEGIN IMMEDIATE')
 try{
  run('INSERT INTO users(name,hash,ref) VALUES(?,?,?)',name,scryptSync(password,name,32),find(ref)?.name||null)
@@ -113,6 +116,10 @@ try{
  run('INSERT INTO academyStarts VALUES(?,?)',name,starterSeed)
  require('./starters').assign(db,name,starterSeed)
  run('INSERT INTO squad(owner,id,num) VALUES(?,?,36)',name,900001)
+ if(located){
+  run('INSERT INTO offices(owner,country,guest,joined) VALUES(?,?,0,?)',name,place.country,Date.now())
+  run('INSERT INTO clubCity(owner,country,city) VALUES(?,?,?)',name,place.country,place.city)
+ }
  directory.enroll(db,name,auction.readTeam(db,name,Date.now()))
  db.exec('COMMIT')
 }catch(e){db.exec('ROLLBACK');throw e}
@@ -143,7 +150,7 @@ if(action==='redeem'){
    db.exec('COMMIT')
  }catch(e){db.exec('ROLLBACK');throw e}
 }
-if(['buy','claimGift','signYouth','raise'].includes(action)&&auction.readTeam(db,user,now).size+get('SELECT count(*) n FROM auctions WHERE leader=? AND closed IS NULL',user).n>=36)return send({error:11})
+if(['buy','claimGift','signYouth','raise'].includes(action)&&auction.readTeam(db,user,now).size+get('SELECT count(*) n FROM auctions WHERE leader=? AND closed IS NULL',user).n>=45)return send({error:11})
 const premium=(identity()?.premiumUntil||0)>Date.now()
 if(action==='committee'&&!premium){res.statusCode=403;return send({error:1})}
 const bot=premiumTools.control(db,user,premium)
@@ -152,7 +159,7 @@ if(action==='train')return send({error:1})
 if(action==='createCup')return send({error:1})
 tournaments.tick(db,now)
 fixtures.settle(db,now)
-const coach=coaching.coach(db,user,now,request,bot,offices.staffLevels(db,user),incoming)
+const coach=coaching.coach(db,user,now,request,bot,offices.staffLevels(db,user,now),incoming)
 if(coach.error)return send(coach)
 const schedule=fixtures.manage(db,user,request,now,bot)
 if(schedule.error)return send(schedule)
@@ -221,15 +228,17 @@ if(['list','delist','raise'].includes(action)){
  office=offices.office(db,user,{},now,bot,auction.finance(db,user))
 }
 if(office.error)return send(office)
+const head109=office.contracts.find(c=>c.job===5)
+Object.assign(coach,{level:head109?.level||1,leadership:head109?.leader||1,temper:head109?.temper??null})
 office.seats=pyramid.arrange(db,schedule.number)
-const clubIds=new Map(all('SELECT owner,id FROM clubRef').map(c=>[c.owner,c.id]))
-office.seats=office.seats.map(s=>({...s,clubId:clubIds.get(s.owner)}))
+const clubStyles=new Map(all(`SELECT l.owner,c.id clubId,i.shield,i.letter,e.design
+ FROM leagueSeats l LEFT JOIN clubRef c USING(owner)
+ LEFT JOIN identity i USING(owner) LEFT JOIN crests e USING(owner)`)
+ .map(({owner,design,...style})=>[owner,{...style,design:design?JSON.parse(design):null}]))
+office.seats=office.seats.map(s=>({...s,...clubStyles.get(s.owner)}))
 const seat=pyramid.seat(db,user)
-if(seat){
- const designs=new Map(all('SELECT owner,design FROM crests JOIN leagueSeats USING(owner) WHERE country=? AND slot BETWEEN ? AND ?',seat.country,seat.slot-seat.slot%16,seat.slot-seat.slot%16+15).map(r=>[r.owner,JSON.parse(r.design)]))
- for(const row of office.seats)if(designs.has(row.owner))row.design=designs.get(row.owner)
-}
 pyramid.attach(db,seat,schedule,now)
+schedule.rankings=require('./reports').rankings(db,user,schedule,seat,now)
 schedule.streams=pyramid.streams(db,seat,schedule,now)
 if(seat)office.sponsor.division=pyramid.tier(seat.slot)
 office.incoming=incoming
@@ -286,6 +295,9 @@ const refBans=panel.bans(db,office.country,office.sponsor.division,schedule.numb
 const refereeStats=premium?panel.seasonStats(db,office.country,office.sponsor.division,schedule.number):undefined
 if(coach.live)coach.live=require("./reports").broadcast(coach.live)
 schedule.matchIds=matchDirectory.catalog(db,user,schedule,coach.scores,community.participants,now)
+office.cupWins=all(`SELECT season,home,away,result FROM matchRef WHERE manager=? AND kind='cup' AND stage=1
+ AND kickoff<=? AND result IS NOT NULL AND (home='Northbridge' OR away='Northbridge')`,user,now-7200000)
+ .filter(g=>{const [a,b]=g.result.split(':').map(Number);return g.home==='Northbridge'?a>b:b>a}).map(g=>g.season)
 world89.snapshot(db,schedule,now)
 Object.assign(office.world,world89.summary(db,user))
 send({tour,refMoves,refBans,refereeStats,schedule,marketplace:auction.view(db,user,office.visitor?.owner,now),social,user,club,coach,office,perks,...mailbox,...community,squad:squad(),online:get('SELECT count(*) n FROM users WHERE seen>?',now-45000).n,refs,redeemed:all('SELECT days FROM referrals WHERE owner=?',user).map(x=>x.days),friends,posts})

@@ -30,7 +30,7 @@ test('UTC sessions run once, weekly reports, stamina and formation memory',()=>{
  assert.equal(check(-1,'schedule').reports.length,0)
  assert.equal(check(1).reports.length,0)
  const {trainingIds,autoEleven}=require('../public/drills')
- const trainingCount=trainingIds([{formation:'2-5-3',lineup},{formation:'4-4-2',lineup:autoEleven(Array.from({length:35},(_,i)=>i+1),'4-4-2')}],5).length
+ const trainingCount=trainingIds([{formation:'2-5-3',lineup}],5).length
  const state=check(4)
  assert.equal(state.experience['2-5-3'],1)
  assert.equal(state.reports[0].rows.length,trainingCount)
@@ -93,7 +93,7 @@ test('staff bonuses follow the five levels, affect eligible sessions and keep fo
 })
 test('TRIUMPH training days, age ratio, coach, leadership and exact projection',()=>{
  const {trainingDays,workload,trainingPoints,forecastTraining}=require('../public/drills')
- assert.deepEqual([1,2,3,4,5,6].map(trainingDays),[7,7,7,7,7,14])
+ assert.deepEqual([1,2,3,4,5,6].map(trainingDays),[7,7,7,7,7,7])
  for(let level=1;level<=24;level++){
    for(let age=15;age<=35;age++){
      const cost=workload(age,level)

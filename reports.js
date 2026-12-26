@@ -51,3 +51,43 @@ function broadcast(live){
  }))}
 }
 module.exports.broadcast=broadcast
+
+const rankingCache=new WeakMap()
+function rankings(db,user,cal,seat,now){
+ const {currentRound26,teamStars107,cupEvents107}=require('./public/competition')
+ const round=currentRound26(cal),stars={},cup={}
+ if(!rankingCache.has(db))rankingCache.set(db,new Map())
+ const cache=rankingCache.get(db)
+ function cached(key,load){
+  if(cache.size>2048)cache.clear()
+  if(!cache.has(key))cache.set(key,load())
+  return cache.get(key)
+ }
+ if(round&&seat&&seat.season===cal.number){
+  const args=[seat.country,seat.slot>>4,cal.number,round]
+  for(const {home} of db.prepare('SELECT home FROM leagueGames WHERE country=? AND division=? AND season=? AND round=? AND finish<=? AND snapshot IS NOT NULL').all(...args,now)){
+   stars[home]=cached(JSON.stringify([...args,home]),()=>{
+    const {sides,events}=JSON.parse(db.prepare('SELECT snapshot FROM leagueGames WHERE country=? AND division=? AND season=? AND round=? AND home=?').get(...args,home).snapshot)
+    return teamStars107(require('./public/engine').atMinute(sides,events,events.at(-1).minute))
+   })
+  }
+ }
+ const read=db.prepare('SELECT summary FROM finalReports WHERE fixture=?')
+ function summary(key){
+  const fixture=JSON.stringify([user,cal.number+'-'+key])
+  if(cache.has(fixture))return cache.get(fixture)
+  const row=read.get(fixture)
+  if(!row)return
+  return cached(fixture,()=>{
+   const {view}=JSON.parse(row.summary)
+   if(key.startsWith('league'))return teamStars107(view)
+   const sides=view.sides.map(s=>({...s,lineup:s.lineup.slice()}))
+   for(const e of [...view.log].reverse())if(e.type==='sub'||e.type==='injury')sides[e.side].lineup[e.i]=e.out
+   return cupEvents107(sides,view.log)
+  })
+ }
+ for(const g of cal.tuesdays)if(g.cup&&g.at+7200000<=now)cup[g.cup]=summary('cup'+g.cup)
+ const own=round&&cal.rounds[round-1].at+7200000<=now?summary('league'+round):null
+ return {round,stars,own,cup}
+}
+module.exports.rankings=rankings

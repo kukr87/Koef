@@ -22,7 +22,9 @@ function calculator26(){
  ${opts('age',tr('age'),15,35,p.age)}${opts('days',tr('days'),0,101,p.days)}
  ${opts('level',tr('coachLvl'),0,24,level)}${opts('target',tr('target26'),1,25,Math.min(25,level+1))}
  ${opts('trainer',tr('coachTitle'),1,5,data.coach.level)}${opts('leader',tr('leader'),1,10,data.coach.leadership)}
- ${opts('assistant',terms('jobs18')[2],0,5,activeGrade(2))}${opts('minutes','min',0,90,90)}
+ ${opts('assistant',terms('jobs18')[2],0,5,activeGrade(2))}<span></span>
+ ${opts('minutes',new Date(Date.UTC(2026,0,6)).toLocaleDateString(locale(),{weekday:'long',timeZone:'UTC'})+' · min',0,90,90)}
+ ${opts('saturday',new Date(Date.UTC(2026,0,10)).toLocaleDateString(locale(),{weekday:'long',timeZone:'UTC'})+' · min',0,90,90)}
  <label class="wide26">${tr('intensity')} <b></b><input name="intensity" type="range" min="0" max="100" value="${data.coach.intensity}"></label>
  <output></output></form>`,14)
 }
@@ -47,18 +49,20 @@ function compute26(form,changed){
  }
  const current=p.age===values.age&&p.days===values.days&&p.skills[skill]===values.level
  const progress=current?earnedShare(data.coach,p.id+'-'+skill,p.age,values.level):0
- const gains=projectGrowth({...values,zone:data.coach.zone,progress,next:data.coach.next,tick:current?data.coach.ageTick[p.id]??now:now})
+ const gains=projectGrowth({...values,now,prior:current?data.coach.trainingLoad?.[p.id]||0:0,zone:data.coach.zone,progress,next:data.coach.next,tick:current?data.coach.ageTick[p.id]??now:now})
  form.querySelector('.wide26 b').textContent=values.intensity+'%'
  const last=gains.at(-1)
- const points=trainingPoints(values.intensity,values.assistant,values.minutes)
+ const [tue,sat]=weeklyCredits(values.minutes,values.saturday)
+ const points=trainingPoints(values.intensity,values.assistant)*(tue+sat)/90
+ const credit='<strong>'+tue+'′ + '+sat+'′ = '+(tue+sat)+'′ · '+((tue+sat)/90*100).toLocaleString(locale(),{maximumFractionDigits:1})+'%</strong>'
  const weeks=(1-progress)*workload(values.age,values.level,values.trainer,values.leader)/points
  const rate=Number.isFinite(weeks)?`<div>${values.level} → ${values.level+1} <b>≈ ${weeks.toLocaleString(locale(),{maximumFractionDigits:3})} ${tr('week')}</b></div>`:''
  
- form.querySelector('output').innerHTML=rate+(last?.level===values.target?`<strong>${last.sessions} ${tr('week')} · ${last.sessions*7} ${tr('days')}</strong>`:`<strong>${points?tr('limit26'):tr('portion26')+' · 0%'}</strong>`)+gains.map((g,i)=>`<div><b>${g.level-1} → ${g.level} · ${g.sessions-(gains[i-1]?.sessions||0)} ${tr('week')}</b> ${date18(g.at)}</div>`).join('')
+ form.querySelector('output').innerHTML=credit+'<br>'+rate+(last?.level===values.target?`<strong>${Math.ceil((last.at-now)/dayMS)} ${tr('days')}</strong>`:`<strong>${points?tr('limit26'):tr('portion26')+' · 0%'}</strong>`)+gains.map(g=>`<div><b>${g.level-1} → ${g.level}</b> ${date18(g.at)}</div>`).join('')
 }
 Object.assign(dictionary,{
  unavailable26:['Проверьте ник и свободную дату у обоих клубов.','Check the name and both clubs’ availability.','Vérifiez le nom et la disponibilité des clubs.','Comprueba el nombre y la fecha de ambos clubes.','Name und Termin beider Teams prüfen.','Verifique o nome e a data dos clubes.'],
- spare26:['Свободные вторники · состав кубка','Free Tuesdays · cup lineup','Mardis libres · effectif de coupe','Martes libres · alineación de copa','Freie Dienstage · Pokalaufstellung','Terças livres · escalação da copa']
+ spare26:['Свободные четверги','Free Thursdays','Jeudis libres','Jueves libres','Freie Donnerstage','Quintas-feiras livres'],
 })
 function date26(at){
  return new Date(at).toLocaleString(locale(),{timeZone:data.schedule.zone,weekday:'short',day:'numeric',month:'short',year:'numeric'})

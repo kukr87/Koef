@@ -40,7 +40,7 @@ function catalog(db,user,schedule,scores,participants,now){
   }))
   const path=draw[0].findIndex(g=>g.a?.mine||g.b?.mine)
   draw.forEach((round,r)=>round.forEach((g,i)=>{
-   const d=tuesdays[5+r],key=d.fixture+'-'+i
+   const d=tuesdays[6+r],key=d.fixture+'-'+i
    local(key,'cup',d.cup,d.at,g.a?.name||null,g.b?.name||null,g.score)
    if(i===Math.floor(path/2**r))ids[d.fixture]=ids[key]
   }))

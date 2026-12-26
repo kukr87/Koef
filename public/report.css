@@ -77,3 +77,6 @@
 .duelKeys span{display:flex;gap:5px;align-items:center}
 .duelKeys b:first-child{color:var(--lime)}
 .duelKeys b:last-child{color:#80c0ff}
+
+aside .metric{grid-template-columns:minmax(58px,auto) minmax(0,1fr) minmax(58px,auto);gap:4px}
+aside .metric b{white-space:nowrap;font-variant-numeric:tabular-nums}
