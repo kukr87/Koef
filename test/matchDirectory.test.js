@@ -60,3 +60,18 @@ test('final report keeps the original events and ratings without sharing player 
  assert.equal(reports.read(db,ids['league-8-1-1']),undefined)
  db.close()
 })
+
+test('League IDs remain unique and resolve to the same group across all countries',()=>{
+ const refs=require('../public/leagueRef'),seen=new Set()
+ for(const code of Object.keys(require('../public/countries')))for(let group=0;group<255;group++){
+  const id=refs.id(code,group)
+  assert.ok(!seen.has(id))
+  seen.add(id)
+  assert.deepEqual(directory.resolve(null,'league',id),{code,group,id})
+ }
+ for(const id of [0,100000,refs.id('GB',255),999999])assert.equal(refs.resolve(id),undefined)
+ const links={}
+ directory.addLinks(null,[{msg:'[league:140207] [league:999999]'}],links)
+ assert.deepEqual(links['league:140207'],{id:140207,code:'GB',group:14})
+ assert.equal(links['league:999999'],null)
+})

@@ -1,5 +1,6 @@
 Object.assign(dictionary,Object.fromEntries(`portion26|Доля тренировки|Training share|Part de formation|Parte del entrenamiento|Trainingsanteil|Parcela do treino
 calc26|Калькулятор тренировок|Training calculator|Calcul d’entraînement|Calculadora de entrenamiento|Trainingsrechner|Calculadora de treino
+total138|Общий срок|Total time|Durée totale|Tiempo total|Gesamtdauer|Tempo total
 target26|Цель|Target|Objectif|Objetivo|Ziel|Meta
 sessions26|занятий|sessions|séances|sesiones|Einheiten|sessões
 limit26|До 36 лет цель недостижима|Target unreachable by 36|Objectif inaccessible avant 36 ans|Meta inalcanzable antes de los 36|Ziel bis 36 nicht erreichbar|Meta inalcançável até os 36
@@ -20,7 +21,7 @@ function calculator26(){
  <select aria-label="${t(11)}" name="player">${roster().map(q=>option16(q.id,q.name,p.id)).join('')}</select>
  <select aria-label="${t(14)}" name="skill">${skillKeys.map((k,i)=>option16(i,tr(k),data.coach.skill)).join('')}</select>
  ${opts('age',tr('age'),15,35,p.age)}${opts('days',tr('days'),0,101,p.days)}
- ${opts('level',tr('coachLvl'),0,24,level)}${opts('target',tr('target26'),1,25,Math.min(25,level+1))}
+ ${opts('level',tr('coachLvl'),0,24,level)}${opts('target',tr('target26'),1,25,25)}
  ${opts('trainer',tr('coachTitle'),1,5,data.coach.level)}${opts('leader',tr('leader'),1,10,data.coach.leadership)}
  ${opts('assistant',terms('jobs18')[2],0,5,activeGrade(2))}<span></span>
  ${opts('minutes',new Date(Date.UTC(2026,0,6)).toLocaleDateString(locale(),{weekday:'long',timeZone:'UTC'})+' · min',0,90,90)}
@@ -37,9 +38,9 @@ function compute26(form,changed){
    f.age.value=Math.min(35,p.age)
    f.days.value=p.days
    f.level.value=Math.min(24,p.skills[skill])
-   f.target.value=Math.min(25,+f.level.value+1)
  }
- if(changed==='level'||+f.level.value>=+f.target.value)f.target.value=+f.level.value+1
+ for(const option of f.target.options)option.disabled=+option.value<=+f.level.value
+ if(+f.level.value>=+f.target.value)f.target.value=25
  const values=Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,+v]))
  const now=Date.now()
  const locked=!changed||changed==='player'||changed==='skill'
@@ -54,18 +55,25 @@ function compute26(form,changed){
  const last=gains.at(-1)
  const [tue,sat]=weeklyCredits(values.minutes,values.saturday)
  const points=trainingPoints(values.intensity,values.assistant)*(tue+sat)/90
- const credit='<strong>'+tue+'′ + '+sat+'′ = '+(tue+sat)+'′ · '+((tue+sat)/90*100).toLocaleString(locale(),{maximumFractionDigits:1})+'%</strong>'
- const weeks=(1-progress)*workload(values.age,values.level,values.trainer,values.leader)/points
- const rate=Number.isFinite(weeks)?`<div>${values.level} → ${values.level+1} <b>≈ ${weeks.toLocaleString(locale(),{maximumFractionDigits:3})} ${tr('week')}</b></div>`:''
- 
- form.querySelector('output').innerHTML=credit+'<br>'+rate+(last?.level===values.target?`<strong>${Math.ceil((last.at-now)/dayMS)} ${tr('days')}</strong>`:`<strong>${points?tr('limit26'):tr('portion26')+' · 0%'}</strong>`)+gains.map(g=>`<div><b>${g.level-1} → ${g.level}</b> ${date18(g.at)}</div>`).join('')
+ const credit='<strong>'+minutePair133(tue,values.minutes)+' + '+minutePair133(sat,values.saturday)+' = '+minutePair133(tue+sat,values.minutes+values.saturday)+' · '+((tue+sat)/90*100).toLocaleString(locale(),{maximumFractionDigits:1})+'%</strong>'
+ const elapsed=g=>Math.ceil((g.at-now)/dayMS)
+ const duration=g=>{
+   const n=elapsed(g),weeks=Math.floor(n/7),days=n%7
+   return weeks?weeks+' '+tr('week')+(days?' '+days+' '+tr('days'):'')+' ('+n+' '+tr('days')+')':n+' '+tr('days')
+ }
+ const reached=last?.level===values.target
+ const summary=reached?duration(last):points?tr('limit26'):tr('portion26')+' · 0%'
+ const end=last?`<p>${values.level} → ${last.level} · ${date26(last.at)}${reached?'':' · '+duration(last)}</p>`:''
+ const rows=gains.map(g=>`<div><b>${g.level-1} → ${g.level}</b><span>${elapsed(g)} ${tr('days')}</span><span>${date18(g.at)}</span></div>`).join('')
+ form.querySelector('output').innerHTML=`<b>${tr('total138')} · ${values.level} → ${values.target}</b><strong class="total138">${summary}</strong>${end}${credit}${rows}`
+
 }
 Object.assign(dictionary,{
  unavailable26:['Проверьте ник и свободную дату у обоих клубов.','Check the name and both clubs’ availability.','Vérifiez le nom et la disponibilité des clubs.','Comprueba el nombre y la fecha de ambos clubes.','Name und Termin beider Teams prüfen.','Verifique o nome e a data dos clubes.'],
  spare26:['Свободные четверги','Free Thursdays','Jeudis libres','Jueves libres','Freie Donnerstage','Quintas-feiras livres'],
 })
-function date26(at){
- return new Date(at).toLocaleString(locale(),{timeZone:data.schedule.zone,weekday:'short',day:'numeric',month:'short',year:'numeric'})
+function date26(at,zone=data.schedule.zone){
+ return new Date(at).toLocaleString(locale(),{timeZone:zone,weekday:'short',day:'numeric',month:'short',year:'numeric'})
 }
 function friendlies26(){
  const {games,dates}=data.schedule

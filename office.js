@@ -16,6 +16,7 @@ function setup(db){
  CREATE TABLE IF NOT EXISTS receipts(owner TEXT,id INTEGER,paid INTEGER,PRIMARY KEY(owner,id));
  INSERT OR IGNORE INTO offices(owner,country,guest,joined)
  SELECT name,'GB',CASE WHEN name='AlexPro' OR name GLOB 'Alex[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]' THEN 1 ELSE 0 END,unixepoch()*1000 FROM users;`)
+ if(!db.prepare('PRAGMA table_info(builds)').all().some(c=>c.name==='seats'))db.exec('ALTER TABLE builds ADD COLUMN seats INTEGER')
  deals.setup(db)
 }
 function staffLevels(db,user,at=Date.now()){
@@ -57,14 +58,16 @@ function office(db,user,request,now,bot=false,account={net:0,held:0,trades:[]}){
  const contracts=deals.active(db,user,now)
  const grades=deals.levels(contracts).map(n=>n||1)
  const builds=all('SELECT * FROM builds WHERE owner=? ORDER BY started')
- const levels=[0,0,0,0]
- for(const b of builds)levels[b.stand]++
+ const {levels,capacity,increments,allowed}=require('./stadiumPlan')(builds)
  const costs=levels.map((n,i)=>(i%2?2400000:1500000)+n*300000)
  const missions=all('SELECT * FROM scouting WHERE owner=? ORDER BY started DESC')
  const trial=missions.some(m=>m.scout===-1||m.started+week<=now)?[]:[2000008,2000001]
  const scoutFees=[50000,50000,50000]
  const history=all('SELECT * FROM ledger WHERE owner=? ORDER BY at')
- const roof=history.some(r=>r.kind==='roof')
+ const lastRoof=history.findLast(r=>r.kind==='roof'||r.kind==='demolition')
+ const roof=lastRoof?.kind==='roof'
+ const demolition=roof&&capacity<150000?-lastRoof.amount/5:0
+ const roofTime=Math.max(now,(lastRoof?.at??0)+1)
  const adjustment=()=>account.net+history.reduce((sum,r)=>sum+r.amount,0)-missions.reduce((n,m)=>n+m.cost,0)+grants.reduce((n,g)=>n+g.amount,0)-builds.reduce((n,b)=>n+b.cost,0)
  let available=12450000+adjustment()-get('SELECT coalesce(sum(price),0) n FROM purchases WHERE owner=?').n
  const released=history.findLast(r=>r.kind==='reserve'&&r.amount>0&&now-r.at<week)
@@ -115,20 +118,30 @@ function office(db,user,request,now,bot=false,account={net:0,held:0,trades:[]}){
    delete m.candidates
  }
  if(action==='build'){
-   if(![0,1,2,3].includes(stand)||levels[stand]>=(stand%2?16:20))return invalid
-   if(costs[stand]>available)return {error:6}
-   // The existing key is (owner, started). Two upgrades can share one clock tick.
-   const started=Math.max(now,(builds.at(-1)?.started??0)+1)
+   if(![0,1,2,3].includes(stand)||!allowed[stand])return invalid
+   if(bot||demolition&&request.demolition!==demolition||request.demolition&&!demolition)return invalid
    const cost=costs[stand]
-   run('INSERT INTO builds VALUES(?,?,?,?,?)',stand,cost,started,started)
-   builds.push({stand,cost,started,finish:started})
-   levels[stand]++
-   costs[stand]+=300000
+   if(cost+demolition>available)return {error:6}
+   const started=Math.max(now,(builds.at(-1)?.started??0)+1)
+   db.exec('SAVEPOINT expandStand')
+   try{
+     if(demolition)run("INSERT INTO ledger VALUES(?,'demolition',?,?)",roofTime,-demolition)
+     run('INSERT INTO builds(owner,stand,cost,started,finish,seats) VALUES(?,?,?,?,?,?)',stand,cost,started,started,increments[stand])
+     db.exec('RELEASE expandStand')
+   }catch(e){
+     db.exec('ROLLBACK TO expandStand; RELEASE expandStand')
+     throw e
+   }
+   return office(db,user,{},now,bot,account)
  }
- const capacity=10000+(levels[0]+levels[2])*1500+(levels[1]+levels[3])*2500
+ // A demolished canopy can only be replaced at a higher capacity milestone.
+ const previousTier=history.filter(r=>r.kind==='roof').reduce((n,r)=>Math.max(n,-r.amount/4000000),0)
+ const tier=Math.min(3,Math.max(1,Math.ceil(capacity/50000),previousTier+1))
+ const roofAt=tier*50000,roofCost=tier*4000000
  if(action==='roof'){
-   if(roof||capacity!==150000||available<12000000||bot)return invalid
-   run("INSERT INTO ledger VALUES(?,'roof',?,-12000000)",now)
+   if(roof||capacity!==roofAt||bot||request.roofCost!=null&&request.roofCost!==roofCost)return invalid
+   if(available<roofCost)return {error:6}
+   run("INSERT INTO ledger VALUES(?,'roof',?,?)",roofTime,-roofCost)
    return office(db,user,{},now,bot,account)
  }
  if(action==='withdraw'){
@@ -150,6 +163,6 @@ function office(db,user,request,now,bot=false,account={net:0,held:0,trades:[]}){
  const regions=db.prepare('SELECT country,region,count(*) n FROM offices LEFT JOIN clubControl ON offices.owner=clubControl.owner WHERE guest=0 AND coalesce(bot,0)=0 GROUP BY country,region').all()
  const activity=db.prepare(`SELECT country,division,count(*) n FROM offices JOIN users ON owner=name
  LEFT JOIN clubControl USING(owner) WHERE guest=0 AND coalesce(bot,0)=0 AND seen>? GROUP BY country,division ORDER BY n DESC,country LIMIT 10`).all(now-45000)
- return {reserve,canWithdraw:!released,history,roof,trial,account,available,activity,grades,missions,scoutFees,country:profile.country,region:profile.region,joined:profile.joined,guest:!!profile.guest,regions,sponsor:contract(profile),next,grants,builds,levels,capacity,costs,adjustment:adjustment(),fans,count,contracts,members:contracts.filter(c=>c.job!==5).map(c=>c.job),bids:all('SELECT id,amount FROM bids WHERE owner=?')}
+ return {reserve,canWithdraw:!released,history,roof,roofAt,roofCost,demolition,trial,account,available,activity,grades,missions,scoutFees,country:profile.country,region:profile.region,joined:profile.joined,guest:!!profile.guest,regions,sponsor:contract(profile),next,grants,builds,levels,capacity,increments,allowed,costs,adjustment:adjustment(),fans,count,contracts,members:contracts.filter(c=>c.job!==5).map(c=>c.job),bids:all('SELECT id,amount FROM bids WHERE owner=?')}
 }
 module.exports={setup,office,contract,week,staffLevels}

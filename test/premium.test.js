@@ -39,7 +39,7 @@ test('monthly point, training, transfers, tournament and inactivity rules',()=>{
   db.close()
 })
 
-test('bonus stops at 20, rejected requests preserve the monthly point, training can pass 20',()=>{
+test('bonus stops at 16, rejected requests preserve the monthly point, training can pass 16',()=>{
   const db=new DatabaseSync(':memory:')
   db.exec('CREATE TABLE users(name TEXT,seen INTEGER);CREATE TABLE squad(owner TEXT,id INTEGER,removed INTEGER)')
   setup(db)
@@ -49,11 +49,11 @@ test('bonus stops at 20, rejected requests preserve the monthly point, training 
     return {id:p.id,skill:p.skills.indexOf(n)}
   }
   const apply=(action,target,month)=>benefits(db,'coach',true,{action,...target,intensity:100},Date.UTC(2026,month,1))
-  for(let n=20;n<=25;n++)assert.equal(apply('boost',pick(n),0).error,7)
-  assert.equal(apply('boost',pick(19),0).boosts.length,1)
-  assert.equal(apply('boost',pick(19),1).error,7)
-  assert.equal(apply('boost',pick(18),1).boosts.length,2)
-  assert.ok(apply('train',pick(19),1).training)
+  for(let n=16;n<=25;n++)assert.equal(apply('boost',pick(n),0).error,7)
+  assert.equal(apply('boost',pick(15),0).boosts.length,1)
+  assert.equal(apply('boost',pick(15),1).error,7)
+  assert.equal(apply('boost',pick(14),1).boosts.length,2)
+  assert.ok(apply('train',pick(15),1).training)
   db.close()
 })
 test('guest Premium follows the original session and preserves existing profiles',()=>{

@@ -78,7 +78,7 @@ function shirt(i,color=kitColor(i),pattern=0,style){
  <path d="M54 8Q76 50 98 8M5 53L30 67M122 67L147 53" stroke="${color}" stroke-width="6" fill="none"/>
  <path d="M54 8Q76 50 98 8M5 53L30 67M122 67L147 53" stroke="${kitInk(color)}" opacity=".55" stroke-width="2" fill="none"/>
  <g transform="translate(88 42) scale(.28)">${shieldArt(i,style)}</g>
- ${i===0?sponsorMark(76,100,67,kitInk(color)):''}<text x="55" y="60" font-weight="bold" font-size="16" fill="${kitInk(color)}">10</text></svg>`
+ ${i===0?sponsorMark(76,100,67,kitInk(color),style?.brand):''}<text x="55" y="60" font-weight="bold" font-size="16" fill="${kitInk(color)}">10</text></svg>`
 }
 function shorts82(color,trim,style){
  const shape='M38 3Q76 9 114 3L115 14Q122 30 125 66Q107 72 82 72L76 45L70 72Q45 72 27 66Q30 30 37 14Z'

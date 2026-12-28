@@ -31,7 +31,7 @@ yesno|Нет,Да|No,Yes|Non,Oui|No,Sí|Nein,Ja|Não,Sim`.split('\n').map(line=>
   return [key,words]
 })))
 const terms=key=>tr(key).split(',')
-const clubName=field=>esc(data.club?.[field]||(field==='stadium'?'Northbridge Arena':'Blue Lions'))
+const clubName=field=>esc(data.club?.[field]||(field==='stadium'?(data.club.title||'Northbridge')+' Arena':'Blue Lions'))
 const savedLook=()=>data.club?.appearance||[0,1,0,1,1,1,0,1,0,0,0]
 const avatar=slot=>`<span class="face">${portrait(1,0,true,savedLook(),slot)}</span>`
 let draftLook=null
@@ -48,31 +48,33 @@ function clubField(field){
   return `<div class="clubLine">${icon(fans?18:16)}
     <div><small>${fans?tr('fans'):t(16)}</small><strong>${clubName(field)}</strong>
     <small>${fans?tr('members'):t(67)} · ${money(fans?data.office.count:data.office.capacity)}</small></div>
-    <button class="editName" aria-label="${tr('edit')} — ${fans?tr('fans'):t(16)}" onclick="renameClub(this,'${field}')">
-    <svg class="icon" viewBox="0 0 24 24"><path d="M4 16L17 3 21 7 8 20 3 21ZM14 6L18 10"/></svg></button></div>`
+    </div>`
 }
 function renameClub(button,field){
-  const line=button.parentElement
-  const title=line.querySelector('small').textContent
-  line.innerHTML=`<form class="rename"><label>${title}<input maxlength="36" required value="${clubName(field)}"></label><button>${tr('save')}</button><button type="button" onclick="render()">×</button></form>`
-  const input=line.querySelector('input')
+  const form=document.createElement('form')
+  form.className='rename'
+  form.innerHTML=`<label>${field==='fans'?tr('fans'):t(16)}<input maxlength="36" required value="${clubName(field)}"></label><button>${tr('save')}</button><button type="button" aria-label="${tr('close')}">×</button>`
+  button.replaceWith(form)
+  form.lastElementChild.onclick=()=>{form.replaceWith(button);button.focus()}
+  const input=form.querySelector('input')
   input.select()
-  line.querySelector('form').onsubmit=e=>{
+  form.onsubmit=e=>{
     e.preventDefault()
     if(input.value.trim())api('club',{field,value:input.value.trim()})
   }
 }
 function clubPage(){
+  const [worldRank,countryRank]=clubRanks170(data.user)
   return `<article class="clubHome"><div class="clubGrid">
-    <div class="clubIdentity"><div class="crestEdit">${badge(0)}</div><strong>Northbridge FC</strong>${copyId34(data.marketplace.clubId)}<small>${flag} ${t(27)} · ${division(data.office.sponsor.division)}</small><button class="editLink" onclick="editCrest()">${tr('crest')}</button></div>
+    <div class="clubIdentity"><div class="crestEdit">${badge(0)}</div><strong>${esc(data.club.title||'Northbridge FC')}</strong>${copyId34(data.marketplace.clubId)}<small>${flag} ${t(27)} · ${division(data.office.sponsor.division)}</small></div>
     <div class="clubInfo">
       <button class="clubLine" onclick="go(0,10)">${avatar('home')}<div><small>${t(10)}</small><strong>${esc(data.user)}</strong></div><em>›</em></button>
       ${clubField('fans')}${clubField('stadium')}
     </div></div>
     <div class="clubStats">
       <div>${tr('spirit')}<b>${data.coach.spirit.toLocaleString(locale(),{maximumFractionDigits:2})} / 10</b></div>
-      <div>${tr('worldRank')}<b>#128</b></div>
-      <div>${tr('countryRank')}<b>#${leagueData(8).table.findIndex(c=>!c.id)+1}</b></div>
+      <div>${tr('worldRank')}<b>${worldRank}</b></div>
+      <div>${tr('countryRank')}<b>${countryRank}</b></div>
     </div></article>`
 }
 const options=[
@@ -93,7 +95,7 @@ function managerPage(){
   draftLook??=[...savedLook()]
   return `<div class="editor">
     <div class="coach"><div class="coachImage">${portrait(1,0,false,draftLook,'editor')}</div>
-    <strong>${esc(data.user)}</strong><small>Northbridge FC</small>
+    <strong>${esc(data.user)}</strong><small>${esc(data.club.title||'Northbridge FC')}</small>
     <button class="saveLook" onclick="api('club',{field:'appearance',value:draftLook})">${tr('save')}</button></div>
     <div class="choices"><h3>${tr('look')}</h3>${options.map((option,i)=>!option?"":`
       <div class="choice"><span>${tr(option[0])}</span><div>
@@ -101,4 +103,24 @@ function managerPage(){
       <b id="choice${i}">${choiceLabel(i)}</b>
       <button aria-label="${tr(option[0])} +" onclick="changeLook(${i},1)">›</button>
       </div></div>`).join('')}</div></div>`
+}
+
+
+function clubActions135(){
+ const fans=['Изменить имя фан-клуба','Rename fan club','Renommer le fan-club','Renombrar la peña','Fanclub umbenennen','Renomear fã-clube'][lang]
+ const stadium=['Изменить имя стадиона','Rename stadium','Renommer le stade','Renombrar estadio','Stadion umbenennen','Renomear estádio'][lang]
+ return `<article class="clubActions135">${renameLink131()}
+ <button onclick="editCrest()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 5v6q0 7 9 11 9-4 9-11V5Z"/><path d="m12 6 1.5 3 3.5.5-2.5 2.5.6 3.5-3.1-1.7-3.1 1.7.6-3.5L7 9.5l3.5-.5Z"/></svg>${tr('crest')}</button>
+ <button onclick="renameClub(this,'fans')">${icon(18)}${fans}</button>
+ <button onclick="renameClub(this,'stadium')">${icon(16)}${stadium}</button></article>`
+}
+function renameLink131(){
+ const gate=data.club.rename
+ if(!gate)return ''
+ const label=['Изменить имя клуба','Rename club','Renommer le club','Cambiar nombre del club','Vereinsnamen ändern','Mudar nome do clube'][lang]
+ const date=at=>new Date(at).toLocaleDateString(locale(),{timeZone:data.schedule.zone,day:'2-digit',month:'2-digit',year:'numeric'})
+ const pencil='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 15 12-12 5 5-12 12-6 1Z M13 6l5 5 M14 21h7"/></svg>'
+ if(gate.allowed)return `<button onclick="editTitle127(this)">${pencil}${label}</button>`
+ const prefix=['Смена имени с','Rename from','Renommer dès le','Cambio desde','Umbenennen ab','Alterar a partir de'][lang]
+ return `<button disabled>${pencil}<span>${label}<small>${prefix} ${date(gate.next)}</small></span></button>`
 }

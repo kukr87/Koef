@@ -1,7 +1,7 @@
 const {dayMS:day,autoEleven,localInstant}=require('./public/drills')
 const {specialtyFor}=require('./public/progression')
 const engine=require('./public/engine')
-const week=7*day,season=15*week,duration=7200000
+const week=7*day,playing=15*week,season=playing+2*week,duration=7200000
 const zones=require('./zones.json')
 function zoneOf(db,user){
  if(!db.prepare("SELECT 1 FROM sqlite_master WHERE name='offices'").get())return 'UTC'
@@ -28,17 +28,20 @@ function setup(db){
  d.setUTCDate(d.getUTCDate()+(11-d.getUTCDay())%7)
  d.setUTCHours(14,0,0,0)
  db.prepare('UPDATE calendar SET kickoff=? WHERE season=8').run(+d)
- db.prepare('INSERT OR IGNORE INTO calendar VALUES(9,?)').run(+d+season)
+ db.prepare('INSERT OR REPLACE INTO calendar VALUES(9,?)').run(+d+season)
 }
 function calendar(kickoff,time,zone="UTC"){
  const origin=kickoff-6*week-2*day
- const offset=Math.max(0,Math.floor((time-origin)/season))
- const start=origin+offset*season
+ // Start the season at UTC midnight before the first local kickoff in any country.
+ const boundary=Math.floor(origin/day)*day
+ const offset=Math.max(0,Math.floor((time-boundary)/season))
+ const start=boundary+offset*season
+ const kickoffDay=origin+offset*season
  const number=8+offset
  const ring=[13,12,11,10,9,8,7,6,5,4,3,2,1,14,15]
- const rounds=Array.from({length:30},(_,i)=>({round:i+1,opponent:ring[i%15],fixture:"league-"+number+"-"+(i+1),at:localInstant(start+Math.floor(i/2)*week+i%2*4*day,zone)}))
- const tuesdays=Array.from({length:15},(_,i)=>({at:localInstant(start+i*week+2*day,zone),fixture:"cup-"+number+"-"+(128>>(i-6)),cup:i>=6&&i<14?128>>(i-6):0}))
- return {zone,number,start,rounds,tuesdays}
+ const rounds=Array.from({length:30},(_,i)=>({round:i+1,opponent:ring[i%15],fixture:"league-"+number+"-"+(i+1),at:localInstant(kickoffDay+Math.floor(i/2)*week+i%2*4*day,zone)}))
+ const tuesdays=Array.from({length:15},(_,i)=>({at:localInstant(kickoffDay+i*week+2*day,zone),fixture:"cup-"+number+"-"+(128>>(i-6)),cup:i>=6&&i<14?128>>(i-6):0}))
+ return {zone,number,start,breakStart:start+playing,breakEnd:start+season,rounds,tuesdays}
 }
 function freeSlot(db,user,at,kickoff,visiting=false){
  const cal=calendar(kickoff,at,zoneOf(db,user))
@@ -67,6 +70,8 @@ function lineup(db,name,at,fixture='friendly-'+at,excluded=[]){
  const players=Object.fromEntries([...team].map(([id,p])=>[id,{...p,specialty:p.specialty===undefined?specialtyFor(p.face,p.role):p.specialty}]))
  const order=JSON.parse(db.prepare("SELECT plan FROM orders WHERE owner=? AND fixture=?").get(name,fixture)?.plan||'null')
  const state=JSON.parse(db.prepare('SELECT state FROM coaching WHERE owner=?').get(name)?.state||'{}')
+ const origin=db.prepare('SELECT kickoff FROM calendar WHERE season=8').get()
+ if(origin)require('./transferSpirit').update(db,name,state,calendar(origin.kickoff,at),at)
  const contracts=require('./contracts').active(db,name,at)
  const staff=require('./contracts').levels(contracts)
  const type=fixture.split('-')[0]

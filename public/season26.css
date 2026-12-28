@@ -19,3 +19,7 @@
 .schedule26 .row{font-size:12px}
 .schedule26 time{font-variant-numeric:tabular-nums;color:#bfd3ec}
 .calc26 .wide26 input{height:18px!important;flex:none;margin:6px 0}.calc26 .wide26{height:auto!important;min-height:0!important}.trainee strong small{display:block}
+
+.calc26 output .total138{display:block;font-size:16px;margin:5px 0}
+.calc26 output p{margin:4px 0 10px}
+.calc26 output div{gap:5px;flex-wrap:wrap}

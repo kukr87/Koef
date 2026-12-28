@@ -35,6 +35,8 @@ function portrait(id,num,mini=false,look=null,slot="",entrance=null,person=null)
   const both=fn=>[-1,1].map(s=>`<g transform="scale(${s} 1)">${fn(s)}</g>`).join('')
   const key=look?'coach'+slot:(mini?'m':'p')+id+slot
   const facePath=`M-45 65Q-45 23 0 23T45 65L40 106Q39 117 ${jaw} 130Q0 151 -${jaw} 130Q-39 117 -40 106Z`
+  const outfit=person?.visitorKit
+  const shirtColor=outfit?.colors?.[0]||outfit?.kit||kitColor(0)
   return `<svg aria-hidden="true" class="portrait"  preserveAspectRatio="xMidYMax meet" viewBox="${entrance?'-134 0 268 348':mini?'-85 0 170 170':'-130 0 260 272'}">
   <defs>
     <linearGradient id="s${key}" x2="1" y2=".35"><stop stop-color="${skin}"/><stop offset=".6" stop-color="${skin}"/><stop offset="1" stop-color="#462227"/></linearGradient>
@@ -42,8 +44,8 @@ function portrait(id,num,mini=false,look=null,slot="",entrance=null,person=null)
   ${(cutIndex===5||cutIndex===6)?`<path fill="${hair}" stroke="#191426" stroke-width="2" d="${cutIndex===5?'M-51 46Q-55 92-68 139L-43 128 -48 151 0 131 47 151 43 130 66 139Q51 104 51 46Z':'M-52 47Q-70 74-54 90Q-73 111-50 127L-55 139 0 133 53 139Q70 118 55 99Q73 70 51 47Z'}"/>`:''}
   ${entrance?entranceKit41({...entrance,num},skin):String(slot).startsWith('terrace')?terraceKit39(skin,slot):String(slot).startsWith('ref27')?refKit27(skin):look?managerKit(look,skin,String(slot).startsWith('scout')):`<g stroke="#191426" stroke-width="2" stroke-linejoin="round">
     <path fill="${skin}" d="M-117 238L-122 276H-90L-84 246Z M117 238L122 276H90L84 246Z"/>
-    <path fill="${kitColor(0)}" d="M-32 141L-88 160Q-108 166-112 191L-125 242 -83 256 -78 237 -75 283H75L78 237 83 256 125 242 112 191Q108 166 88 160L32 141Z"/>
-    ${stripes46(data.club?.patterns?.[0],kitColor(0),'M-32 141L-81 158 -78 237 -75 283H75L78 237 81 158 32 141Z')}
+    <path fill="${shirtColor}" d="M-32 141L-88 160Q-108 166-112 191L-125 242 -83 256 -78 237 -75 283H75L78 237 83 256 125 242 112 191Q108 166 88 160L32 141Z"/>
+    ${stripes46((outfit||data.club)?.patterns?.[0],shirtColor,'M-32 141L-81 158 -78 237 -75 283H75L78 237 81 158 32 141Z')}
     <path fill="${skin}" d="M-27 105L-31 145Q0 195 31 145L27 105"/>
     <path fill="#4c1926" opacity=".55" stroke="none" d="M-27 118L-29 143 10 157 29 134 26 113Z"/>
     <path fill="#f3fbff" d="M-30 140L0 164 30 140 40 145Q25 169 0 177Q-25 169-40 145Z"/>
@@ -51,8 +53,8 @@ function portrait(id,num,mini=false,look=null,slot="",entrance=null,person=null)
   ${both(()=>`<path fill="#06153e" opacity=".5" d="M78 181L80 227 61 266 69 234 40 251 72 216Z"/>
   <path fill="white" opacity=".16" d="M41 147L90 164 99 172 37 151Z M34 154L102 177 105 182 30 158Z M84 244L122 231 123 238 84 251Z"/>
   <path fill="#71cbff" d="M10 181L61 167 21 189Z" opacity=".48"/>`)}
-  <g transform="translate(31 192) scale(.44)">${shieldArt(0)}</g>
-  ${!mini?sponsorMark(0,250,112,kitInk()):''}${shirtNumber115(num,kitColor(0))}
+  <g transform="translate(31 192) scale(.44)">${shieldArt(0,outfit)}</g>
+  ${!mini?sponsorMark(0,250,112,kitInk(shirtColor),outfit?.brand):''}${shirtNumber115(num,shirtColor)}
   `}
   <g ${slot==='studio'?'class="head74"':''} transform="scale(${look?1:.93+rand(13)/100} 1)">
   ${both(()=>`<ellipse cx="43" cy="86" rx="${ear}" ry="${earHeight}" transform="rotate(${earTilt} 43 86)" fill="${skin}" stroke="#38202a" stroke-width="2"/><path d="M44 82Q54 72 46 92" stroke="#632e2e" fill="none" stroke-width="3"/>`)}

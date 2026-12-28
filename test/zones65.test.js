@@ -15,7 +15,11 @@ test('Two central defenders leave both wings empty in ratings, substitutions and
 test('Arrows depend on actual zone, including a single wide forward',()=>{
  const t={...engine.rival(1),formation:'5-4-1',zones:[0,-2,-1,0,1,2,-2,-1,0,2,1]}
  const moves=engine.layout(t.formation,t.zones).map(s=>s.moves)
- assert.deepEqual(moves.slice(0,6),[[0],[0,1,2,4],[0,1,2,3,4],[0,1],[0,1,2,3,4],[0,1,2,3]])
+ assert.deepEqual(moves.slice(0,6),[[0],[0,1,2,4],[0,1,2,3],[0,1],[0,1,2,4],[0,1,2,3]])
+ assert.deepEqual(moves[7],[0,1,2,3])
+ assert.deepEqual(moves[8],[0,1,2])
+ assert.equal(engine.valid({...t,moves:t.moves.with(8,2)}),true)
+ assert.equal(engine.valid({...t,moves:t.moves.with(7,4)}),false)
  assert.deepEqual(moves[10],[0,2,4])
  assert.equal(engine.valid({...t,moves:t.moves.with(1,3)}),false)
  for(const formation of formations){

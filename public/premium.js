@@ -24,8 +24,8 @@ trainPanel|Прогноз тренировки|Training forecast|Prévision d’
 notify|Оповещение о росте навыка|Skill-up notification|Alerte de progression|Aviso de mejora|Meldung bei Verbesserung|Aviso de melhoria
 sliders|Ползунки и время до роста|Sliders and countdown|Curseurs et délai|Controles y tiempo restante|Regler und Restzeit|Controlos e tempo restante
 boost|+1 к навыку|+1 skill|+1 compétence|+1 habilidad|+1 Fähigkeit|+1 habilidade
-once|Раз в месяц. Навык до 19 включительно|Monthly, up to level 20|Une fois par mois, jusqu’au niveau 20|Una vez al mes, hasta 20|Monatlich bis Stufe 20|Uma vez por mês, até 20
-boostRule|Бонус можно применить к навыку от 1 до 19. Максимум после повышения — 20.|Choose a skill from 1 to 19. The bonus raises it to at most 20.|Choisissez une compétence de 1 à 19. Le bonus permet d’atteindre 20 au maximum.|Elige una habilidad de 1 a 19. El máximo con el bono es 20.|Wähle eine Fähigkeit von 1 bis 19. Der Bonus erhöht sie auf höchstens 20.|Escolhe uma habilidade de 1 a 19. O máximo com o bónus é 20.
+once|Раз в месяц · +1 до уровня 16|Monthly, up to level 16|Une fois par mois, jusqu’au niveau 16|Una vez al mes, hasta 16|Monatlich bis Stufe 16|Uma vez por mês, até 16
+boostRule|Раз в месяц можно добавить +1 к одному навыку до уровня 16 включительно. Если навык уже 16 или выше, выберите другой навык или игрока.|Choose a skill from 1 to 15. The bonus raises it to at most 16.|Choisissez une compétence de 1 à 15. Le bonus permet d’atteindre 16 au maximum.|Elige una habilidad de 1 a 15. El máximo con el bono es 16.|Wähle eine Fähigkeit von 1 bis 15. Der Bonus erhöht sie auf höchstens 16.|Escolhe uma habilidade de 1 a 15. O máximo com o bónus é 16.
 basicStats|Основные показатели клуба|Basic club statistics|Indicateurs du club|Estadísticas básicas|Grundwerte des Vereins|Estatísticas básicas
 fullStats|Подробная статистика по сезонам, матчам и игрокам|Detailed season, match and player statistics|Statistiques détaillées par saison, match et joueur|Estadísticas por temporada, partido y jugador|Statistiken zu Saisons, Spielen und Spielern|Estatísticas por época, jogo e jogador
 homeAway|Дома,В гостях|Home,Away|Domicile,Extérieur|Local,Visitante|Heim,Auswärts|Casa,Fora
@@ -92,7 +92,7 @@ function skillPicker(){
   if(data.perks.boosts.some(b=>b.period===data.perks.month))return alert(tr('used'))
   const box=popup(tr('boost'),`<div class="skillEditor">
     ${'<p class="boostRule">'+tr('boostRule')+'</p>'}
-    <select aria-label="${tr('players')}" id="pickPlayer">${team.map(p=>`<option value="${p.id}">${p.num} · ${p.name}</option>`).join('')}</select>
+    <select aria-label="${tr('players')}" id="pickPlayer">${team.map(p=>`<option value="${p.id}">${p.num} · ${esc(p.name)}</option>`).join('')}</select>
     <select id="pickSkill" aria-label="${tr('total')}"></select>
     <div class="skillSummary"></div>
     <button class="saveLook">${tr('boost')}</button>
@@ -111,7 +111,7 @@ function skillPicker(){
   player.onchange()
   skill.onchange=update
   box.querySelector('.saveLook').onclick=()=>{
-    if(!confirm(tr('boostConfirm')+'\n'+selected().name+' · '+tr(skillKeys[skill.value])))return
+    if(!confirm(tr('boostConfirm')+'\n'+selected().name+' · '+tr(skillKeys[skill.value])+' · '+selected().skills[skill.value]+' → '+(selected().skills[skill.value]+1)))return
     api('boost',{id:+player.value,skill:+skill.value})
   }
 }

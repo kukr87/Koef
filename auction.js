@@ -3,6 +3,7 @@ const {ageAt}=require('./public/drills')
 const duration=72*3600000, extension=180000, minimum=40000
 const directory=require('./directory')
 function setup(db,now=Date.now()){
+ require('./transferSpirit').setup(db)
  directory.setup(db)
  require('./starters').setup(db)
  db.exec(`CREATE TABLE IF NOT EXISTS auctions(
@@ -24,6 +25,8 @@ function recruits(db,user){
   Object.assign(team[local],{name,face})
  }
  for(const r of db.prepare('SELECT * FROM recruits WHERE owner=?').all(user))team[r.id]=JSON.parse(r.profile)
+ if(db.prepare("SELECT 1 FROM sqlite_master WHERE name='edits129'").get())
+  for(const r of db.prepare('SELECT * FROM edits129 WHERE owner=?').all(user))team[r.id]=JSON.parse(r.profile)
  return team
 }
 function finance(db,user){
@@ -66,7 +69,7 @@ function settle(db,now){
      const {id,seller,player,leader,ends,price}=lot
      if(!db.prepare('UPDATE auctions SET closed=0 WHERE id=? AND closed IS NULL').run(id).changes)continue
      db.prepare('UPDATE squad SET listed=0 WHERE owner=? AND id=?').run(seller,player)
-     if(!leader||readTeam(db,leader,ends).size>=45)continue
+     if(!leader||readTeam(db,leader,ends).size>=require('./rosterLimit').limit)continue
      const p=readTeam(db,seller,ends).get(player)
      if(!p)continue
      const used=new Set([...readTeam(db,leader,ends).values()].map(p=>p.num))
@@ -84,6 +87,9 @@ function settle(db,now){
        coaching.start[newId]=ends
        db.prepare('UPDATE coaching SET state=? WHERE owner=?').run(JSON.stringify(coaching),leader)
      }
+     const morale=require('./transferSpirit')
+     morale.sold(db,seller,id,ends)
+     morale.purchase(db,leader,'auction',id,ends,p.temper)
      db.prepare('UPDATE auctions SET closed=1,playerName=? WHERE id=?').run(p.name,id)
    }
  })
@@ -103,7 +109,7 @@ function act(db,user,request,now,available){
    }
    const lot=db.prepare('SELECT * FROM auctions WHERE id=? AND closed IS NULL AND ends>?').get(id,now)
    if(action!=='raise'||!lot||lot.seller===user||lot.leader===user||!Number.isSafeInteger(amount)||amount<nextBid(lot)||amount>1e12)return invalid
-   if(readTeam(db,user,now).size+db.prepare('SELECT count(*) n FROM auctions WHERE leader=? AND closed IS NULL').get(user).n>=45)return invalid
+   if(readTeam(db,user,now).size+db.prepare('SELECT count(*) n FROM auctions WHERE leader=? AND closed IS NULL').get(user).n>=require('./rosterLimit').limit)return invalid
    if(amount>available)return {error:6}
    const ends=lot.ends+(lot.leader&&lot.ends-now<=extension?extension:0)
    db.prepare('UPDATE auctions SET leader=?,price=?,ends=? WHERE id=?').run(user,amount,ends,id)
@@ -131,8 +137,8 @@ function view(db,user,manager,now){
    if(name){
      const players=[...team(name).values()].map(p=>{
        const lot=lots.find(l=>l.seller===name&&l.player.id===p.id)
-       const {name:fullName,num,age,days,xp,fitness,stamina,role,face}=p
-       return {lot:lot?.id,publicId:p.publicId,name:fullName,num,age,days,xp,fitness,stamina,role,face}
+       const {name:fullName,num,age,days,xp,fitness,stamina,role,face,specialty,temper,pay,total}=p
+       return {lot:lot?.id,publicId:p.publicId,name:fullName,num,age,days,xp,fitness,stamina,role,face,specialty,temper,pay,total}
      })
      visitor={clubId:directory.club(db,name),name,players,look:JSON.parse(db.prepare('SELECT appearance FROM clubs WHERE owner=?').get(name)?.appearance||'null')}
    }

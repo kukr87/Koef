@@ -4,9 +4,12 @@ subs20|Замены|Substitutions|Remplacements|Cambios|Wechsel|Substituições
 finish20|Закончили матч|Finished on the pitch|Sur le terrain à la fin|Terminaron el partido|Bei Abpfiff auf dem Feld|Terminaram em campo
 pitch20|На поле|On the pitch|Sur le terrain|En el campo|Auf dem Platz|Em campo
 select20|Выбрать матч|Select match|Choisir le match|Elegir partido|Spiel wählen|Escolher partida`.split('\n').map(s=>{const [k,...v]=s.split('|');return [k,v]})))
+function antenna158(){
+ return '<svg class="antenna158" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2.5a9.5 9.5 0 0 0 0 13M19 2.5a9.5 9.5 0 0 1 0 13M8 5.5a5.3 5.3 0 0 0 0 7M16 5.5a5.3 5.3 0 0 1 0 7M8 21.5 12 10l4 11.5M9.5 18h5"/><circle cx="12" cy="9" r="1.65" fill="currentColor"/></svg>'
+}
 function playIcon20(item,on){
  const title=tr(on?'unwatch34':'watch34')
- return `<button class="watch20 ${on?'active34':''}" data-item="${esc(JSON.stringify(item))}" onclick="toggle34(this)" aria-pressed="${on}" aria-label="${title}" title="${title}"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="4"/><path d="M8 21H16M12 18V21"/><path fill="currentColor" stroke="none" d="M10 7L16 11L10 15Z"/></svg></button>`
+ return `<button class="watch20 ${on?'active34':''}" data-item="${esc(JSON.stringify(item))}" onclick="toggle34(this)" aria-pressed="${on}" aria-label="${title}" title="${title}">${antenna158()}</button>`
 }
 function matchPicker20(){
  const active=currentDemo()

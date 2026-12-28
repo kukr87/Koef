@@ -1,6 +1,6 @@
 function tourClub96(owner){
  const seat=data.office.seats.find(s=>s.owner===owner)
- const name=seat?teams[seat.slot%16]:'Northbridge FC'
+ const name=seat?.title||(seat?teams[seat.slot%16]:'Northbridge FC')
  return `<span class="club96"><strong>${esc(name)}</strong><small>@${esc(owner)}${seat?.clubId?' · ID '+seat.clubId:''}</small></span>`
 }
 const labels92={
@@ -107,7 +107,7 @@ function toggleTour117(id){
 }
 function pinButton117(g){
  const on=tourPins117().has(g.id)
- return `<button class="pin117" aria-pressed="${on}" onclick="toggleTour117(${g.id})">${on?'✓':'▶'} ${tr(on?'unwatch34':'watch34')}</button>`
+ return `<button class="pin117" aria-pressed="${on}" onclick="toggleTour117(${g.id})">${antenna158()} ${tr(on?'unwatch34':'watch34')}</button>`
 }
 function game92(g){
  const pin=g.done?'':pinButton117(g)

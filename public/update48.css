@@ -21,7 +21,7 @@ body button.watch20.all48{display:flex;width:auto;align-items:center;gap:3px;fon
 body .blockMeter.low48 .filled{background:#ef5255}
 body .blockMeter.mid48 .filled{background:#ff962d}
 body .blockMeter.high48 .filled{background:#54d68d}
-body .week34 .trainee.active{display:grid;grid-template-columns:32px 19px minmax(0,1fr) 44px 40px;gap:5px;align-items:center;padding:5px 14px 5px 8px;box-sizing:border-box;max-width:100%;font-size:12px}
+body .week34 .trainee.active{display:grid;grid-template-columns:32px 19px minmax(0,1fr) 44px max-content;gap:5px;align-items:center;padding:5px 14px 5px 8px;box-sizing:border-box;max-width:100%;font-size:12px}
 .week34 .trainee.active>div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .week34 .trainee.active .face,.week34 .trainee.active .face svg{width:31px;height:31px}
 .week34 .trainee.active strong{min-width:0;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}

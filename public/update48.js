@@ -127,7 +127,7 @@ function watchBar48(){
  return '<div class="watchbar48">'+list.map(g=>{
    const active=g.at<=Date.now()+clockDelta22
    const id=data.schedule.matchIds[g.key]
-   return `<button onclick="${active?"watchNow34(liveList34().findIndex(g=>g.key==='"+g.key+"'))":"openMatch38("+id+")"}"><small>${active?'● LIVE':date26(g.at)+' · 14:00'}</small>${g.pair.map(c=>'<span>'+fixtureBadge20(c)+esc(c.name)+'</span>').join('')}<b data-watch48="${esc(g.key)}"></b></button>`
+   return `<button onclick="${active?"watchNow34(liveList34().findIndex(g=>g.key==='"+g.key+"'))":g.friend?"go(8)":"openMatch38("+id+")"}"><small>${active?'● LIVE':date26(g.at)+' · '+time34(g.at)}</small>${g.pair.map(c=>'<span>'+fixtureBadge20(c)+esc(c.name)+'</span>').join('')}<b data-watch48="${esc(g.key)}"></b></button>`
  }).join('')+'</div>'
 }
 const tickerCache48=new Map()
@@ -139,7 +139,7 @@ function ticker48(){
   const g=games.find(g=>g.key===b.dataset.watch48)
   if(!g||g.at>Date.now()+clockDelta22)continue
   const own=g.pair.some(c=>!c.id),live=own?data.coach.live:data.schedule.streams?.[g.key]
-  if(own&&!live)continue
+  if((own||g.friend)&&!live)continue
   if(!tickerCache48.has(g.key)||live&&!tickerCache48.get(g.key).published){
    const sides=live?.sides||g.pair.map(c=>rivalSheet(c.id))
    if(!live)MatchEngine.setWeather(sides,g.at,MatchEngine.weatherAt(g.at,g.pair[0].id))

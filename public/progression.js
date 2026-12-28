@@ -21,7 +21,7 @@ function playerName(id){
   const last=['Costa','Vega','Hughes','Silva','Rossi','Navarro','Brooks','Torres','Walker','Moretti','Cruz','Santos','Duarte']
  return first[index%first.length]+' '+last[index%last.length]
 }
-const boostCap=20
+const boostCap=16
 const roles='01111222332411221342341122234100343'
 function junior(id){
  const rnd=randomFor(id*11939),tier=(id-2000000)%3

@@ -71,3 +71,17 @@ function social(db,user,req,now){
  return {boards,createdBoard,invitations,sent,threads,opened,discussion,feed,unread}
 }
 module.exports={setup,social}
+function mailThreads126(db,user,contact,limit){
+ const conversations=db.prepare(`WITH letters AS (
+  SELECT *,CASE WHEN author=? THEN target ELSE author END peer FROM posts
+  WHERE target=? OR (author=? AND target NOT LIKE '#%')
+ ), ranked AS (
+  SELECT *,row_number() OVER(PARTITION BY peer ORDER BY id DESC) n,
+   max(CASE WHEN author=peer THEN id END) OVER(PARTITION BY peer) incomingId,
+   count(*) OVER(PARTITION BY peer) total FROM letters
+ ) SELECT peer,msg,time,author,total,incomingId FROM ranked WHERE n=1 ORDER BY id DESC`).all(user,user,user)
+ const peer=conversations.find(c=>c.peer===contact)?.peer
+ const letters=peer?db.prepare('SELECT * FROM posts WHERE (author=? AND target=?) OR (author=? AND target=?) ORDER BY id DESC LIMIT ?').all(user,peer,peer,user,limit):[]
+ return {conversations,peer,letters}
+}
+module.exports.mailThreads126=mailThreads126

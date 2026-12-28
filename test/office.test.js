@@ -20,11 +20,12 @@ test('stadium upgrades are immediate, sponsorship still pays weekly',()=>{
  assert.equal(o.capacity,12500)
  assert.equal(o.adjustment,-2400000)
  assert.equal(o.costs[1],2700000)
- const again=read(order)
+ assert.equal(read(order).error,1)
+ const again=read({...order,stand:3})
  assert.equal(again.capacity,15000)
- assert.equal(again.adjustment,-5100000)
+ assert.equal(again.adjustment,-4800000)
  assert.equal(read({},week-1).grants.length,0)
- assert.equal(read({},week).adjustment,o.sponsor.weekly-5100000)
+ assert.equal(read({},week).adjustment,o.sponsor.weekly-4800000)
  assert.equal(read({},week).grants.length,1)
  assert.equal(read({},4*week).grants.length,4)
  assert.equal(read({},4*week).capacity,15000)
@@ -131,8 +132,8 @@ test('Each of one to three scouts offers a separate pair and a single signing',(
    db.close()
  }
 })
-test('Coach price, random temperament, renewal, expiry and dismissal are enforced by the server',()=>{
- const {read}=fixture(),term=15*week
+test('Coach price, random temperament, blocked renewal, expiry and dismissal are enforced by the server',()=>{
+ const {read}=fixture(),term=require('../fixtures').season
  const sign={action:'hire',mode:'sign',level:5,leader:10,job:5,years:2}
  const cash=read().available
  assert.equal(read({...sign,years:3}).error,6)
@@ -144,16 +145,55 @@ test('Coach price, random temperament, renewal, expiry and dismissal are enforce
  assert.ok(Number.isInteger(c.temper)&&c.temper>=0&&c.temper<6)
  assert.equal(read(sign).error,1)
  const renew={action:'hire',mode:'renew',job:5,years:1,deal:c.id,ends:c.ends}
- const next=read(renew,14*week).contracts[0]
- assert.equal(next.temper,c.temper)
- assert.equal(next.ends,start+3*term)
  assert.equal(read(renew,14*week).error,1)
- assert.equal(read({},3*term).contracts.length,0)
+ assert.equal(read({},14*week).contracts[0].ends,c.ends)
+ assert.equal(read({},2*term).contracts.length,0)
  const second=fixture().read
  const h=second({...sign,years:1}).contracts[0]
  const fire={action:'hire',mode:'release',job:5,deal:h.id,ends:h.ends}
  const result=second(fire,term/2)
  assert.equal(result.contracts.length,0)
- assert.equal(result.history.at(-1).amount,-500000)
+ assert.equal(result.history.at(-1).amount,-1000000)
  assert.equal(second(fire,term/2).error,1)
+})
+test('Roof milestones and paid demolition are atomic, including a skipped threshold',()=>{
+ const {db,read}=fixture()
+ const roof=()=>read({action:'roof'})
+ const build=(stand,demolition=0)=>read({action:'build',stand,demolition})
+ db.exec("INSERT INTO ledger VALUES('Max','preview',0,500000000)")
+ assert.equal(roof().error,1)
+ for(let i=0;i<5;i++)for(const stand of [0,1,2,3])build(stand)
+ assert.equal(read().capacity,50000)
+ const before=read().available
+ assert.equal(roof().available,before-4000000)
+ assert.equal(roof().error,1)
+ assert.equal(build(2).error,1)
+ assert.equal(build(2,1).error,1)
+ assert.equal(read().roof,true)
+ const after=build(2,800000)
+ assert.equal(after.available,before-4000000-800000-3000000)
+ assert.equal(after.roof,false)
+ assert.equal(after.roofAt,100000)
+ assert.equal(build(2,800000).error,1)
+ for(const stand of [0,1,3])build(stand)
+ for(let i=0;i<5;i++)for(const stand of [0,1,2,3])build(stand)
+ assert.equal(read().capacity,100000)
+ assert.equal(read().roofCost,8000000)
+ const next=roof()
+ assert.equal(next.demolition,1600000)
+ assert.equal(build(2,1600000).available,next.available-next.costs[2]-1600000)
+ assert.equal(read().roofAt,150000)
+ assert.equal(read().history.filter(h=>h.kind==='demolition').length,2)
+ db.close()
+})
+test('Insufficient funds for expansion plus removal preserve the existing roof',()=>{
+ const {db,read}=fixture()
+ for(let i=0;i<16;i++)db.prepare("INSERT INTO builds(owner,stand,cost,started,finish) VALUES('Max',1,0,?,?)").run(i,i)
+ assert.equal(read({action:'roof'}).roof,true)
+ db.prepare("INSERT INTO ledger VALUES('Max','test',1,?)").run(1600000-read().available)
+ assert.equal(read({action:'build',stand:0,demolition:800000}).error,6)
+ assert.equal(read().roof,true)
+ assert.equal(read().capacity,50000)
+ assert.equal(read().available,1600000)
+ db.close()
 })

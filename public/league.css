@@ -117,3 +117,14 @@ aside:first-child .option:nth-of-type(7):before{content:"";position:absolute;ins
 .groups120 summary b{float:right;color:#e5ddcd}
 .groups120[open]{max-height:360px;overflow:auto}
 .groups120[open] summary{position:sticky;top:0;background:#202126;z-index:1}
+.teamLink48 .clubStatus122{display:inline-flex;align-items:center;gap:6px;flex:1 0 auto;justify-content:flex-start}
+.leagueTable .clubStatus122 svg{margin-inline-start:auto;flex:none;width:17px;height:17px;filter:drop-shadow(0 1px 2px #0006)}
+.clubStatus122 .online122{flex:none;width:8px;height:8px;border-radius:50%;background:#52ec8c;box-shadow:0 0 0 2px #4ee68222,0 0 7px #4ee68277}
+.teamLink48:has(.clubStatus122){gap:6px}
+.leagueArrows strong .id34{display:inline-flex;width:auto;height:27px;padding:0 8px;gap:4px;white-space:nowrap;font-size:11px;letter-spacing:.2px;margin-left:5px}
+.leagueArrows strong .id34 svg{width:13px;height:13px;transform:none}
+.leagueArrows strong .id34.copied34{color:#74e99e;border-color:#74e99e}
+.leagueArrows strong>span[title]{flex:0 0 auto;margin:0}
+.leagueArrows strong{gap:9px}
+.leagueTable .leagueArrows>strong{display:grid;grid-template-columns:auto auto auto;justify-content:center;align-items:center;gap:9px}
+.leagueTable .leagueArrows>strong>*{margin:0}

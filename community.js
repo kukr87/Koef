@@ -14,7 +14,7 @@ function setup(db){
   tomorrow.setUTCHours(20,0,0,0)
   db.prepare('INSERT OR IGNORE INTO calendar VALUES(8,?)').run(tomorrow.getTime())
 }
-function community(db,user,premium,bot,request,now,chatKey='#league'){
+function community(db,user,premium,bot,request,now,chatKey='#league',visitor=null){
   const get=(sql,...p)=>db.prepare(sql).get(...p)
   const all=(sql,...p)=>db.prepare(sql).all(...p)
   const run=(sql,...p)=>db.prepare(sql).run(...p)
@@ -60,16 +60,23 @@ function community(db,user,premium,bot,request,now,chatKey='#league'){
     if(!run('DELETE FROM votes WHERE release=? AND author=? AND value=?',id,user,value).changes)
       run('INSERT OR REPLACE INTO votes VALUES(?,?,?)',id,user,value)
   }
-  const releases=all(`SELECT r.*,coalesce(sum(v.value),0) AS score,
-    coalesce(max(CASE WHEN v.author=? THEN v.value END),0) AS mine
-    FROM releases r LEFT JOIN votes v ON v.release=r.id GROUP BY r.id ORDER BY r.id DESC LIMIT 40`,user)
-  const replies=all('SELECT * FROM replies WHERE release IN (SELECT id FROM releases ORDER BY id DESC LIMIT 40) ORDER BY id')
-  for(const r of releases)r.replies=replies.filter(c=>c.release===r.id)
+  function feed(author){
+    const ids=author?'SELECT id FROM releases WHERE author=? ORDER BY id DESC LIMIT 40':'SELECT id FROM releases ORDER BY id DESC LIMIT 40'
+    const args=author?[author]:[]
+    const posts=all(`SELECT r.*,coalesce(sum(v.value),0) AS score,
+      coalesce(max(CASE WHEN v.author=? THEN v.value END),0) AS mine
+      FROM releases r LEFT JOIN votes v ON v.release=r.id WHERE r.id IN (${ids}) GROUP BY r.id ORDER BY r.id DESC`,user,...args)
+    const comments=all(`SELECT * FROM replies WHERE release IN (${ids}) ORDER BY id`,...args)
+    for(const r of posts)r.replies=comments.filter(c=>c.release===r.id)
+    return posts
+  }
+  const releases=feed(),visitorReleases=visitor?feed(visitor):[]
+  const posts=[...releases,...visitorReleases]
   const readOrder=fixture=>JSON.parse(get('SELECT plan FROM orders WHERE owner=? AND fixture=?',user,fixture)?.plan||'null')
   const participants=all('SELECT owner FROM identity WHERE premiumUntil>? ORDER BY owner',now).map(r=>r.owner)
   const leagueChat=all("SELECT id,author,msg,time FROM posts WHERE target=? ORDER BY id DESC LIMIT 80",chatKey)
-  const authors=new Set([...leagueChat,...releases,...replies].map(r=>r.author))
+  const authors=new Set([...leagueChat,...posts,...posts.flatMap(p=>p.replies)].map(r=>r.author))
   const faces=Object.fromEntries([...authors].map(name=>[name,JSON.parse(get('SELECT appearance FROM clubs WHERE owner=?',name)?.appearance||'null')]))
-  return {orders:Object.fromEntries(all('SELECT * FROM orders WHERE owner=?',user).map(o=>[o.fixture,JSON.parse(o.plan)])),releases,order:readOrder('league-8-13'),cupOrder:readOrder('cup-8-64'),kickoff,participants,leagueChat,faces}
+  return {orders:Object.fromEntries(all('SELECT * FROM orders WHERE owner=?',user).map(o=>[o.fixture,JSON.parse(o.plan)])),releases,visitorReleases,order:readOrder('league-8-13'),cupOrder:readOrder('cup-8-64'),kickoff,participants,leagueChat,faces}
 }
 module.exports={setup,community}

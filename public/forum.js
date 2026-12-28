@@ -9,15 +9,19 @@ empty29|Здесь пока нет тем. Откройте первую тем�
 post29|Текст публикации|Post text|Texte du message|Texto de la publicación|Beitrag|Texto da publicação`.split('\n').map(s=>{const [k,...v]=s.split('|');return [k,v]})))
 const stamp29=at=>new Date(at).toLocaleString(locale(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
 function refTitle37(kind){
- return kind==='match'?tr('match37'):kind==='club'?t(0):tr('player29')
+ return kind==='league'?t(12):kind==='match'?tr('match37'):kind==='club'?t(0):tr('player29')
 }
 function link29(kind,id,ref){
+ if(kind==='league'){
+   const league=LeagueRef.resolve(+id)
+   if(league)return `<a class="ref29" href="#league/${league.code}/${league.group+1}" target="_blank" rel="noopener" title="${esc(nationName(league.code))}">${nationFlag(league.code)} ${groupName59(league.group)} <small>ID ${id}</small></a>`
+ }
  if(!ref)return `<span title="${tr('missing29')}">${refTitle37(kind)} · ID ${id}</span>`
  id=ref.id??id
- return `<a class="ref29" href="#${kind==='player'&&id>=100001?'player-id':kind}/${id}" target="_blank" rel="noopener">${icon(kind==='match'?15:kind==='club'?0:11)}${kind==='club'?'Northbridge FC · '+esc(ref.owner):esc(ref.name)}${kind==='match'?'':' <small>ID '+id+'</small>'}</a>`
+ return `<a class="ref29" href="#${kind==='player'&&id>=100001?'player-id':kind}/${id}" target="_blank" rel="noopener">${icon(kind==='match'?15:kind==='club'?0:11)}${kind==='club'?owner127(ref.owner)+' · '+esc(ref.owner):esc(ref.name)}${kind==='match'?'':' <small>ID '+id+'</small>'}</a>`
 }
 function rich29(text,links){
- return esc(text).replace(/\[(player|club|match):([1-9]\d{0,14})\]/g,(_,k,id)=>link29(k,id,links[k+':'+id]))
+ return esc(text).replace(/\[(player|club|match|league):([1-9]\d{0,14})\]/g,(_,k,id)=>link29(k,id,links[k+':'+id]))
 }
 async function resolve29(kind,id){
  const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'reference',kind,id})})
@@ -38,6 +42,7 @@ async function follow29(kind,id){
      else showPlayer(ref.local)
      return
    }
+   visitorTab170=10;viewedLeague119=null
    visit22=ref.owner
    section=8;page=81
    await api('visit')
@@ -54,29 +59,32 @@ function post29(p,i){
  const look=data.faces[p.author]||[0,1,0,1,1,1,0,1,0,0,0]
  return `<section class="post29"><div class="author29">
  <a href="#club/${profile.id}" target="_blank" rel="noopener"><span class="face">${portrait(1,0,true,look,'forum'+p.id)}</span><b>${esc(p.author)}</b>
- <small>${badge(0,profile)} Northbridge FC</small></a>
+ <small>${badge(0,profile)} ${owner127(p.author)}</small></a>
  <small>${nationFlag(country)} ${nationName(country)}</small><small>${profile.division>1?t(12)+' '+profile.division:t(28)}</small></div>
- <div class="body29"><header><time>${stamp29(p.time)}</time><span>#${i+1}</span></header><div>${rich29(p.msg,data.social.links)}</div></div></section>`
+ <div class="body29"><header><time>${stamp29(p.time)}</time><span>#${i+1}</span></header><div>${rich29(p.msg,data.social.links)}</div>${complaintButton139(p)}</div></section>`
+}
+function referenceTools124(){
+ return ` <div class="tools29">${['player','club','match','league'].map((kind,i)=>{
+   const title=refTitle37(kind)+' · ID'
+   return `<span class="insert30" data-kind="${kind}">
+     <button type="button" title="${tr('insert29')}" onclick="pick29(this)">${icon([11,0,15,12][i])} ${title}</button>
+     <span class="entry30" hidden>${icon([11,0,15,12][i])}<input aria-label="${title}" placeholder="ID" maxlength="15" autocomplete="off" inputmode="numeric" oninput="this.value=this.value.replace(/[^0-9]/g,'');this.closest('.tools29').lastElementChild.textContent=''" onkeydown="idKey30(event)">
+     <button type="button" aria-label="${tr('insert29')}" title="${tr('insert29')}" onclick="insert30(this)">✓</button>
+     <button type="button" aria-label="${tr('close')}" onclick="close30(this)">×</button></span>
+   </span>`
+ }).join('')}<span role="alert"></span></div>`
 }
 function compose29(first){
  return `<form class="editor29" onsubmit="submitData(event,'${first?'thread':'respond'}')">
  ${first?`<input name="subject" required maxlength="100" placeholder="${tr('subject19')}" aria-label="${tr('subject19')}">`:''}
- <div class="tools29">${['player','club','match'].map((kind,i)=>{
-   const title=refTitle37(kind)+' · ID'
-   return `<span class="insert30" data-kind="${kind}">
-     <button type="button" title="${tr('insert29')}" onclick="pick29(this)">${icon([11,0,15][i])} ${title}</button>
-     <span class="entry30" hidden>${icon([11,0,15][i])}<input aria-label="${title}" placeholder="ID" maxlength="15" autocomplete="off" inputmode="numeric" oninput="this.value=this.value.replace(/[^0-9]/g,'');this.closest('.tools29').lastElementChild.textContent=''" onkeydown="idKey30(event)">
-     <button type="button" aria-label="${tr('insert29')}" title="${tr('insert29')}" onclick="insert30(this)">✓</button>
-     <button type="button" aria-label="${tr('close')}" onclick="close30(this)">×</button></span>
-   </span>`
- }).join('')}<span role="alert"></span></div>
+ ${referenceTools124()}
  <textarea name="msg" required maxlength="1000" rows="5" placeholder="${tr('post29')}" oninput="preview29(this)"></textarea>
  <div class="preview29" hidden></div><button type="submit">${first?tr('new19'):tr('reply29')} →</button></form>`
 }
 const refs29=new Map()
 function preview29(field){
  const box=field.nextElementSibling
- box.hidden=!field.value.match(/\[(club|player|match):\d+\]/)
+ box.hidden=!field.value.match(/\[(club|player|match|league):\d+\]/)
  if(!box.hidden)box.innerHTML='<small>'+tr('preview29')+'</small>'+rich29(field.value,Object.fromEntries(refs29))
 }
 function close30(control){
@@ -113,12 +121,12 @@ async function insert30(control){
    if(!ref){error.textContent=tr('missing29');input.select();return}
    const key=kind+':'+(ref.id??id),token='['+key+'] '
    const start=field.selectionStart,end=field.selectionEnd
-   if(field.value.length+token.length-(end-start)>1000){error.textContent='1000 / 1000';return}
+   if(field.value.length+token.length-(end-start)>field.maxLength){error.textContent=field.value.length+' / '+field.maxLength;return}
    refs29.set(key,ref)
    field.setRangeText(token,start,end,'end')
    close30(control)
    field.focus()
-   preview29(field)
+   field.dispatchEvent(new Event('input',{bubbles:true}))
  }catch{error.textContent=t(65)}
  finally{input.readOnly=false}
 }
@@ -136,4 +144,52 @@ function forumPage(){
  <div class="index29"><b>${tr('topics29')} · ${topics.length}</b><span>${tr('answers19')}</span></div>
  ${topics.map(r=>`<button class="topic29" onclick="openThread(${r.id})">${icon(5)}<span>${esc(r.subject)}<small>${esc(r.author)} · ${stamp29(r.recent)}</small></span><b>${r.messages-1}</b></button>`).join('')||`<p class="empty29">${tr('empty29')}</p>`}
  ${data.posts.filter(p=>p.target===id).map(p=>message19(p,'legacy')).join('')}`
+}
+
+const flagIcon140='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 22V4c6-6 10 5 16 0v11c-6 5-10-6-16 0"/></svg>'
+const reported139=new Set()
+const reportText139=[
+ ['Пожаловаться','Причина жалобы (необязательно). Модераторы получат это сообщение и ваш ник.','Жалоба отправлена','Не удалось отправить жалобу'],
+ ['Report','Optional reason. Moderators will see this message and your username.','Report sent','Report failed'],
+ ['Signaler','Motif facultatif. Les modérateurs verront ce message et votre pseudo.','Signalement envoyé','Échec de l’envoi'],
+ ['Denunciar','Motivo opcional. Los moderadores verán este mensaje y tu nombre.','Denuncia enviada','Error de envío'],
+ ['Melden','Optionaler Grund. Moderatoren sehen diese Nachricht und deinen Namen.','Gemeldet','Fehler beim Melden'],
+ ['Denunciar','Motivo opcional. Os moderadores verão esta mensagem e seu nome.','Denúncia enviada','Erro ao enviar']
+]
+function complaintButton139(p,latest=false){
+ const own=p.author===data.user,sent=reported139.has(data.user+':'+p.id)
+ const label=reportText139[lang][sent?2:0]
+ return `<div class="report155"><button type="button" class="flag139" data-latest="${latest}" data-report-id="${p.id}" data-author="${esc(p.author)}" onclick="report139(this,${p.id})" ${sent||own?'disabled':''}>${flagIcon140}<span>${label}${sent||!latest?'':(lang?' · ':' на ')+esc(p.author)}</span></button></div>`
+}
+function report139(button,post){
+ if(button.disabled)return
+ const dialog=document.createElement('dialog')
+ dialog.className='complaint155'
+ dialog.innerHTML=`<form><strong>${flagIcon140} ${esc(reportText139[lang][0]+' · '+button.dataset.author)} · №${post}</strong>
+  ${button.dataset.latest==='true'?'<p>'+['Последнее входящее письмо','Latest incoming letter','Dernier message reçu','Último mensaje recibido','Letzte eingegangene Nachricht','Última mensagem recebida'][lang]+'</p>':''}
+ <label>${reportText139[lang][1]}<textarea maxlength="300" rows="4" autofocus></textarea></label>
+ <div><button type="button">${tr('close')}</button><button type="submit">${reportText139[lang][0]}</button></div></form>`
+ document.body.append(dialog)
+ dialog.onclose=()=>dialog.remove()
+ dialog.querySelector('button').onclick=()=>dialog.close()
+ dialog.querySelector('form').onsubmit=e=>{
+  e.preventDefault()
+  dialog.close()
+  sendReport155(button,post,dialog.querySelector('textarea').value)
+ }
+ dialog.showModal()
+}
+async function sendReport155(button,post,reason){
+ const [,,done,error]=reportText139[lang],key=data.user+':'+post
+ button.disabled=true
+ try{
+  const res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'complain',post,reason})})
+  const result=await res.json()
+  if(!result.ok)throw Error(result.denied||result.message||error)
+  reported139.add(key)
+  document.querySelectorAll(`[data-report-id="${post}"]`).forEach(el=>{
+   el.disabled=true
+   el.querySelector('span').textContent=done
+  })
+ }catch(e){button.disabled=false;alert(e.message||error)}
 }

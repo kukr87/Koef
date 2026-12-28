@@ -258,3 +258,8 @@ test('Simulation uses the lead before each shot, for both attacking and defendin
  }
  assert.equal(checked.size,2)
 })
+test('Counterattacks cost ten percent of midfield before player instructions',()=>{
+ const a=sheet(),base=engine.rate(a)
+ const changed=engine.rate({...a,tactic:2})
+ base.z.forEach((v,i)=>assert.ok(Math.abs(changed.z[i]-v*(i===3?.9:1))<1e-8))
+})

@@ -1,0 +1,40 @@
+.hero132,.heading132,.place132,.filters132,.pager132{display:flex;align-items:center;gap:12px}
+.hero132{padding:20px;gap:18px;background:radial-gradient(ellipse at 0 0,#49402c,transparent 58%),linear-gradient(115deg,#232429,#17181b);flex-wrap:wrap;border:1px solid #57492e;border-radius:14px;margin-bottom:14px}
+.photo132{width:110px;height:118px;background:linear-gradient(150deg,#58472b,#1c1b19);border-radius:15px;border:1px solid #b69a57;overflow:hidden}
+.photo132 svg{width:100%;height:100%}
+.bio132{flex:1;min-width:155px;overflow-wrap:anywhere}
+.bio132 h2{display:block;font-size:24px;padding:5px 0;border:none;background:none}
+.bio132 small,.bio132 button,.heading132 b,.score132 strong{color:#ffda82}
+.place132{font-size:13px;gap:6px;margin:8px 0;flex-wrap:wrap}
+.score132{text-align:right}.score132 strong{font-size:23px;display:block}
+.collection132{padding:16px;border-radius:14px}
+.heading132 h2{padding:0;background:none;border:0}.heading132 b,.pager132 span{margin-left:auto}
+.collection132 progress{width:100%;height:6px;margin:14px 0;accent-color:#ffcb64;border:0;border-radius:6px;overflow:hidden}
+.collection132 progress::-webkit-progress-bar{background:#36363b}.collection132 progress::-webkit-progress-value{background:#f5c365}
+.filters132{gap:7px;flex-wrap:wrap}
+.filters132 :is(select,input),.city132 input{flex:1;min-width:120px;background:#141518;border:1px solid #47474b;color:#eee;border-radius:8px;font-size:13px;padding:9px}
+.pager132{margin:10px 0;font-size:12px;color:#bbb}.pager132 span{margin:0 auto 0 0}
+.pager132 button{width:30px;height:28px;border-radius:7px;background:#35332e;color:#ffda82;font-size:20px}
+.pager132 button:disabled{opacity:.4}
+.tiles132{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:7px}
+.badge132{padding:11px 3px;display:flex;flex-direction:column;align-items:center;gap:5px;border-radius:11px;border:1px solid #ffffff0d;background:#ffffff04;color:#aaa}
+.badge132.done{background:linear-gradient(#49391e66,#2a241a66);border-color:#906f3555;color:#ffdf9c}
+.badge132:is(:hover,:focus){border-color:#f1ca70;background:#392f20}
+.badge132 strong{font-size:12px;line-height:1.2;margin-top:7px;overflow-wrap:anywhere}
+.badge132 small{font-size:10px;margin-top:auto}
+.medal132{--metal:#efa46a;position:relative;width:51px;height:51px;display:grid;place-items:center;border-radius:50%;background:conic-gradient(from 40deg,#fff3c3,var(--metal),#6d4425,var(--metal),#fff3c3);box-shadow:0 3px 8px #0006,inset 0 0 0 2px #ffffff35}
+.medal132.grade1{--metal:#b9cde6}.medal132.grade2{--metal:#ffcd46}.medal132.grade3{--metal:#47e7e3}.medal132.grade4{--metal:#d593ff}
+.medal132 span{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:radial-gradient(#554435,#201b19);font-size:23px}
+.medal132 b{position:absolute;bottom:-6px;background:#512827;border:1px solid var(--metal);color:#ffe8a7;padding:1px 9px;border-radius:5px;font:700 11px Georgia}
+.badge132:not(.done) .medal132{filter:grayscale(1);opacity:.55}
+.hint132{position:fixed;pointer-events:none;width:244px;padding:12px;z-index:1000;white-space:pre-line;text-align:left;line-height:1.6;font-size:13px;color:white;background:#101114;border:1px solid #b68e49;box-shadow:0 10px 28px #0009;border-radius:10px}
+.hint132::first-line{color:#ffda82;font-weight:700}
+.city132{padding:14px}.city132 input{width:100%}#towns132{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}#towns132 button{padding:7px;border-radius:8px;background:#303136}#towns132 .on{color:#ffd56b}
+.visitorClub170 .clubIdentity strong{overflow-wrap:anywhere}
+.visitorClub170 .row span{overflow-wrap:anywhere}
+.visitorTraits170{display:flex;align-items:center;gap:12px;padding:12px;color:#ffda86}
+.awards.visitorAwards170{height:auto;max-height:none;flex-wrap:wrap}
+.teamList38.visitorList175>div,.teamList38.visitorList175>button{grid-template-columns:minmax(0,1fr) 12% 18% 10% 11%;gap:4px;overflow-wrap:anywhere}
+.visitorList175>button>b,.visitorTraits170>b{display:inline-grid;place-items:center;justify-self:center;width:32px;height:32px;border-radius:50%;border:1px solid #e7bf59;background:#382c16;color:#ffda70;font-size:13px}
+.visitorTraits170{flex-wrap:wrap}
+@container(max-width:480px){.visitorList175>button>span:first-child{gap:3px}.visitorList175>button>b{width:26px;height:26px;font-size:11px}.visitorList175>div{font-size:9px}}

@@ -3,6 +3,8 @@ const engine=require('./public/engine')
 const {basePlayer,specialtyFor,playerName}=require('./public/progression')
 const {leagueCredit,spiritGain,earnedShare,trainingPoints,formations,trainingMinutes,autoEleven,nextSession,dayMS,workload,ageAt}=require('./public/drills')
 function setup(db){
+ require('./achievements').setup(db)
+ require('./transferSpirit').setup(db)
  require("./reports").setup(db)
  db.exec(`CREATE TABLE IF NOT EXISTS coaching(owner TEXT PRIMARY KEY,state TEXT);
  CREATE TABLE IF NOT EXISTS weekly(owner TEXT,week INTEGER,report TEXT,PRIMARY KEY(owner,week));
@@ -130,7 +132,7 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
      summary={noOrders:!!sides[0].noOrders,minutes:engine.playedMinutes({sides,events},0),goals:goals.map(e=>e.id),
        assists:goals.map(e=>e.setPiece===1?e.taker:e.provider).filter((id,i)=>id&&goals[i].id!==id),
        saves:events.filter(e=>e.type==='shot'&&e.side===1&&!e.goal&&!e.offside&&!e.variant).length,
-       stars:Object.fromEntries(end.sides[0].lineup.map((id,i)=>[id,end.stats[0].stars[i]]))}
+       stars:Object.fromEntries([...end.sides[0].lineup.map((id,i)=>[id,end.stats[0].stars[i]]),...(end.stats[0].departed||[]).map(p=>[p.id,p.stars])])}
 
      if(scheduled)publicView=end
      if(scheduled)require('./officials').record(db,user,user+':'+key,number,serial,events,crew,at)
@@ -151,7 +153,7 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
      const round=Number(key.match(/\d+$/)[0])
      const home=index?round%2===0:seat&&seat.season===number?require('./public/competition').pairings48(round-1,seat.slot%16)[0].home===0:((round-1)%15%2===0)!==(round>15)
      if(home&&profile){
-       const capacity=10000+get('SELECT coalesce(sum(CASE WHEN stand%2=0 THEN 1500 ELSE 2500 END),0) n FROM builds WHERE owner=? AND started<=?',at).n
+       const capacity=10000+get('SELECT coalesce(sum(coalesce(seats,CASE WHEN stand%2=0 THEN 1500 ELSE 2500 END)),0) n FROM builds WHERE owner=? AND started<=?',at).n
        const attendance=Math.min(capacity,Math.round(state.fans*2.5+capacity*.25))
        run("INSERT OR IGNORE INTO ledger VALUES(?,'tickets',?,?)",at,attendance*25)
        summary.attendance=attendance
@@ -161,11 +163,14 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
    if(publicView)require("./reports").save(db,JSON.stringify([user,key]),crew,publicView,attendanceInfo)
    const game={at,formation,zones:order?.zones,lineup,changes,score,index,crew,opponent,...summary}
    for(const [id,minutes] of trainingMinutes([game],6))state.xp[id]=Math.min(25,(state.xp[id]??resolve(id).xp??0)+engine.experienceGain(index?"cup":"league"))
+   require('./achievements').record(db,user,key,game,publicView)
    state.appearances[key]=game
    if(scheduled&&!bot&&!index)train([game],at)
  }
  function train(matches,at){
    const trainees=trainingMinutes(matches,state.skill)
+   const actual=matches.map(g=>g.minutes||Object.fromEntries(trainingMinutes([g],6,true)))
+   const training=scheduled&&matches.length===1?(matches[0].training={skill:state.skill,credits:{}}):null
    trainees.forEach((minutes,id)=>{
      if(!ids.includes(id))return
      if(state.start[id]>at)return
@@ -177,6 +182,8 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
      const prior=state.trainingLoad[id]||0
      state.trainingLoad[id]=prior+minutes
      minutes=leagueCredit(prior,minutes)
+     if(training)training.credits[id]=minutes
+     if(!entry.minutes||entry.played!=null)entry.played=(entry.played||0)+actual.reduce((n,m)=>n+(m[id]||0),0)
      entry.minutes+=minutes
      const need=workload(age,old,state.level,state.leadership)
      entry.level=old
@@ -201,8 +208,9 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
  const firstGame=fixtures.calendar(kickoff,kickoff,zone).rounds[12].at
  let processed=state.lastFixture??Math.max(firstGame-1,(profile?.joined||0)-1,Math.min(now,state.next)-7*dayMS)
  function atTime(at){
+   const active=fixtures.calendar(kickoff,at,zone)
+   require('./transferSpirit').update(db,user,state,active,at)
    if(scheduled){
-     const active=fixtures.calendar(kickoff,at,zone)
      pyramid.attach(db,seat,active,at)
      const games=[...active.rounds,...active.tuesdays.filter(g=>g.cup)].sort((a,b)=>a.at-b.at)
      for(const g of games){

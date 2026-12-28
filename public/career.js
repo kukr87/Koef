@@ -1,0 +1,99 @@
+let gallery132={}
+const sections132=['⚽','🏆','📋','👕','🎓','🏟️','🤝','💬','🥇']
+function cities132(code){
+ if(!cityLists89.has(code))cityLists89.set(code,fetch('/cities-'+code+'.txt').then(r=>r.json()))
+ return cityLists89.get(code)
+}
+const town132=r=>!lang&&r[3]?r[3]:r[1]
+function cityPicker132(){
+ const code=data.office.country
+ cities132(code).then(rows=>{
+  const input=document.querySelector('#city132')
+  if(!input)return
+  const show=()=>{
+   const term=input.value.trim().toLowerCase()
+   const matches=rows.filter(r=>!term||(r[1]+' '+r[3]).toLowerCase().includes(term)).slice(0,8)
+   document.querySelector('#towns132').innerHTML=matches.map(r=>`<button onclick="this.closest('dialog').close();api('profileCity',{city:${r[0]}})" class="${r[0]===data.office.world.city?'on':''}">${esc(town132(r))} <small>${esc(r[2])}</small></button>`).join('')||'—'
+  }
+  input.oninput=show
+  input.value=town132(rows.find(r=>r[0]===data.office.world.city)||['','','',''])
+  show()
+ }).catch(()=>cityLists89.delete(code))
+ return card(tr('city89')+' · '+nationName(code),`<div class="city132"><input id="city132" type="search" placeholder="${tr('search18')}"><div id="towns132"></div><small>GeoNames · CC BY 4.0</small></div>`,2)
+}
+function managerProfile132(visitor=null,clubName='',clubBlock=''){
+ const c=visitor?data.office.visitor:data.office
+ if(!c)return ''
+ const name=visitor?.name||data.user,code=c.country,city=visitor?c.city:c.world.city
+ const info=(visitor?c:data.club).medals||{count:0,total:0,metrics:{}}
+ if(city)cities132(code).then(rows=>{
+  const el=document.querySelector('#homeCity132')
+  const town=rows.find(r=>r[0]===city)
+  if(el&&town&&el.dataset.city===String(city))el.textContent=town132(town)
+ }).catch(()=>cityLists89.delete(code))
+ if(gallery132.name!==name)gallery132={name,group:'',filter:'all',query:'',page:0}
+ gallery132.info=info
+ gallery132.public=!!visitor
+ const count=medals132.catalog.length*10
+
+ return `<article class="hero132"><div class="photo132">${portrait(1,0,false,visitor?visitor.look||looks18[0]:savedLook(),'profile132')}</div>
+ <div class="bio132">${visitor?`<small>${esc(clubName)}</small>`:''}<h2>${esc(name)}</h2>
+ <div class="place132">${nationFlag(code)} ${nationName(code)} · ${visitor?`<span id="homeCity132" data-city="${city}">${city?'…':'Город не указан'}</span>`:`<button id="homeCity132" data-city="${city}" title="${tr('city89')}" onclick="popup(tr('city89'),cityPicker132())">${city?'…':'Указать город'}</button>`}</div></div>
+ <div class="score132"><strong>★ ${money(info.total)}</strong><small>Баллы достижений</small></div></article>
+ ${clubBlock}<article class="collection132"><div class="heading132"><h2>${icon(13)} Достижения</h2><b>${info.count} / ${count}</b></div>
+ <progress max="${count}" value="${info.count}"></progress>
+ <div class="filters132"><select aria-label="Раздел достижений" onchange="filter132('group',this.value)"><option value="">Все разделы</option>${medals132.groups.map((g,i)=>option16(String(i),sections132[i]+' '+g,gallery132.group)).join('')}</select>
+ <select aria-label="Статус достижения" onchange="filter132('filter',this.value)">${[['all','Все награды'],['earned','Получены'],['next','Ближайшие'],['locked','Не получены']].map(([k,s])=>option16(k,s,gallery132.filter)).join('')}</select>
+ <input type="search" value="${esc(gallery132.query)}" placeholder="Поиск награды" oninput="filter132('query',this.value)"></div>
+ <div id="badges132">${badges132()}</div></article>`
+}
+function filter132(key,value){
+ gallery132[key]=value
+ if(key!=='page')gallery132.page=0
+ document.getElementById('badges132').innerHTML=badges132()
+}
+function medal132(goal,tier){
+ const glyphs=['⚽','🥇','🥅','🛡️','🔒','⚡','🎯','🧤','🔥','🖐️','🏟️','✈️','🧤','🧱','🚀','⏱️','⏳','🌓','✌️','🎩','👥','🧭','↖','↗','🎯','🛡️','⚙️','🏹','💫','🚩','⚽','⚡','💡','♟','🦅','🕊️','📋','🔄','🌱','👑']
+ const other=['🧤','🛡️','⚙️','🏹','🪽','🧭','🎯','📈','🔋','⭐','👑','🌱','💎','🌟','🔥','🔭','🌍','📝','📅','📈','🏟️','🏗️','📣','🎟️','💵','👔','💼','📋','🛬','🛫','🗺️','🌐','💰','🔨','🤝','💬','📰','👍','📨','🎁','⚽','🎙️','🎫','🎽','🏅','🏆','👑','🥇','🥅','💎']
+ const n=medals132.catalog.indexOf(goal)
+ const symbol=n<80?glyphs[n%40]:n<100?(n%2?'🏅':'📐'):other[n-100]
+ return `<span class="medal132 grade${Math.floor(tier/2)}"><span>${symbol}</span><b>${['I','II','III','IV','V','VI','VII','VIII','IX','X'][tier]}</b></span>`
+}
+function badges132(){
+ const {group,filter,query,info}=gallery132,items=[]
+ for(const goal of medals132.catalog){
+  if(group!==''&&goal.group!==+group)continue
+  const section=medals132.groups[goal.group]
+  if(!(section+' '+goal.name+' '+goal.goal).toLowerCase().includes(query.toLowerCase().trim()))continue
+  const value=info.metrics[goal.key]||0
+  goal.steps.forEach((target,tier)=>{
+   const done=value>=target
+   if(filter==='earned'&&!done||filter==='locked'&&done||filter==='next'&&(done||tier&&value<goal.steps[tier-1]))return
+   items.push({goal,value,tier,target,done,section})
+  })
+ }
+ const size=24,last=Math.max(0,Math.ceil(items.length/size)-1)
+ gallery132.page=Math.min(last,gallery132.page)
+ const page=gallery132.page
+ if(filter==='all')items.sort((a,b)=>Number(b.done)-Number(a.done)||a.tier-b.tier)
+ if(filter==='next')items.sort((a,b)=>b.value/b.target-a.value/a.target)
+ const cards=items.slice(page*size,page*size+size).map(({goal,value,tier,target,done,section})=>{
+  const points=medals132.points(goal,tier)
+  const hint=section+' · '+goal.name+'\n'+goal.goal+' — '+money(target)+'\n'+(done?'✓ Получено':gallery132.public?'Не получено':'Прогресс: '+Number(value.toFixed(2))+' / '+target)+' · '+points+' баллов'
+  return `<button class="badge132 ${done?'done':''}" aria-label="${esc(hint)}" onmouseenter="hint132(this)" onfocus="hint132(this)" onclick="hint132(this)" onmouseleave="hide132()" onblur="hide132()">${medal132(goal,tier)}<strong>${goal.name}</strong><small>${section} · +${points}</small></button>`
+ }).join('')
+ return `<div class="pager132"><span>Найдено · ${items.length}</span><button aria-label="Назад" ${page?'':'disabled'} onclick="filter132('page',${page-1})">‹</button>${page+1} / ${last+1}<button aria-label="Вперёд" ${page<last?'':'disabled'} onclick="filter132('page',${page+1})">›</button></div><div class="tiles132">${cards||'Ничего не найдено'}</div>`
+}
+function hide132(){document.querySelector('.hint132')?.remove()}
+function hint132(el){
+ hide132()
+ const box=document.createElement('div')
+ box.className='hint132'
+ box.setAttribute('role','tooltip')
+ box.textContent=el.getAttribute('aria-label')
+ el.append(box)
+ const rect=el.getBoundingClientRect()
+ box.style.left=Math.max(6,Math.min(innerWidth-box.offsetWidth-6,rect.left+(rect.width-box.offsetWidth)/2))+'px'
+ box.style.top=(rect.top>box.offsetHeight+10?rect.top-box.offsetHeight-6:rect.bottom+6)+'px'
+}
+window.addEventListener('scroll',hide132,true)

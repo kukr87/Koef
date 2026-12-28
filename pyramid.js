@@ -193,3 +193,27 @@ function groupSummary(db,cal,now,code,group,seats){
  return {code,group,games,ratings,archive}
 }
 module.exports.groupSummary=groupSummary
+
+// Only expose participation, never a pending result or a manager's plan.
+function cupFlags(db,seats,now){
+ const {calendar,duration}=require('./fixtures')
+ const zones=require('./zones.json')
+ const kickoff=db.prepare('SELECT kickoff FROM calendar WHERE season=8').get().kickoff
+ const phases=new Map()
+ const result=db.prepare('SELECT json_extract(state,?) score FROM coaching WHERE owner=?')
+ for(const seat of seats){
+  const zone=zones[seat.region]||zones[seat.country]||'UTC'
+  if(!phases.has(zone)){
+   const cal=calendar(kickoff,now,zone)
+   const last=cal.tuesdays.findLast(g=>g.cup&&g.at+duration<=now)
+   phases.set(zone,{season:cal.number,round:last?.cup})
+  }
+  const {season,round}=phases.get(zone)
+  if(!round){seat.inCup=true;continue}
+  if(round===1){seat.inCup=false;continue}
+  const score=result.get(`$.appearances."${season}-cup${round}".score`,seat.owner)?.score
+  const [a,b]=JSON.parse(score||'[]')
+  seat.inCup=a>b
+ }
+}
+module.exports.cupFlags=cupFlags

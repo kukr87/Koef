@@ -13,7 +13,7 @@ function slotsFor(formation,zones){
 }
 // Substitutes inherit the slot. A completed event log takes precedence over
 // planned changes, including conditional substitutions and injury cover.
-function trainingMinutes(plans,skill){
+function trainingMinutes(plans,skill,raw=false){
  const totals=new Map()
  for(const {formation,zones,lineup,subs=[],changes} of plans){
    const slots=slotsFor(formation,zones)
@@ -33,8 +33,11 @@ function trainingMinutes(plans,skill){
      add(id,90-start)
    })
  }
- for(const [id,n] of totals)totals.set(id,creditedMinutes(n))
+ if(!raw)for(const [id,n] of totals)totals.set(id,creditedMinutes(n))
  return totals
+}
+function minutePair133(credit,played){
+ return credit+'′'+(played==null?'':' ('+played+'′)')
 }
 function trainingIds(plans,skill){
  return [...trainingMinutes(plans,skill).keys()]

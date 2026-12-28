@@ -95,6 +95,7 @@ function blocks(label,value,max){
 dictionary.head45=['Главный тренер','Head coach','Entraîneur principal','Entrenador principal','Cheftrainer','Treinador principal']
 dictionary.goal45=['ГООЛ!','GOAL!','BUUUT !','¡GOOOL!','TOOOR!','GOLO!']
 function headCoach45(name){
+ if(name===teams[0]&&data?.club?.staff)return data.club.staff[0]
  if(name===teams[0])return {id:7,name:'Oliver Brooks',look:[3,2,3,0,1,1,1,1,0,0,0]}
  const id=Array.from(name).reduce((n,c)=>(n*31+c.codePointAt(0))>>>0,17)
  const rand=randomFor(id)
@@ -109,14 +110,17 @@ function coachCard(){
  return card(tr('coachTitle'),`<div class="coachInfo"><span class="face">${face}</span><b>${head.name}</b></div>${row(tr('temper'),coach.temper==null?tr('hidden109'):terms('temperaments')[coach.temper])}${blocks(tr('coachLvl'),coach.level,5)}${blocks(tr('leader'),coach.leadership,10)}`,10)
 }
 function coachAside(){
- let saturday=data.coach.next
+ const current=Object.values(data.coach.week||{})
+ const reports=[...(current.length?[{rows:current}]:[]),...data.coach.reports]
+ const week=['Текущая неделя','This week','Cette semaine','Esta semana','Diese Woche','Esta semana'][lang]
 
  const coach=data.coach
- return coachCard()+calculator26()+card(tr('schemes'),formations.map(f=>blocks(f,coach.experience[f]||0,8)).join('')+`<small class="danger">${tr('warning')}</small>`,12)
- +card(tr('reports'),`<div class="tools">${tr('nextReport')}<b>${shortDate(saturday)}</b></div>`+coach.reports.map(({date,rows},index)=>`<details class="cupPast" ${!index?'open':''}><summary>${new Date(date).toLocaleDateString(locale(),{timeZone:data.schedule.zone})}</summary>${rows.map((r,i)=>{
+ return coachCard()
+ +card(tr('reports'),`<div class="tools">${tr('nextReport')}<b>${date26(coach.next)}</b></div>`+(!reports.length?row(t(52)):'')+reports.map(({date,rows},index)=>`<details class="cupPast" ${!index||current.length&&index===1?'open':''}><summary>${!date?week:new Date(date).toLocaleDateString(locale(),{timeZone:data.schedule.zone})}</summary>${!rows.length?row(t(52)):rows.map((r,i)=>{
   const p=players.find(p=>p.id===r.id)||data.office.incoming[r.id]||(r.id>=2000000?youthPlayer(r.id):r.id>1000000?purchasedPlayer({id:r.id-1000000}):giftPlayer({id:r.id-35}))
   const delta=(from,to)=>`<b class="${to>from?'increase':to<from?'decrease':''}">${from} → ${to}</b>`
-  return `<div class="reportLine">${miniPlayer(p,'weekly'+index+'x'+i+'x')}<div>${p.name} · ${r.minutes} min<small>${tr(skillKeys[r.skill])} ${delta(r.old,r.level)}</small><small>${tr('stamina')} ${delta(r.stamina,r.energy)}</small></div></div>`
+  return `<div class="reportLine">${miniPlayer(p,'weekly'+index+'x'+i+'x')}<div>${p.name} · ${minutePair133(r.minutes,r.played)}<small>${tr(skillKeys[r.skill])} ${delta(r.old,r.level)}</small><small>${tr('stamina')} ${delta(r.stamina,r.energy)}</small></div></div>`
  }).join('')}</details>`).join(''),15)
+ +calculator26()+card(tr('schemes'),formations.map(f=>blocks(f,coach.experience[f]||0,8)).join('')+`<small class="danger">${tr('warning')}</small>`,12)
 }
 dictionary.red46=['Красная карточка','Red card','Carton rouge','Tarjeta roja','Rote Karte','Cartão vermelho']

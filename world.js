@@ -52,3 +52,65 @@ function summary(db,user){
  return {registered,cities,titles,city:db.prepare('SELECT city FROM clubCity WHERE owner=?').get(user)?.city||null}
 }
 module.exports={setup,summary,snapshot,leagueTitle,cityExists}
+
+// Public rankings contain only identity and one score per list.
+function rankPlayers(entries){
+ const order=(a,b)=>b.value-a.value||a.id-b.id
+ const top={stars:[],rating:[]}
+ for(const {owner,country,team,ids,appearances} of entries){
+  const latest=new Map()
+  for(const [key,game] of Object.entries(appearances)){
+   if(!/^\d+-(league|cup)\d+$/.test(key))continue
+   for(const [id,value] of Object.entries(game.stars||{})){
+    if(value>0&&(!latest.has(+id)||latest.get(+id).at<game.at))latest.set(+id,{at:game.at,value})
+   }
+  }
+  for(const player of team.values()){
+   const id=ids.get(player.id)
+   if(!id)continue
+   const entry={owner,country,id,name:player.name}
+   top.rating.push({...entry,value:player.total})
+   if(latest.has(player.id))top.stars.push({...entry,value:latest.get(player.id).value})
+  }
+  for(const k of Object.keys(top))top[k]=top[k].sort(order).slice(0,5)
+ }
+ return top
+}
+const rankingCache=new WeakMap()
+function playerLeaders(db,now){
+ const last=db.prepare('SELECT max(rowid) id FROM finalReports').get().id
+ const cached=rankingCache.get(db)
+ if(cached&&cached.last===last&&now-cached.at<15000)return cached.result
+ const ids=db.prepare('SELECT local,id FROM playerRef WHERE owner=?')
+ function *entries(){
+  for(const {owner,country,records} of db.prepare("SELECT owner,country,json_extract(state,'$.appearances') records FROM leagueSeats LEFT JOIN coaching USING(owner)").iterate()){
+   yield {owner,country,team:require('./auction').readTeam(db,owner,now),ids:new Map(ids.all(owner).map(p=>[p.local,p.id])),appearances:JSON.parse(records||'{}')}
+  }
+ }
+ const result=rankPlayers(entries())
+ rankingCache.set(db,{at:now,last,result})
+ return result
+}
+Object.assign(module.exports,{rankPlayers,playerLeaders})
+
+// Same spendable balance as the club finances page. Aggregate once per account.
+function richestClubs(db,country=null){
+ return db.prepare(`WITH movements(owner,amount) AS (
+   SELECT owner,amount FROM ledger
+   UNION ALL SELECT owner,amount FROM grants
+   UNION ALL SELECT owner,-cost FROM scouting
+   UNION ALL SELECT owner,-cost FROM builds
+   UNION ALL SELECT owner,-price FROM purchases
+   UNION ALL SELECT seller,price FROM auctions WHERE closed=1
+   UNION ALL SELECT leader,-price FROM auctions WHERE closed=1 OR closed IS NULL
+ ), totals AS (SELECT owner,sum(amount) net FROM movements GROUP BY owner)
+ SELECT o.owner,o.country,coalesce(nullif(c.title,''),o.owner) title,
+        12450000+coalesce(t.net,0) balance
+ FROM offices o JOIN users u ON u.name=o.owner
+ LEFT JOIN clubPeople c ON c.owner=o.owner
+ LEFT JOIN clubControl cc ON cc.owner=o.owner
+ LEFT JOIN totals t ON t.owner=o.owner
+ WHERE o.guest=0 AND coalesce(cc.bot,0)=0 AND (? IS NULL OR o.country=?)
+ ORDER BY balance DESC,title COLLATE NOCASE,o.owner LIMIT 10`).all(country,country)
+}
+module.exports.richestClubs=richestClubs

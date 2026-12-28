@@ -1,5 +1,6 @@
 const {basePlayer,trainingHours,boostCap,marketPrice}=require('./public/progression')
 function setup(db){
+ require('./transferSpirit').setup(db)
   db.exec(`
     CREATE TABLE IF NOT EXISTS upgrades(owner TEXT, period TEXT, id INTEGER, skill INTEGER, PRIMARY KEY(owner,period));
     CREATE TABLE IF NOT EXISTS practice(owner TEXT PRIMARY KEY, id INTEGER, skill INTEGER, finish INTEGER, intensity INTEGER);
@@ -75,6 +76,7 @@ function benefits(db,user,premium,request,now=Date.now(),coach={},office=null){
     db.exec('BEGIN IMMEDIATE')
     try{
       run('INSERT INTO purchases VALUES(?,?,?)',user,id,price)
+      require('./transferSpirit').purchase(db,user,'direct',id,now,basePlayer(id+1000000).temper)
       if(office){
         run('INSERT INTO receipts VALUES(?,?,?)',user,id,now)
         run('DELETE FROM bids WHERE owner=? AND id=?',user,id)

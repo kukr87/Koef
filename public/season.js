@@ -33,7 +33,7 @@ function byline(p,kind){
 function pressPage(visitor,news=false){
  const composer=data.club.premium?`<form onsubmit="submitData(event,'publish')"><input required name="subject" id="subjectDraft" maxlength="100" placeholder="${tr('subject')}"><textarea id="newsDraft" name="msg" required maxlength="900" placeholder="${tr('newsHint')}"></textarea><button>${tr('publish')}</button></form>`:
  `<button class="more" onclick="go(1)">Premium · ${tr('pressPaid')} →</button>`
- return `<article class="press">${news?'':'<h2>'+icon(5)+tr('press')+'</h2>'}${visitor||news?'':composer}${data.releases.filter(p=>!visitor||p.author===visitor).map(p=>{
+ return `<article class="press">${news?'':'<h2>'+icon(5)+tr('press')+'</h2>'}${visitor||news?'':composer}${(visitor?data.visitorReleases||[]:data.releases).filter(p=>!visitor||p.author===visitor).map(p=>{
  const vote=n=>`<button aria-pressed="${p.mine===n}" onclick="api('vote',{id:${p.id},value:${n}})">${n===1?'↑':'↓'}</button>`
  return `<div class="chatPost">${byline(p,'news')}<h3>${esc(p.subject||tr('press'))}</h3><p>${esc(p.body)}</p>
  <div class="votes">${vote(1)}${p.score}${vote(-1)}${icon(5)} ${p.replies.length}</div>
@@ -55,47 +55,49 @@ function planButton(cup=false,label=false,key=nextKey34(cup),invalid=false){
 }
 const roundName=n=>n===1?terms('stages')[1]:'1/'+n
 let stage34=null
-function cupPage(stage=page===73?0:stage34){
+function cupPage(stage=page===73?0:stage34,visitor=null){
+ const schedule=visitor?.calendar||data.schedule
  const premium=page===73
  const seeds=(premium?data.participants.map(name=>({name})):nationalSeeds()).map((c,i)=>({...c,seed:i+1,mine:premium?c.name===data.user:c.id===0}))
  const title=premium?t(73):t(13)
  const intro=`<div class="cupIntro"><b>${tr('participants')} · ${seeds.length}</b><p>${premium?tr('entry'):tr('drawHint')}</p></div>`
  if(seeds.length<2)return card(title,intro+row(tr('waiting')),13)
- const rounds=cupRounds29(seeds,premium)
+ const rounds=cupRounds29(seeds,premium,schedule,visitor?.scores||data.coach.scores)
  if(stage==null){
-   const upcoming=rounds.findIndex((games,i)=>data.schedule.tuesdays[6+i].at>Date.now()&&games.some(g=>g.a?.mine||g.b?.mine))
-   stage=Math.max(0,upcoming)
+   const upcoming=rounds.findIndex((games,i)=>schedule.tuesdays[6+i].at>Date.now()&&games.some(g=>g.a?.mine||g.b?.mine))
+   stage=visitor&&upcoming<0?Math.max(0,rounds.findLastIndex(r=>r.some(g=>g.a?.mine||g.b?.mine))):Math.max(0,upcoming)
  }
  if(!premium)stage34=stage
  const games=rounds[stage]
  const myMatch=rounds[0].findIndex(g=>g.a?.mine||g.b?.mine)
  const path=myMatch<0?-1:Math.floor(myMatch/2**stage)
- const tabs=rounds.map((r,i)=>`<button aria-pressed="${stage===i}" onclick="document.querySelector('.center .drawBox').outerHTML=cupPage(${i})">${roundName(r.length)}</button>`).join('')
+ const tabs=rounds.map((r,i)=>`<button aria-pressed="${stage===i}" onclick="document.querySelector('.center .drawBox').outerHTML=cupPage(${i}${visitor?",data.office.visitor":""})">${roundName(r.length)}</button>`).join('')
  function slot(c){
    if(!c||c.pending)return `<div class="unknown">${c?tr('winnerOf')+' №'+c.source:tr('byeSlot')}</div>`
-   const mark=c.id!=null?badge(c.id):!premium?botMark48():`<i>${esc(c.name[0])}</i>`
-   return `<div class="${c.mine?'ours':''}"><small>${c.seed}</small>${mark}${esc(c.name)}${premium?'':'<em>D'+c.tier+'</em>'}</div>`
+   const seat=visitor&&c.id!=null?visitorSeat170(c.id):null
+   const mark=c.id!=null?(visitor?(seat?badge(c.id,seat):botMark48()):badge(c.id)):!premium?botMark48():`<i>${esc(c.name[0])}</i>`
+   return `<div class="${c.mine?'ours':''}"><small>${c.seed}</small>${mark}${esc(visitor?(c.id!=null?visitorTeam170(c.id):c.name):premium?c.name:cupName127(c))}${premium?'':'<em>D'+c.tier+'</em>'}</div>`
  }
  function tie(g,i){
-   const index=+g.key.split('-')[0],date=data.schedule.tuesdays[6+index]
+   const index=+g.key.split('-')[0],date=schedule.tuesdays[6+index]
    const mine=g.a?.mine||g.b?.mine
    const ready=g.a&&g.b&&!g.a.pending&&!g.b.pending
-   const controls=!premium&&ready&&!g.score&&date.at>Date.now()?(mine?planButton(true,true,date.fixture):'')+watch34(date,g.a,g.b,i):''
-   return `<div class="tie" data-match="${data.schedule.matchIds[premium?'premium-'+g.key:date.fixture+'-'+i]||''}"><b>№${i+1}</b>${slot(g.a)}${slot(g.b)}<footer class="tie37">${g.score?'<strong>'+g.score.join(' : ')+'</strong>':controls?'<div class="cup34">'+controls+'</div>':''}</footer></div>`
+   const controls=!visitor&&!premium&&ready&&!g.score&&date.at>Date.now()?(mine?planButton(true,true,date.fixture):'')+watch34(date,g.a,g.b,i):''
+   return `<div class="tie" data-match="${schedule.matchIds[premium?'premium-'+g.key:date.fixture+'-'+i]||''}"><b>№${i+1}</b>${slot(g.a)}${slot(g.b)}<footer class="tie37">${g.score?'<strong>'+g.score.join(' : ')+'</strong>':controls?'<div class="cup34">'+controls+'</div>':''}</footer></div>`
  }
  const groups=[]
  for(let i=0;i<games.length;i+=2){
    const mine=i===path||i+1===path
    const next=rounds[stage+1]?.[i/2]
-   const html=`<section class="drawGroup ${mine?'onPath':''}">${mine?'<strong>'+tr('myPath')+'</strong>':''}
+   const html=`<section class="drawGroup ${mine?'onPath':''}">${mine?'<strong>'+(visitor?esc(visitor.title):tr('myPath'))+'</strong>':''}
    <div>${tie(games[i],i)}${next?tie(games[i+1],i+1):''}</div>
    ${next?`<div class="successor"><small>${roundName(games.length/2)}</small>${tie(next,i/2)}</div>`:''}</section>`
    if(mine)groups.unshift(html)
    else groups.push(html)
  }
- const at=data.schedule.tuesdays[6+stage]?.at
- const friendly=!premium&&data.schedule.dates.includes(at)?friendlySlot79(at):''
- return `<article class="drawBox"><h2>${icon(13)}${title}</h2>${friendly}${intro}${premium?'':'<div class="tools">'+roundName(games.length)+' · '+date26(data.schedule.tuesdays[6+stage].at)+' · 14:00'+'</div>'}<div class="roundTabs">${tabs}</div>${groups.join('')}</article>`
+ const at=schedule.tuesdays[6+stage]?.at
+ const friendly=!visitor&&!premium&&schedule.dates.includes(at)?friendlySlot79(at):''
+ return `<article class="drawBox"><h2>${icon(13)}${title}</h2>${friendly}${intro}${premium?'':'<div class="tools">'+roundName(games.length)+' · '+date26(at,schedule.zone)+' · '+time34(at,schedule.zone)+'</div>'}<div class="roundTabs">${tabs}</div>${groups.join('')}</article>`
 }
 function premiumAside(){
  return card(tr('participants'),data.participants.map((name,i)=>row(esc(name),i+1)).join('')||row(tr('waiting')),1)

@@ -55,7 +55,8 @@ const players=names.map((name,index)=>{
   return {...player,name,num:player.id,specialty:specialtyFor(player.id,player.role)}
 })
 function roster(){
-  return [...players.filter(p=>!data.office.incoming[p.id]),...Object.values(data.office.incoming).map(p=>({...p,specialty:p.specialty===undefined?specialtyFor(p.face,p.role):p.specialty})),...data.office.missions.filter(m=>m.chosen).map(m=>youthPlayer(m.chosen)),...data.perks.purchases.map(purchasedPlayer),...(data.gifts||[]).filter(g=>g.claimed).map(giftPlayer)].map(p=>{
+  return [...players.filter(p=>!data.office.incoming[p.id]),...Object.values(data.office.incoming).filter(p=>!data.office.missions.some(m=>m.chosen===p.id)&&!data.perks.purchases.some(b=>1000000+b.id===p.id)&&!(data.gifts||[]).some(g=>g.claimed&&g.id+35===p.id)).map(p=>({...p,specialty:p.specialty===undefined?specialtyFor(p.face,p.role):p.specialty})),...data.office.missions.filter(m=>m.chosen).map(m=>youthPlayer(m.chosen)),...data.perks.purchases.map(purchasedPlayer),...(data.gifts||[]).filter(g=>g.claimed).map(giftPlayer)].map(p=>{
+    p=data.office.incoming[p.id]||p
     const skills=p.skills.map((v,i)=>v-(data.coach.loss[p.id+"-"+i]||0))
     const gained=data.perks.boosts.filter(upgrade=>upgrade.id===p.id)
     for(const upgrade of gained)skills[upgrade.skill]++
@@ -125,28 +126,31 @@ function rankedSquad74(team,key){
  const value=p=>index>=0?p.skills[index]:key==='xp34'?p.xp:p[key]
  return team.map(p=>({p,value:value(p)})).sort((a,b)=>b.value-a.value)
 }
-function squadView(){
-  const team=roster()
+function squadView(visitors=null){
+  const team=visitors?visitors.map(p=>({...p,id:p.publicId,listed:!!p.lot,visitorKit:data.office.visitor})):roster()
+  const open=visitors?'inspectVisitor170':'showPlayer'
+  const sorts=['position74',...(visitors?[]:skillKeys),'xp34','fitness','stamina']
+  if(!sorts.includes(squadSort74))squadSort74='position74'
   if(!team.length)return row(tr('empty'))
-  const player=team.find(p=>p.id===detailId)
-  const picker=`<label class="sort74">${tr('sort74')}<select onchange="squadSort74=this.value;render()">
-   ${['position74',...skillKeys,'xp34','fitness','stamina'].map(k=>`<option value="${k}" ${k===squadSort74?'selected':''}>${tr(k)}</option>`).join('')}
+  const player=!visitors&&team.find(p=>p.id===detailId)
+  const picker=visitors?'':`<label class="sort74">${tr('sort74')}<select onchange="squadSort74=this.value;render()">
+   ${sorts.map(k=>`<option value="${k}" ${k===squadSort74?'selected':''}>${tr(k)}</option>`).join('')}
   </select></label>`
-  if(!player&&squadSort74!=='position74'){
+  if(!visitors&&!player&&squadSort74!=='position74'){
     const ranked=rankedSquad74(team,squadSort74)
     return picker+`<section class="teamList38 ranked74"><div><span>${tr('players')} <b>${team.length}</b></span><span>${tr(squadSort74)} ↓</span></div>
-    ${ranked.map(({p,value})=>`<button onclick="showPlayer(${p.id})">
+    ${ranked.map(({p,value})=>`<button onclick="${open}(${p.id})">
       <span><strong>${p.num}</strong>${miniPlayer(p,'squad38')}<span>${esc(p.name)}<small>${position(p)} · ${ageText(p.age)}${p.listed?' · '+tr('listed'):''}</small></span></span>
       <b>${Number(value.toFixed(2))}</b></button>`).join('')}</section>`
   }
   if(!player)return picker+['keepers60','def','mid','atk'].map((key,role)=>{
     const group=team.filter(p=>roleGroup(p)===role)
-    return `<section class="teamList38 line60">
-      <div><span>${tr(key)} <b>${group.length}</b></span><span>${tr('fitness')}</span><span>${tr('stamina')}</span><span title="${tr('total')}">${tr('rating63')}</span></div>
-      ${group.map(p=>`<button onclick="showPlayer(${p.id})">
+    return `<section class="teamList38 line60${visitors?' visitorList175':''}">
+      <div><span>${tr(key)} <b>${group.length}</b></span><span>${tr('fitness')}</span><span>${tr('stamina')}</span>${visitors?'<span>'+tr('xp34')+'</span>':''}<span title="${tr('total')}">${tr('rating63')}</span></div>
+      ${group.map(p=>`<button onclick="${open}(${p.id})">
         <span><strong>${p.num}</strong>${miniPlayer(p,'squad38')}<span>${esc(p.name)}<small>${ageText(p.age)}${p.listed?' · '+tr('listed'):''}</small></span></span>
         ${[p.fitness,p.stamina].map(v=>`<span>${Math.round(v)}<i style="--v:${v*4}%"></i></span>`).join('')}
-        <b title="${tr('total')}">${p.total}</b></button>`).join('')}
+        ${visitors?'<span>'+Math.floor(p.xp)+'</span>':''}<b title="${tr('total')}">${p.total}</b></button>`).join('')}
     </section>`
   }).join('')
   const ordered=squadSort74==='position74'?team:rankedSquad74(team,squadSort74).map(r=>r.p)
@@ -158,7 +162,7 @@ function squadView(){
 }
 function squadPanel(){
   const team=roster()
-  return `<article class="squadPanel"><h2>${icon(8)}${tr('players')}<b>${team.length} / 45</b></h2>${team.length>=40?row(lang?"Recommended squad size":"Рекомендуемый состав","40"):""}
+  return `<article class="squadPanel"><h2>${icon(8)}${tr('players')}<b>${team.length} / 30</b></h2>
   <div class="roster">${team.map(p=>`<button class="${p.id===detailId?'chosen':''}" onclick="showPlayer(${p.id})">
   <span>${p.num}</span>${portrait(p.face||p.id,p.num,true,null,"list",null,p)}<div>${p.name}<small>${position(p)}</small></div>
   ${p.listed?icon(3):''}<b title="${tr('total')}">${p.total}</b></button>`).join('')}</div></article><article class="sideRating27">${ratings22(mySheet())||row(tr('rating22'),t(11)+' < 11')}</article>${medical31()}`

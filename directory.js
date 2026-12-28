@@ -52,6 +52,7 @@ function register(db,owner,team){
 }
 function resolve(db,kind,id){
  if(!Number.isSafeInteger(id)||id<1)return
+ if(kind==='league')return require('./public/leagueRef').resolve(id)
  if(kind==='match')return require('./matchDirectory').resolve(db,id)
  if(kind==='club')return db.prepare('SELECT owner FROM clubRef WHERE id=?').get(id)
  if(kind==='legacyPlayer'){
@@ -65,9 +66,12 @@ function decorate(db,social){
  const profiles=db.prepare(`SELECT country,division,shield,letter FROM offices LEFT JOIN identity USING(owner) WHERE owner=?`)
  social.profiles=Object.fromEntries([...new Set(social.discussion.map(p=>p.author))].map(owner=>[owner,{...profiles.get(owner),id:club(db,owner)}]))
  social.links={}
- for(const p of social.discussion)for(const [,kind,id] of p.msg.matchAll(/\[(club|player|match):([1-9]\d{0,14})\]/g)){
+ addLinks(db,social.discussion,social.links)
+}
+function addLinks(db,posts,links){
+ for(const p of posts)for(const [,kind,id] of p.msg.matchAll(/\[(club|player|match|league):([1-9]\d{0,14})\]/g)){
    const key=kind+':'+id
-   if(!(key in social.links))social.links[key]=resolve(db,kind,+id)||null
+   if(!(key in links))links[key]=resolve(db,kind,+id)||null
  }
 }
-module.exports={setup,backfill,enroll,club,register,resolve,decorate}
+module.exports={setup,backfill,enroll,club,register,resolve,decorate,addLinks}

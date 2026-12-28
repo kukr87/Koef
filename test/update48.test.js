@@ -161,3 +161,21 @@ test('Public division summaries isolate groups and never return a pending score 
  assert.deepEqual(read(7200000),{'0-0':{score:[2,3]}})
  db.close()
 })
+
+test('League cup badges follow finished ties, including elimination and the final',()=>{
+ const db=new DatabaseSync(':memory:')
+ db.exec('CREATE TABLE calendar(season,kickoff);CREATE TABLE coaching(owner,state)')
+ const start=Date.UTC(2026,0,1,14)
+ db.prepare('INSERT INTO calendar VALUES(8,?)').run(start)
+ const {calendar,duration}=require('../fixtures')
+ const rounds=calendar(start,start).tuesdays.filter(g=>g.cup)
+ const seats=[{owner:'winner'},{owner:'loser'},{owner:'late'}]
+ const insert=db.prepare('INSERT INTO coaching VALUES(?,?)')
+ for(const [owner,score] of [['winner',[3,1]],['loser',[0,1]]])
+  insert.run(owner,JSON.stringify({appearances:{'8-cup128':{score}}}))
+ const flags=at=>{league.cupFlags(db,seats,at);return seats.map(s=>s.inCup)}
+ assert.deepEqual(flags(rounds[0].at+duration-1),[true,true,true])
+ assert.deepEqual(flags(rounds[0].at+duration),[true,false,false])
+ assert.deepEqual(flags(rounds.at(-1).at+duration),[false,false,false])
+ db.close()
+})

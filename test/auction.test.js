@@ -3,6 +3,9 @@ const assert=require('node:assert/strict')
 const {DatabaseSync}=require('node:sqlite')
 const market=require('../auction')
 const now=Date.now(), end=now+72*3600000
+function trim(db,owner,size){
+ for(let i=size+1;i<=35;i++)db.prepare('INSERT INTO squad(owner,id,num,removed) VALUES(?,?,?,1)').run(owner,i,i)
+}
 function fixture(){
  const db=new DatabaseSync(':memory:')
  db.exec(`CREATE TABLE users(name TEXT,seen INTEGER);
@@ -28,12 +31,13 @@ test('No bids at 72 hours restores privacy and leaves player at seller',()=>{
  market.setup(db)
  assert.equal(view().lots.length,0)
  assert.equal(view().visitor.players.length,35)
- assert.ok(view().visitor.players.every(p=>p.publicId&&!p.skills&&p.total===undefined&&[p.xp,p.fitness,p.stamina].every(Number.isFinite)))
+ assert.ok(view().visitor.players.every(p=>p.publicId&&!p.skills&&Number.isFinite(p.total)&&[p.xp,p.fitness,p.stamina].every(Number.isFinite)))
  assert.deepEqual(act('A','list',7,50000,end),{})
  db.close()
 })
 test('Outbids release funds, extend repeatedly and settle once, including resale',()=>{
  const {db,act,view}=fixture()
+ trim(db,'B',25);trim(db,'C',25)
  act('A','list',10,40000)
  const original=view().lots[0].player
  assert.ok(act('A','raise',1,40000).error)
@@ -54,7 +58,7 @@ test('Outbids release funds, extend repeatedly and settle once, including resale
  assert.equal(market.finance(db,'B').held,0)
  assert.equal(market.finance(db,'C').net,0)
  assert.equal(view().visitor.players.length,34)
- assert.equal(view('B').visitor.players.length,36)
+ assert.equal(view('B').visitor.players.length,26)
  const p=Object.values(market.recruits(db,'B'))[0]
  assert.equal(p.face,original.face)
  assert.deepEqual(p.skills,original.skills)
@@ -74,6 +78,7 @@ test('Public IDs distinguish all squads, follow two transfers and ignore shirt n
  assert.deepEqual(teams.flatMap(m=>Object.values(m.ids)),Array.from({length:105},(_,i)=>i+1))
  db.exec("INSERT INTO squad(owner,id,num) VALUES('A',10,98)")
  assert.equal(team('A').ids[10],id)
+ trim(db,'B',25);trim(db,'C',25)
  let local=10,time=now
  for(const [seller,buyer] of [['A','B'],['B','C']]){
    assert.deepEqual(act(seller,'list',local,40000,time),{})
@@ -109,15 +114,31 @@ test('Old links resolve after backfill and enrollment is independent of viewing 
  assert.equal(db.prepare('SELECT count(*) n FROM playerRef').get().n,105)
  db.close()
 })
-test('A leading bid reserves the final slot at 45, including squads above 40',()=>{
+test('A leading bid reserves the final slot at 30',()=>{
  const {db,act}=fixture()
- const insert=db.prepare('INSERT INTO squad(owner,id,num) VALUES(?,?,?)')
- for(let i=36;i<=44;i++)insert.run('B',i,i)
+ trim(db,'B',29)
  act('A','list',1,40000)
  act('A','list',2,40000)
  assert.deepEqual(act('B','raise',1,40000),{})
  assert.ok(act('B','raise',2,40000).error)
  market.settle(db,end)
- assert.equal(market.readTeam(db,'B',end).size,45)
+ assert.equal(market.readTeam(db,'B',end).size,30)
+ db.close()
+})
+test('Legacy players are archived once, protected selections stay active and restoration requires space',()=>{
+ const {db}=fixture(),cap=require('../rosterLimit')
+ db.exec("CREATE TABLE offices(owner);INSERT INTO offices VALUES('A');CREATE TABLE orders(owner,plan);INSERT INTO orders VALUES('A','{\"lineup\":[35]}')")
+ cap.migrate(db,market.readTeam)
+ cap.migrate(db,market.readTeam)
+ const current=()=>market.readTeam(db,'A',now)
+ assert.equal(current().size,30)
+ assert.ok(current().has(35))
+ const rows=db.prepare('SELECT id FROM squad WHERE removed=2').all()
+ assert.equal(rows.length,5)
+ assert.equal(cap.restore(db,'A',rows[0].id,current()),false)
+ db.exec("INSERT INTO squad(owner,id,num,removed) VALUES('A',35,35,1)")
+ assert.ok(cap.restore(db,'A',rows[0].id,current()))
+ assert.equal(current().size,30)
+ assert.ok(current().has(rows[0].id))
  db.close()
 })

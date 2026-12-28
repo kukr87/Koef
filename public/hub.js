@@ -36,7 +36,7 @@ function academy(){
  return starter27()+`<div class="academy19"><div class="tools"><b>${tr('scouts')} · 15–18</b><b>${nationFlag(o.country)} ${nationName(o.country)}</b></div>
  <div class="scoutGrid">${scoutNames.map((name,i)=>{
  const m=o.missions.find(m=>m.scout===i&&!m.chosen)
- return `<div class="scout19"><div class="look19">${portrait(9+i,0,false,scoutLooks[i],'scout'+i)}<span>${icon(2)}</span></div><strong>${name}</strong>
+ return `<div class="scout19"><div class="look19">${portrait(data.club.staff?.[i+1].id||9+i,0,false,scoutLooks[i],'scout'+i)}<span>${icon(2)}</span></div><strong>${name}</strong>
  <small>${tr('mission19')} · ${money(o.scoutFees[i])}</small>
  ${m?`<small>${missionPlace(m)}</small><button class="action18" onclick="go(4,76)">${m.candidates?tr('ready19'):date18(m.finish,true)} →</button>`:
  `<form onsubmit="sendScout(event,${i})"><select name="region" required aria-label="${tr('region18')}"><option value="">${tr('region18')}</option>${places.map(([code,w])=>option16(code,w[lang],o.region)).join('')}</select>
@@ -66,10 +66,10 @@ function signYouth(id){
 }
 let currentThread=Number(location.hash.match(/^#forum\/(\d+)$/)?.[1]||0)
 function forumHeader(p,key){
- return byline(p,key).replace('<time>','<small>Northbridge FC</small><time>')
+ return byline(p,key).replace('<time>','<small>'+owner127(p.author)+'</small><time>')
 }
 function message19(p,kind){
- return `<div class="chatPost">${forumHeader(p,kind)}<p>${esc(p.msg)}</p></div>`
+ return `<div class="chatPost">${forumHeader(p,kind)}<p>${esc(p.msg)}</p>${kind==='legacy'?complaintButton139(p):''}</div>`
 }
 function openThread(id){
  const r=data.social.threads.find(r=>r.id===id)
@@ -82,27 +82,179 @@ function openThread(id){
 function forumAside(){
  return card(t(5),data.social.threads.slice(0,10).map(r=>`<button class="rank18" onclick="openThread(${r.id})"><span>${esc(r.subject)}<small>${esc(r.author)} · ${t(board39(r.branch))}</small></span><b>${r.messages-1}</b></button>`).join('')||row(t(52)),5)
 }
-function friendRow(name,buttons,key){
- return `<div class="friend19">${face18(1,data.faces[name]||[0,1,0,1,1,1,0,1,0,0,0],key+name)}<button class="managerLink22" onclick="visitManager22('${esc(name)}')">${esc(name)}<small>Northbridge FC</small></button>${buttons}</div>`
+function friendOnline161(seen){
+ return seen>0&&Date.now()+clockDelta22-seen<45000
+}
+function presence162(online){
+ return online?t(29):['Не на сайте','Offline','Hors ligne','Desconectado','Offline','Offline'][lang]
+}
+function refreshFriends161(){
+ const seen=new Map(data.friends.map(f=>[f.name,f.seen]))
+ document.querySelectorAll('.friendOnline161').forEach(el=>{
+  const online=friendOnline161(seen.get(el.dataset.owner))
+  el.dataset.online=online
+  el.title=presence162(online)
+  el.setAttribute('aria-label',el.title)
+ })
+}
+function friendRow(name,buttons,key,seen){
+ const online=friendOnline161(seen),status=presence162(online)
+ return `<div class="friend19">${face18(1,data.faces[name]||[0,1,0,1,1,1,0,1,0,0,0],key+name)}<button class="managerLink22" onclick="visitManager22('${esc(name)}')">${esc(name)}${key==='friend'?`<span class="friendOnline161" data-owner="${esc(name)}" data-online="${online}" role="img" title="${status}" aria-label="${status}"></span>`:''}<small>${owner127(name)}</small></button>${buttons}</div>`
 }
 function friendsPage(){
  const s=data.social
  const act=(a,name,label)=>`<button class="action18" onclick="api('${a}',{target:'${name}'})">${label}</button>`
- const item=p=>({build:terms('stands')[p.detail],buy:listings[p.detail-1]?.name,press:p.detail,thread:p.detail,scout:scoutNames[p.detail]||tr('trial27')})[p.kind]
- return `<form onsubmit="submitData(event,'friend')"><button type="button" class="lookup22" onclick="visitManager22(this.form.elements.target.value)">${icon(2)} ${t(11)}</button>${input('target',48)}<button>＋ ${t(50)}</button></form>`+
+
+ return `<form onsubmit="submitData(event,'friend')">${input('target',48)}<button>＋ ${t(50)}</button></form>`+
  (incoming79(data).length?'<h2>'+tr('friendly26')+'</h2>'+incoming79(data).map(g=>row(esc(g.host)+'<small>'+date26(g.at)+' · '+time34(g.at)+'</small>',replies79(g))).join(''):'')+
  (s.invitations.length?`<h2>${tr('requests19')}</h2>`+s.invitations.map(n=>friendRow(n,act('accept',n,tr('accept19'))+act('decline',n,tr('decline19')),'in')).join(''):'')+
  (s.sent.length?`<h2>${tr('sent19')}</h2>`+s.sent.map(n=>friendRow(n,act('cancelInvite',n,tr('cancel19')),'out')).join(''):'')+
  `<h2>${t(8)} · ${data.friends.length}${data.club.premium?'':' / 10'}</h2>`+
- data.friends.map(f=>friendRow(f.name,`${Date.now()-f.seen<45000?'<i class="dot19"></i>':''}<button title="${t(9)}" onclick="recipient='${f.name}';go(9)">${icon(9)}</button>`+act('delete',f.name,'×'),'friend')).join('')+
- `<h2>${t(51)}</h2>`+(s.feed.map((p,i)=>message19({...p,id:i,msg:t(({build:16,buy:3,press:0,thread:5,scout:4})[p.kind])+' · '+item(p)},'feed')).join('')||row(t(52)))
+ data.friends.map(f=>friendRow(f.name,`<button type="button" class="friendAction160 mail160" data-owner="${esc(f.name)}" onclick="openMail126(this.dataset.owner)">${icon(9)} ${tr('write79')}</button><button type="button" class="friendAction160 boot159" data-owner="${esc(f.name)}" onclick="challenge159(this)">${boot159()} ${tr('friendly26')}</button>`+act('delete',f.name,'×'),'friend',f.seen)+friendNews157(f.news)).join('')
 }
 function count19(n){return n?`<b class="alert19">${n}</b>`:''}
+Object.assign(dictionary,{
+ from124:['От кого','From','De','De','Von','De'],
+ to124:['Кому','To','À','Para','An','Para'],
+ all124:['Все письма','All mail','Tous','Todos','Alle','Todos'],
+ in124:['Входящие','Inbox','Reçus','Recibidos','Eingang','Recebidas'],
+ out124:['Отправленные','Sent','Envoyés','Enviados','Gesendet','Enviadas'],
+ new124:['Новое письмо','New message','Nouveau message','Nuevo mensaje','Neue Nachricht','Nova mensagem']
+})
+let mailFilter124='all',mailDraft124=''
+function filterMail124(filter){
+ mailFilter124=filter
+ document.querySelectorAll('.mailTabs124 button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.folder===filter))
+ let visible=0
+ for(const letter of document.querySelectorAll('.letter124')){
+  letter.hidden=filter!=='all'&&letter.dataset.folder!==filter
+  if(!letter.hidden)visible++
+ }
+ document.querySelector('.empty124').hidden=!!visible
+}
+function reply124(button){
+ const form=document.querySelector('.compose124')
+ recipient=form.elements.target.value=button.dataset.owner
+ form.scrollIntoView({block:'center'})
+ form.elements.msg.focus({preventScroll:true})
+}
+function letter124(p){
+ const sent=p.author===data.user,who=sent?p.target:p.author
+ const look=data.faces[who]||[0,1,0,1,1,1,0,1,0,0,0]
+ const folder=sent?'out':'in'
+ return `<section class="letter124" data-folder="${folder}" ${mailFilter124==='all'||mailFilter124===folder?'':'hidden'}>
+ <div class="letterHead124"><span class="face">${portrait(1,0,true,look,'letter'+p.id)}</span>
+ <div><small>${tr(sent?'to124':'from124')}</small><button class="managerLink22" data-owner="${esc(who)}" onclick="visitManager22(this.dataset.owner)">${esc(who)}</button></div>
+ <time>${stamp29(p.time)}</time>${sent?'':`<button class="reply124" data-owner="${esc(who)}" onclick="reply124(this)">↩︎ ${tr('reply29')}</button>${complaintButton139(p)}`}</div>
+ <div class="letterText124">${rich29(p.msg,data.social.links)}</div></section>`
+}
+let mailPeer126='',mailLimit126=50
+const drafts126=new Map()
+function selectMail126(peer){
+ drafts126.set(mailPeer126,mailDraft124)
+ mailPeer126=recipient=peer
+ mailLimit126=50
+ mailDraft124=drafts126.get(peer)||''
+ mailFilter124='all'
+}
+function openMail126(peer){
+ selectMail126(peer)
+ go(9)
+ window.scrollTo(0,0)
+}
+function refreshPanel126(){
+ if(![9,21,77,84].includes(page))return
+ if(busy)return setTimeout(refreshPanel126,100)
+ api('check')
+}
+function conversations126(threads){
+ const rows=threads.map(c=>{
+  const look=data.faces[c.peer]||[0,1,0,1,1,1,0,1,0,0,0]
+  const incoming=c.incomingId??data.posts.findLast(p=>p.author===c.peer&&p.target===data.user)?.id
+  return `<div class="mailRow156"><button class="peer126" data-peer="${esc(c.peer)}" onclick="openMail126(this.dataset.peer)">
+   <span class="face">${portrait(1,0,true,look,'peer'+c.peer)}</span>
+   <span><strong>${esc(c.peer)}</strong><small>${c.author===data.user?'↗ ':'↙ '}${esc(c.msg)}</small></span>
+   <time>${stamp29(c.time)}</time><b>${c.total}</b></button>
+   ${incoming?complaintButton139({author:c.peer,id:incoming},true):''}</div>`
+ }).join('')
+ return `<article class="peers126"><h2>${icon(9)}${t(9)}<button class="more" onclick="document.querySelector('.compose124 input[name=target]').focus()">＋ ${tr('new124')}</button></h2>${rows||row(t(52))}</article>`
+}
 function mailPage(){
- return tourMail92()+`<form onsubmit="submitData(event,'post')">${input('target',48)}${input('msg',47)}<button>${t(49)}</button></form>`+data.posts.filter(p=>!p.target.startsWith('#')&&!data.tour?.mail.some(m=>m.post===p.id)).reverse().map(p=>message19({...p,msg:'→ '+p.target+' · '+p.msg},'mail')+(p.author!==data.user?`<button class="more" onclick="recipient='${p.author}';go(9);document.querySelector('[name=msg]').focus()">${tr('reply34')} ↩</button>`:'')).join('')
+ const {conversations=[],peer,letters:history=[]}=data.social.mail||{}
+ const letters=peer===mailPeer126?history:[]
+ const contact=conversations.find(c=>c.peer===mailPeer126)
+ const older=contact?.total>letters.length&&letters.length?`<button class="more" onclick="mailLimit126+=50;refreshPanel126()">${tr('more34')} ↓</button>`:''
+ const counts={all:letters.length,in:letters.filter(p=>p.author!==data.user).length}
+ counts.out=counts.all-counts.in
+ return (mailPeer126?'':tourMail92()+conversations126(conversations))+`<article><h2>${icon(9)}${mailPeer126?esc(mailPeer126):tr('new124')}${mailPeer126?`<button class="back126" onclick="openMail126('')">← ${t(9)}</button>`:''}</h2>
+ <form class="editor29 compose124" onsubmit="submitData(event,'post')">
+ <label>${tr('to124')}<input name="target" required maxlength="16" placeholder="${t(48)}" value="${esc(recipient)}" ${mailPeer126?'readonly':''} oninput="recipient=this.value"></label>
+ ${referenceTools124()}
+ <textarea name="msg" rows="3" maxlength="500" required placeholder="${t(47)}" oninput="mailDraft124=this.value;preview29(this)">${esc(mailDraft124)}</textarea>
+ <div class="preview29" hidden></div><button type="submit">${t(49)} →</button></form></article>
+ ${mailPeer126?`<article class="mailBox124"><div class="mailTabs124">${Object.keys(counts).map(k=>`<button data-folder="${k}" aria-pressed="${mailFilter124===k}" onclick="filterMail124(this.dataset.folder)">${tr(k+'124')} <b>${counts[k]}</b></button>`).join('')}</div>
+ ${letters.map(letter124).join('')}<div class="empty124" ${counts[mailFilter124]?'hidden':''}>${row(t(52))}</div>${older}</article>`:''}`
 }
 function markRead19(){
  if(page!==9||!data.social?.unread||document.hidden)return
  const lastID=data.posts.filter(p=>p.target===data.user).at(-1)?.id
  if(lastID)setTimeout(()=>{if(!busy&&page===9&&data.social?.unread)api('readMail',{lastID})},80)
+}
+
+function socialIcons126(){
+ const marks={
+  'ВКонтакте':'<path d="M2 5h3.5c.3 5 2.5 8 4.7 8.8V5H14v5.2c2-.2 4-2.9 4.9-5.2h3.5c-.8 3-2.4 5.2-4.8 6.9 2.6 1.5 4.5 4 5.4 7.1h-4c-.7-2.6-2.7-4.6-5-4.9V19C6.4 19 2.3 13.8 2 5"/>',
+  Telegram:'<path d="M21.6 3.5c.9-.34 1.48.23 1.28 1.36l-3.23 15.2c-.2.99-.86 1.23-1.72.77l-5.04-3.72-2.43 2.35c-.27.27-.49.49-1.01.49l.36-5.14L19.2 6.3c.41-.36-.09-.56-.63-.21L6.96 13.4l-5-1.56c-1.09-.34-1.1-1.09.22-1.61z"/>',
+  YouTube:'<path fill-rule="evenodd" d="M2 6Q4 3 20 5Q24 5 23 16Q23 20 12 20Q1 20 1 16Q0 9 2 6M10 9v7l6-3.5z"/>',
+  Instagram:'<g stroke="currentColor" fill="none" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/></g><circle cx="17.6" cy="6.7" r="1.2"/>',
+  TikTok:'<path d="M13 2h3.5A5.8 5.8 0 0 0 22 7.5v3.7a10 10 0 0 1-5.5-1.8v6.1A6.6 6.6 0 1 1 11 9v3.8a3 3 0 1 0 2 2.8z"/>',
+  RUTUBE:'<path fill-rule="evenodd" d="M3 5h11a5.5 5.5 0 0 1 1.5 10.8L21 21h-5.4l-5-5H7v5H3zm4 3.5v4h7a2 2 0 0 0 0-4z"/><circle cx="21" cy="3" r="2.3"/>'
+ }
+ return '<div class="social126">'+Object.entries(marks).map(([name,path])=>`<span title="${name}" role="img" aria-label="${name}"><svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg></span>`).join('')+'</div>'
+}
+
+function friendNews157(n){
+ if(!n)return ''
+ const [last,next,played,points,out,won,pending]=[
+ ['Последний матч','Следующий матч','Игры','Очки','Вылет','Победитель','Соперник пока неизвестен'],
+ ['Last match','Next match','Played','Pts','Eliminated','Winner','Opponent pending'],
+ ['Dernier match','Prochain match','Joués','Pts','Éliminé','Vainqueur','Adversaire à déterminer'],
+ ['Último partido','Próximo partido','PJ','Pts','Eliminado','Campeón','Rival por definir'],
+ ['Letztes Spiel','Nächstes Spiel','Spiele','Pkt','Ausgeschieden','Sieger','Gegner offen'],
+ ['Último jogo','Próximo jogo','Jogos','Pts','Eliminado','Campeão','Adversário a definir']
+ ][lang]
+ const game=(g,label)=>{
+  if(!g)return ''
+  const on=!!watched34()[g.key]
+  const live=g.at<=Date.now()+clockDelta22
+  return `<div class="fixture157"><small>${live&&!g.score?(lang?'● LIVE':'● лайв'):label} · ${date26(g.at)} · ${time34(g.at)}</small>
+  <div>${esc(g.pair[0].name)} <b>${g.score?g.score.join(' : '):'–'}</b> ${esc(g.pair[1].name)}</div>
+  ${g.score?'':`<button class="watch157" data-item="${esc(JSON.stringify(g))}" aria-pressed="${on}" onclick="toggle34(this)">${antenna158()} ${tr(on?'unwatch34':'watch34').replace('Лайв','лайв')}</button>`}</div>`
+ }
+ const c=n.cup
+ return `<section class="news157"><strong>${esc(n.title)}</strong>
+ ${game(n.last,last)}${game(n.next,next)}
+ <table><thead><tr><th>№</th><th>${t(12)}</th><th>${played}</th><th>${points}</th></tr></thead><tbody>
+ ${n.standings.map(r=>`<tr class="${r.friend?'selected157':''}"><td>${r.place}</td><td>${esc(r.name)}</td><td>${r.played}</td><td>${r.pts}</td></tr>`).join('')}</tbody></table>
+ ${c?`<div class="cup157">${icon(13)} ${t(13)} · ${c.status==='won'?won:c.status==='out'?out+' · '+roundName(c.stage):roundName(c.stage)+' · '+esc(c.opponent||pending)}</div>`:''}</section>`
+}
+
+async function challenge159(button){
+ const name=button.dataset.owner,title=tr('friendly26')+' · '+esc(name)
+ button.disabled=true
+ try{
+  const response=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'check',viewOwner:name})})
+  const d=await response.json()
+  if(page!==8)return
+  const dates=d.office?.visitor?.friendlyDates
+  if(!dates||!d.friends.some(f=>f.name===name))throw Error()
+  const pending=d.schedule.games.filter(g=>!g.status&&(g.host===name||g.guest===name))
+  const free=dates.filter(at=>!pending.some(g=>Math.abs(g.at-at)<dayMS))
+  const notices=pending.map(g=>row(date26(g.at)+' · '+time34(g.at),g.host===name?tr('requests19'):tr('sent19'))).join('')
+  if(!free.length)return popup(title,notices||row(tr(d.coach.eliminated[d.schedule.number]?'busy79':'locked34')))
+  popup(title,notices+`<form class="invite26 challenge159" data-owner="${esc(name)}" onsubmit="event.preventDefault();this.closest('dialog').close();api('invite26',{guest:this.dataset.owner,at:Number(this.elements.at.value)})">
+  <select name="at" required>${free.map(at=>option16(at,date26(at)+' · '+time34(at),free[0])).join('')}</select>
+  <button type="submit">${tr('invite26')}</button></form>`)
+ }catch{popup(title,row(t(65)))}
+ finally{button.disabled=false}
 }

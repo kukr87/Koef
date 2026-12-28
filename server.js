@@ -47,7 +47,25 @@ const network=require('./social')
 network.setup(db)
 const auction=require('./auction')
 auction.setup(db)
+function validTitle(title,owner){
+ return typeof title==='string'&&/^[A-Za-z0-9 .'-]{2,28}$/.test(title)&&/[A-Za-z]/.test(title)&&!get('SELECT 1 FROM clubPeople WHERE title=? AND owner<>?',title,owner)
+}
+const people=require('./people')
+people.setup(db)
+const clubRename=require('./clubRename')
+clubRename.setup(db)
+const admin=require('./admin')
+admin.setup(db)
+admin.renew(db,Date.now())
+setInterval(()=>admin.renew(db,Date.now()),3600000).unref()
+const staffSessions=new Map(),failures=new Map()
+setInterval(()=>{for(const map of [staffSessions,failures])for(const [k,v] of map)if(v.until<Date.now())map.delete(k)},60000).unref()
+for(const r of all('SELECT a.owner,a.seed,o.country FROM academyStarts a JOIN offices o USING(owner) LEFT JOIN clubPeople p USING(owner) WHERE p.owner IS NULL')){
+ people.create(db,r.owner,r.seed,r.country,null,false)
+}
 require('./starters').refresh(db)
+const rosterLimit=require('./rosterLimit')
+rosterLimit.migrate(db,auction.readTeam)
 directory.backfill(db,auction.readTeam)
 const tournaments=require('./tournaments')
 tournaments.setup(db)
@@ -76,6 +94,11 @@ if(path==='/stadium-sounds.json'){
 }
 if(path!='/api'){
 const file=path=='/'?'/index.html':path
+if(file==='/admin.html'){
+ res.setHeader('Cache-Control','no-store')
+ res.setHeader('X-Frame-Options','DENY')
+ res.setHeader('Referrer-Policy','no-referrer')
+}
 if(!/^\/[\w-]+\.(html|js|css|webp|woff2|txt|mp3|wav)$/.test(file)||!fs.existsSync('public'+file)){res.writeHead(404).end();return}
 res.setHeader('Content-Type',({'js':'text/javascript',css:'text/css',html:'text/html',webp:'image/webp',woff2:'font/woff2',mp3:'audio/mpeg',wav:'audio/wav',txt:'text/plain'})[file.split('.')[1]])
 return fs.createReadStream('public'+file).pipe(res)
@@ -89,6 +112,33 @@ const sid=req.headers.cookie?.match(/(?:^|; )sid=(\w+)/)?.[1]||''
 let user=get('SELECT name FROM sessions WHERE id=?',sid)?.name
 const send=o=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify(o))}
 const find=n=>get('SELECT name,hash FROM users WHERE name=?',n)
+if(typeof action!=='string'||typeof name!=='string'||typeof password!=='string'||typeof target!=='string')return send({error:1})
+if(action==='desk'){
+ res.setHeader('Cache-Control','no-store')
+ const q=JSON.parse(raw)
+ let key=req.headers['x-staff-session']
+ if(q.op==='exit'){staffSessions.delete(key);return send({login:true})}
+ if(q.op==='login'){
+  const account=find(name),limit=failures.get(name.toLowerCase())
+  if(limit?.until>Date.now()&&limit.count>=6)return send({login:true,message:'Повторите вход через минуту'})
+  if(!account||admin.role(db,account.name)==='user'||!timingSafeEqual(account.hash,scryptSync(password,account.name,32))){
+   if(account)failures.set(name.toLowerCase(),{count:(limit?.until>Date.now()?limit.count:0)+1,until:Date.now()+60000})
+   return send({login:true,message:'Проверьте данные и права доступа'})
+  }
+  failures.delete(name.toLowerCase())
+  key=token()
+  staffSessions.set(key,{name:account.name,until:Date.now()+1800000,role:admin.role(db,account.name)})
+  q.op='view'
+ }
+ const session=staffSessions.get(key)
+ if(!session||session.until<Date.now()||session.role!==admin.role(db,session.name)||admin.restriction(db,session.name,'desk','')){
+  staffSessions.delete(key)
+  return send({login:true,message:'Нет доступа или сеанс завершён'})
+ }
+ if(q.op==='ping')return send({ok:true,...db.prepare('SELECT count(*) pending,coalesce(max(id),0) latest FROM complaints139 WHERE closedAt IS NULL').get()})
+ try{return send({...admin.handle(db,session.name,q,validTitle),key})}
+ catch(e){if(!e.expected)console.error(e.message);return send({message:e.expected?e.message:'Операция не выполнена. Обновите данные.'})}
+}
 if(action=='logout'){
  run('DELETE FROM sessions WHERE id=?',sid)
  if(user){
@@ -96,6 +146,11 @@ if(action=='logout'){
   run('UPDATE identity SET premiumUntil=0 WHERE owner=? AND owner IN (SELECT owner FROM offices WHERE guest=1 AND joined+?=premiumUntil)',user,premiumTools.sessionSeconds*1000)
  }
  return send({})
+}
+if(action!=='login'){
+ const gate=admin.restriction(db,user,action,target)
+ if(gate)return send(gate)
+ if(action==='register'&&admin.maintenance(db))return send({error:1})
 }
 if(action=='guest'&&!user||action=='register'||action=='login'){
 if(action=='guest'){
@@ -107,9 +162,13 @@ const old=find(name)
 if(action=='login'){
 if(!old||!timingSafeEqual(old.hash,scryptSync(password,old.name,32)))return send({error:1})
 name=old.name
+const gate=admin.restriction(db,name,action,target)
+if(gate)return send(gate)
 }else{
 if(old)return send({error:1})
 const place=JSON.parse(raw)
+const title=action==='register'&&typeof place.clubTitle==='string'?place.clubTitle.trim().replace(/\s+/g,' '):null
+if(title!==null&&!validTitle(title,name))return send({error:1})
 const located=action==='register'&&(place.country!=null||place.city!=null)
 if(located&&!require('./world').cityExists(place.country,place.city))return send({error:1})
 db.exec('BEGIN IMMEDIATE')
@@ -117,8 +176,7 @@ try{
  run('INSERT INTO users(name,hash,ref) VALUES(?,?,?)',name,scryptSync(password,name,32),find(ref)?.name||null)
  const starterSeed=randomBytes(4).readUInt32LE()
  run('INSERT INTO academyStarts VALUES(?,?)',name,starterSeed)
- require('./starters').assign(db,name,starterSeed)
- run('INSERT INTO squad(owner,id,num) VALUES(?,?,36)',name,900001)
+ people.create(db,name,starterSeed,located?place.country:'GB',title)
  if(located){
   run('INSERT INTO offices(owner,country,guest,joined) VALUES(?,?,0,?)',name,place.country,Date.now())
   run('INSERT INTO clubCity(owner,country,city) VALUES(?,?,?)',name,place.country,place.city)
@@ -136,10 +194,16 @@ user=name
 }
 if(!user)return send({})
 const now=Date.now(),request=JSON.parse(raw)
+if(action==='complain')return send(admin.complain(db,user,request,now))
 auction.settle(db,now)
 if(action==='demoRef')return send({id:matchDirectory.demo(db,user,request.started,now)})
 if(action==='matchReport'&&Number.isSafeInteger(request.id))return send({link:matchDirectory.resolve(db,request.id),report:require('./reports').read(db,request.id)})
 if(action==='reference')return send({link:directory.resolve(db,request.kind,request.id)||null})
+if(action==='profileCity'){
+ const code=get('SELECT country FROM offices WHERE owner=?',user)?.country
+ if(!require('./world').cityExists(code,request.city))return send({error:1})
+ run('INSERT OR REPLACE INTO clubCity VALUES(?,?,?)',user,code,request.city)
+}
 const incoming=auction.recruits(db,user)
 const identity=()=>get('SELECT shield,letter,kit,premiumUntil FROM identity WHERE owner=?',user)
 const refs=get('SELECT count(*) n FROM users JOIN offices ON owner=name WHERE ref=? AND guest=0',user).n
@@ -153,11 +217,12 @@ if(action==='redeem'){
    db.exec('COMMIT')
  }catch(e){db.exec('ROLLBACK');throw e}
 }
-if(['buy','claimGift','signYouth','raise'].includes(action)&&auction.readTeam(db,user,now).size+get('SELECT count(*) n FROM auctions WHERE leader=? AND closed IS NULL',user).n>=45)return send({error:11})
+if(['buy','claimGift','signYouth','raise','restore128'].includes(action)&&auction.readTeam(db,user,now).size+get('SELECT count(*) n FROM auctions WHERE leader=? AND closed IS NULL',user).n>=rosterLimit.limit)return send({error:11})
 const premium=(identity()?.premiumUntil||0)>Date.now()
 if(action==='committee'&&!premium){res.statusCode=403;return send({error:1})}
 const bot=premiumTools.control(db,user,premium)
 if(bot&&['buy','boost','train','list','raise','delist','release','number','kit','crest','club','claimGift','joinCup','createCup'].includes(action))return send({error:1})
+if(action==='restore128'&&(bot||!Number.isSafeInteger(request.id)||!rosterLimit.restore(db,user,request.id,auction.readTeam(db,user,now))))return send({error:1})
 if(action==='train')return send({error:1})
 if(action==='createCup')return send({error:1})
 tournaments.tick(db,now)
@@ -182,7 +247,10 @@ if(action==='kit'){
   run('INSERT OR REPLACE INTO uniforms VALUES(?,?)',user,JSON.stringify({colors,patterns}))
   run('UPDATE identity SET kit=? WHERE owner=?',color,user)
 }
-if(action==='club'){
+if(action==='club'&&request.field==='title'){
+ const title=typeof request.value==='string'?request.value.trim().replace(/\s+/g,' '):null
+ if(!clubRename.change(db,user,title,now,validTitle))return send({denied:'Имя клуба можно менять один раз в межсезонье. Выберите новое свободное название на латинице.'})
+}else if(action==='club'){
   const {field,value}=JSON.parse(raw)
   if(!['stadium','fans','appearance'].includes(field))return send({error:1})
   const limits=[7,6,7,4,3,3,4,3,2,3,5]
@@ -198,12 +266,16 @@ if(club.appearance){
   club.appearance=JSON.parse(club.appearance)
   club.appearance[5]=1
 }
+Object.assign(club,people.account(db,user))
 const style=identity()
 club.design=design83(user)
 club.shield=style?.shield??1
 club.letter=style?.letter??0
 club.premium=premium
 club.bot=bot
+club.rename=clubRename.status(db,user,now,schedule)
+club.staffRole=admin.role(db,user)
+club.moderators=all("SELECT owner,role FROM roles129 WHERE role IN ('admin','moderator') ORDER BY role,owner")
 Object.assign(club,premium?uniform46(user):{colors:null,patterns:[0,0]})
 club.kit=premium?style.kit:null
 const mailbox=giftMailbox(db,user,premium,action,JSON.parse(raw))
@@ -234,11 +306,13 @@ if(office.error)return send(office)
 const head109=office.contracts.find(c=>c.job===5)
 Object.assign(coach,{level:head109?.level||1,leadership:head109?.leader||1,temper:head109?.temper??null})
 office.seats=pyramid.arrange(db,schedule.number)
-const clubStyles=new Map(all(`SELECT l.owner,c.id clubId,i.shield,i.letter,e.design
- FROM leagueSeats l LEFT JOIN clubRef c USING(owner)
+const clubStyles=new Map(all(`SELECT l.owner,p.title,o.region,c.id clubId,i.shield,i.letter,e.design
+ FROM leagueSeats l LEFT JOIN clubPeople p USING(owner) LEFT JOIN offices o USING(owner) LEFT JOIN clubRef c USING(owner)
  LEFT JOIN identity i USING(owner) LEFT JOIN crests e USING(owner)`)
  .map(({owner,design,...style})=>[owner,{...style,design:design?JSON.parse(design):null}]))
 office.seats=office.seats.map(s=>({...s,...clubStyles.get(s.owner)}))
+pyramid.cupFlags(db,office.seats,now)
+for(const seat of office.seats)delete seat.region
 const seat=pyramid.seat(db,user)
 pyramid.attach(db,seat,schedule,now)
 schedule.rankings=require('./reports').rankings(db,user,schedule,seat,now)
@@ -257,23 +331,43 @@ if(request.viewOwner&&typeof request.viewOwner==='string'){
    const kickoff=get('SELECT kickoff FROM calendar WHERE season=8').kickoff
    const calendar=fixtures.calendar(kickoff,now,fixtures.zoneOf(db,v))
    const friendlyDates=schedule.dates.filter(at=>fixtures.freeSlot(db,v,at,kickoff,true))
-   const scores=Object.fromEntries(Object.entries(state.appearances||{}).filter(([key])=>key.startsWith(calendar.number+'-league')).map(([key,g])=>[key.split('-')[1],g.score]))
-   const matches=all(`SELECT id,kind,kickoff,home,away,
-     CASE WHEN kickoff+7200000<=? THEN result END result FROM matchRef
-     WHERE season=? AND ((manager=? AND kind IN ('league','cup') AND (home=? OR away=?))
-       OR (kind='friendly' AND (home=? OR away=?))) ORDER BY kickoff`,
-     now,calendar.number,v,require('./public/competition').teams[0],require('./public/competition').teams[0],v,v)
-   office.visitor={matches,owner:v,design:design83(v),friendlyDates,scores,calendar,...c,...look,country:o.country,division:o.sponsor.division,count:o.count,capacity:o.capacity,joined:o.joined,...uniform46(v),trades:auction.finance(db,v).trades}
+   const scores={}
+   for(const g of [...calendar.rounds,...calendar.tuesdays.filter(g=>g.cup)]){
+    const key=g.round?'league'+g.round:'cup'+g.cup
+    const score=state.appearances?.[calendar.number+'-'+key]?.score
+    if(score&&g.at+fixtures.duration<=now)scores[key]=score
+   }
+   const games=all('SELECT id,host,guest,at,result FROM friendlies WHERE status=1 AND (host=? OR guest=?) AND at>=? AND at<?',v,v,calendar.start,calendar.breakEnd)
+   calendar.games=games.map(({host,guest,at,result})=>({at,host:clubStyles.get(host)?.title||host,guest:clubStyles.get(guest)?.title||guest,score:at+fixtures.duration<=now?JSON.parse(result||'[]')[0]?.score:null}))
+   calendar.matchIds={}
+   for(const m of all("SELECT fixture,id FROM matchRef WHERE manager=? AND season=? AND kind IN ('league','cup')",v,calendar.number)){
+    calendar.matchIds[JSON.parse(m.fixture)[1]]=m.id
+   }
+   for(const g of games)calendar.matchIds['friendly-'+g.at]=get('SELECT id FROM matchRef WHERE fixture=?','friendly:'+g.id)?.id
+   const seat=pyramid.seat(db,v)
+   pyramid.attach(db,seat,calendar,now)
+   const archive=all('SELECT season,standings FROM leagueArchive WHERE owner=? ORDER BY season DESC',v).map(r=>{
+    const table=JSON.parse(r.standings)
+    return {season:r.season,tier:table[0].tier,place:table.findIndex(c=>c.id===0)+1}
+   })
+   const title=clubStyles.get(v)?.title||get('SELECT title FROM clubPeople WHERE owner=?',v)?.title||'Northbridge FC'
+   office.visitor={levels:o.levels,roof:o.roof,owner:v,title,archive,brand:o.sponsor.brand,design:design83(v),friendlyDates,scores,calendar,...c,...look,country:o.country,division:seat?pyramid.tier(seat.slot):o.sponsor.division,count:o.count,capacity:o.capacity,joined:o.joined,...uniform46(v),trades:auction.finance(db,v).trades}
  }
 }
-const perks=premiumTools.benefits(db,user,premium,JSON.parse(raw),Date.now(),coach,office)
+const perks=premiumTools.benefits(db,user,premium,JSON.parse(raw),now,coach,office)
 office.receipts=all('SELECT id,paid FROM receipts WHERE owner=?',user)
 if(perks.error)return send(perks)
+if(action==='buy'){
+ const state=JSON.parse(get('SELECT state FROM coaching WHERE owner=?',user).state)
+ require('./transferSpirit').update(db,user,state,schedule,now)
+ run('UPDATE coaching SET state=? WHERE owner=?',JSON.stringify(state),user)
+ coach.spirit=Math.min(10,state.spirit+require('./public/drills').spiritGain[offices.staffLevels(db,user,now)[0]])
+}
 const tour=tournaments.manage(db,user,premium,bot,request,now)
 if(tour.error)return send(tour)
 const view=request.leagueView
 const browsing=view&&typeof view.code==='string'&&Object.hasOwn(require('./public/countries'),view.code)&&Number.isInteger(view.group)&&view.group>=0&&view.group<255
-if(browsing)office.groupView=pyramid.groupSummary(db,schedule,now,view.code,view.group,office.seats)
+if(browsing)office.groupView=pyramid.groupSummary(db,office.visitor?.calendar||schedule,now,view.code,view.group,office.seats)
 const chatKey=browsing?'#league:'+view.code+':'+view.group:'#league:'+office.country+':'+((seat?.slot||0)>>4)
 const topic=['#0','#1','#2','#league'].includes(target)
 const other=find(target)?.name
@@ -284,12 +378,26 @@ if(action=='post'){
 if(!(topic||other)||!msg.trim()||msg.length>500)return send({error:1})
 run('INSERT INTO posts(author,target,msg,time) VALUES(?,?,?,?)',user,target==='#league'?chatKey:other||target,msg.trim(),now)
 }
-const community=communityTools.community(db,user,premium,bot,JSON.parse(raw),now,chatKey)
+const community=communityTools.community(db,user,premium,bot,JSON.parse(raw),now,chatKey,office.visitor?.owner)
 if(community.error)return send(community)
 const friends=all('SELECT users.name,seen FROM users JOIN friends ON friends.name=users.name WHERE owner=?',user)
+if(request.friendsPage)for(const f of friends)f.news=require('./friendNews').news(db,f.name,now)
+if(Array.isArray(request.friendStreams)){
+ const watched=new Set(request.friendStreams)
+ for(const f of friends)if(watched.has(f.name)){
+  const current=require('./friendNews').currentStream(db,f.name,now)
+  if(current)(schedule.streams??={})[current.key]=current.stream
+ }
+}
 const posts=all("SELECT * FROM posts WHERE target IN ('#0','#1','#2',?) OR (author=? AND target NOT LIKE '#%') ORDER BY id DESC LIMIT 300",user,user).reverse()
+directory.addLinks(db,posts.filter(p=>!p.target.startsWith('#')&&p.msg.includes('[')),social.links)
+if(request.mailPage){
+ const peer=action==='post'&&other?other:request.mailPeer
+ social.mail=network.mailThreads126(db,user,typeof peer==='string'?peer:'',Number.isSafeInteger(request.mailLimit)?Math.max(50,Math.min(5000,request.mailLimit)):50)
+ directory.addLinks(db,social.mail.letters,social.links)
+}
 const authors=new Set([...posts,...social.discussion,...social.threads,...social.feed].map(p=>p.author))
-for(const name of [...authors,...social.invitations,...social.sent,...friends.map(f=>f.name)])community.faces[name]=JSON.parse(get('SELECT appearance FROM clubs WHERE owner=?',name)?.appearance||'null')
+for(const name of [...authors,...(social.mail?.conversations||[]).map(r=>r.peer),...social.invitations,...social.sent,...friends.map(f=>f.name)])community.faces[name]=JSON.parse(get('SELECT appearance FROM clubs WHERE owner=?',name)?.appearance||'null')
 const panel=require('./officials')
 if(action==='committee'){
  const {country,tier,season}=request
@@ -302,11 +410,27 @@ const refBans=panel.bans(db,office.country,office.sponsor.division,schedule.numb
 const refereeStats=premium?panel.seasonStats(db,office.country,office.sponsor.division,schedule.number):undefined
 if(coach.live)coach.live=require("./reports").broadcast(coach.live)
 schedule.matchIds=matchDirectory.catalog(db,user,schedule,coach.scores,community.participants,now)
-office.cupWins=all(`SELECT season,home,away,result FROM matchRef WHERE manager=? AND kind='cup' AND stage=1
- AND kickoff<=? AND result IS NOT NULL AND (home='Northbridge' OR away='Northbridge')`,user,now-7200000)
+const cupWinsFor=owner=>all(`SELECT season,home,away,result FROM matchRef WHERE manager=? AND kind='cup' AND stage=1
+ AND kickoff<=? AND result IS NOT NULL AND (home='Northbridge' OR away='Northbridge')`,owner,now-7200000)
  .filter(g=>{const [a,b]=g.result.split(':').map(Number);return g.home==='Northbridge'?a>b:b>a}).map(g=>g.season)
+office.cupWins=cupWinsFor(user)
 world89.snapshot(db,schedule,now)
 Object.assign(office.world,world89.summary(db,user))
+if(request.worldPage)office.world.leaders=world89.playerLeaders(db,now)
+if(premium&&(request.worldPage||typeof request.wealthCountry==="string"&&/^[A-Z]{2}$/.test(request.wealthCountry))){
+ const country=request.worldPage?null:request.wealthCountry
+ office.world.richest={country,clubs:world89.richestClubs(db,country)}
+}
+const career=require('./achievements')
+if(action!=='check'||request.profilePage){
+ club.medals=career.awards(career.progress(db,user,office,now))
+}
+if(office.visitor){
+ const v=office.visitor
+ v.cupWins=cupWinsFor(v.owner)
+ v.city=get('SELECT city FROM clubCity WHERE owner=? AND country=?',v.owner,v.country)?.city
+ v.medals=career.awards(career.progress(db,v.owner,{...v,builds:all('SELECT finish FROM builds WHERE owner=?',v.owner)},now),false)
+}
 send({tour,refMoves,refBans,refereeStats,schedule,marketplace:auction.view(db,user,office.visitor?.owner,now),social,user,club,coach,office,perks,...mailbox,...community,squad:squad(),online:get('SELECT count(*) n FROM users WHERE seen>?',now-45000).n,refs,redeemed:all('SELECT days FROM referrals WHERE owner=?',user).map(x=>x.days),friends,posts})
 }catch{res.writeHead(400).end()}
 }).listen(process.env.PORT||3000,'0.0.0.0')

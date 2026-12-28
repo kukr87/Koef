@@ -18,19 +18,19 @@ function levels(deals){
 function change(db,user,req,now,available,deals){
  const {job,mode,level,leader=1,years}=req
  const invalid={error:1}
- if(!Number.isInteger(job)||job<0||job>5||!['sign','renew','release'].includes(mode))return invalid
+ if(!Number.isInteger(job)||job<0||job>5||!['sign','release'].includes(mode))return invalid
  const current=deals.find(c=>c.job===job)
  if(mode==='sign'){
   if(current||job!==5&&deals.filter(c=>c.job!==5).length>=3)return invalid
   if(!Number.isInteger(level)||level<1||level>5||!Number.isInteger(leader)||leader<1||leader>(job===5?10:1))return invalid
  }else if(!current||current.id!==req.deal||current.ends!==req.ends)return invalid
  if(mode!=='release'&&![1,2,3].includes(years))return invalid
- const cost=mode==='release'?release109(current,now):price109(job,current?.level??level,current?.leader??leader)*years
+ const cost=mode==='release'?release109(current,now):price109(job,level,leader)*years
  if(cost>available)return {error:6}
  db.exec('SAVEPOINT hiring')
  try{
   if(!current)db.prepare('INSERT INTO staffDeals(owner,job,level,leader,temper,starts,ends) VALUES(?,?,?,?,?,?,?)').run(user,job,level,leader,job===5?require('node:crypto').randomInt(6):null,now,now+staffTerm109*years)
-  else db.prepare('UPDATE staffDeals SET ends=? WHERE id=?').run(mode==='release'?now:current.ends+staffTerm109*years,current.id)
+  else db.prepare('UPDATE staffDeals SET ends=? WHERE id=?').run(now,current.id)
   db.prepare("INSERT INTO ledger VALUES(?,'staff',?,?) ON CONFLICT(owner,kind,at) DO UPDATE SET amount=amount+excluded.amount").run(user,now,-cost)
   db.exec('RELEASE hiring')
  }catch(e){db.exec('ROLLBACK TO hiring; RELEASE hiring');throw e}

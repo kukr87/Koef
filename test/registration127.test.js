@@ -1,0 +1,31 @@
+const {test}=require('node:test')
+const assert=require('node:assert/strict')
+const {DatabaseSync}=require('node:sqlite')
+const people=require('../people')
+const auction=require('../auction')
+const {randomFor}=require('../public/progression')
+test('new squads and staff persist in every country, with private disciplinary records',()=>{
+ const db=new DatabaseSync(':memory:')
+ db.exec('CREATE TABLE clubs(owner PRIMARY KEY,appearance); CREATE TABLE squad(owner,id,num,removed); CREATE TABLE recruits(owner,id,profile); CREATE TABLE coaching(owner,state); CREATE TABLE upgrades(owner,id,skill)')
+ people.setup(db)
+ require('../starters').setup(db)
+ let seed=1
+ for(const code of Object.keys(require('../public/countries'))){
+  assert.ok(Number.isFinite(people.chance(code)))
+  people.create(db,code,seed++,code,code)
+  const team=auction.readTeam(db,code,12345)
+  assert.equal(team.size,25)
+  const {staff}=people.account(db,code)
+  assert.equal(staff.length,9)
+  const everyone=[...team.values(),...staff]
+  assert.equal(new Set(everyone.map(p=>p.name)).size,34)
+  assert.equal(new Set(everyone.map(p=>p.face||p.id)).size,34)
+  assert.ok(everyone.every(p=>/^[A-Za-z ]+$/.test(p.name)))
+  assert.deepEqual(team,auction.readTeam(db,code,12345))
+  assert.ok(staff.every(p=>randomFor(p.id*7331)(7)===p.look[0]))
+ }
+ db.exec("INSERT INTO managerViolations(owner,stamp,reason) VALUES('RU',1,'first'),('RU',2,'second')")
+ assert.deepEqual(people.account(db,'RU').violations.map(v=>v.reason),['second','first'])
+ assert.deepEqual(people.account(db,'GB').violations,[])
+ db.close()
+})

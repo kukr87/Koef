@@ -19,7 +19,7 @@ function ratings22(side,neutral,snapshot){
  const {total,z}=snapshot||MatchEngine.rate(side)
  return `<div class="rating22"><header>${icon(12)}${snapshot?esc(side.name):tr('rating22')}<strong>${total.toFixed(1)}</strong></header><div>${[4,5,6,3,0,1,2].map(i=>{const n=z[i]
    const diff=neutral?n-neutral.z[i]:0
-   return `<div class="zone22"><small>${terms('zoneLabels')[i]}</small><b>${n.toFixed(1)}</b>${Math.abs(diff)>=.05?`<em class="${diff>0?'increase':'decrease'}">${diff>0?'+':''}${diff.toFixed(1)}</em>`:''}</div>`
+   return `<div class="zone22 ${Math.abs(diff)>=.05?(diff>0?'gain128':'loss128'):''}"><small>${terms('zoneLabels')[i]}</small><b>${n.toFixed(1)}</b>${Math.abs(diff)>=.05?`<em class="${diff>0?'increase':'decrease'}">${diff>0?'↑ +':'↓ '}${diff.toFixed(1)}</em>`:''}</div>`
  }).join('')}</div></div>`
 }
 function list22(id){
@@ -48,7 +48,7 @@ function updateTimers22(){
 setInterval(updateTimers22,500)
 function auctionRow22(l,compact){
  const p=l.player
- return `<button class="rank18 lot22" onclick="showLot22(${l.id})">${miniPlayer(p,'lot'+l.id+(compact?'side':'main'))}<span>${p.name}<small>${compact?position(p):esc(l.seller)+' · '+ageText(p.age)+' · Σ '+p.total}</small></span>
+ return `<button class="rank18 lot22" onclick="showLot22(${l.id})">${miniPlayer(p,'lot'+l.id+(compact?'side':'main'))}<span>${p.name}<small>${compact?position(p):esc(l.seller)+' · '+ageText(p.age)}</small></span>
  <b>${money(l.price)}${clock22(l.ends)}</b>${compact?'':icon(19)}</button>`
 }
 function showLot22(id){
@@ -64,11 +64,42 @@ function lotBody22(l){
  ${playerCard({...p,specialty:p.specialty===undefined?specialtyFor(p.face,p.role):p.specialty},true)}
  ${row(tr(l.leader?'leader22':'opening22')+(l.leader?` · <button onclick="visitManager22('${l.leader}')">${badge(0)} Northbridge FC · ${esc(l.leader)} ›</button>`:''),money(l.price))}${bid}<p class="notice22">${tr('rules22')}</p>`
 }
+let visitorTab170=10
+function visitorMenu170(){
+ return '<article>'+[10,0,11,15,13,12,16].map(id=>`<button class="option ${visitorTab170===id?'active':''}" onclick="switchVisitor170(${id})">${icon(id)}${id===10?t(63):t(id)}<em>›</em></button>`).join('')+'</article>'
+}
+function switchVisitor170(tab){
+ const o=data.office.visitor
+ visitorTab170=tab
+ squadSort74='position74'
+ stage34=null
+ viewedLeague119=null
+ if(tab===12){
+  viewedLeague119={code:o.country,group:o.calendar.group||0}
+  leagueYear=8
+  leaguePage34=0
+  data.leagueChat=[]
+  api('visit')
+ }
+ render()
+ window.scrollTo(0,0)
+}
+function visitorSeat170(id){
+ const o=data.office.visitor,{group=0,seat=0}=o.calendar
+ const slot=group*16+(id===0?seat:id===seat?0:id)
+ return data.office.seats.find(s=>s.country===o.country&&s.slot===slot)
+}
+function visitorTeam170(id){
+ return id===0?data.office.visitor.title:visitorSeat170(id)?.title||teams[id]
+}
+function visitingLeague170(){return page===81&&visitorTab170===12}
 function visitManager22(name){
+ visitorTab170=10
+ viewedLeague119=null
  name=name.trim()
  if(!name)return
  document.querySelectorAll('dialog[open]').forEach(d=>d.close())
- if(name===data.user)return go(0,11)
+ if(name===data.user)return go(10,10)
  visit22=name
  section=8;page=81
  history.replaceState(null,'','#manager/'+encodeURIComponent(name))
@@ -78,19 +109,28 @@ function visitManager22(name){
 function visitorPage22(){
  const v=data.marketplace.visitor
  if(!v)return row(t(52))
- const seat=data.office.seats.find(s=>s.owner===v.name)
- const clubName=seat?teams[seat.slot%16]:'Northbridge FC'
- const matches=data.office.visitor?.matches||[]
- const calendar=matches.map(g=>`<div class="row">
-   <a class="open38" href="#match/${g.id}" data-match="${g.id}">${g.kind==='cup'?'🏆':g.kind==='league'?'🥇':'⚽'} ${date26(g.kickoff)} · ${time34(g.kickoff)}<br>${esc(g.home||'–')} ${g.result||'–'} ${esc(g.away||'–')}</a>${copyId34(g.id)}</div>`).join('')
- return visitorClub34({...v,clubName})+`<div class="lotHero22">${face18(1,v.look||looks18[0],'visit')}<b>${esc(v.name)}<small>${esc(clubName)} · ${t(11)} · ${v.players.length}</small></b><button onclick="go(8)">← ${t(8)}</button></div>
- ${calendar?'<details class="fixtures97"><summary class="row">'+t(15)+' · '+matches.length+' ▾</summary>'+calendar+'</details>':''}`+
- v.players.map((p,i)=>`<div style="display:flex;align-items:center"><button class="rank18 visitor22" style="flex:1" onclick="viewPrivate22(${i})">${miniPlayer(p,'foreign'+i)}<span>${esc(p.name)}<small>${ageText(p.age)} · ${position(p)}</small></span></button>${p.lot?'<button onclick="showLot22('+p.lot+')">'+icon(3)+'</button>':''}${copyId34(p.publicId)}</div>`).join('')
+ const o=data.office.visitor
+ if(!o)return row(t(52))
+ const heading=`<article class="visitHead170"><button class="more" onclick="switchVisitor170(10)">← ${esc(v.name)} · ${esc(o.title)}</button></article>`
+ if(visitorTab170===12)return heading+leaguePage()
+ if(visitorTab170===15)return heading+clubCalendar34(o)
+ if(visitorTab170===13)return heading+cupPage(stage34,o)
+ if(visitorTab170===16)return heading+card(esc(o.stadium||o.title+' Arena'),stadiumView142(o)+row(t(67),money(o.capacity))+row(tr('roof34'),o.roof?'✓':'—')+o.levels.map((n,i)=>row(tr('sector34')+' '+'ABCD'[i],tr('coachLvl')+' '+(n+1))).join(''),16)
+ if(visitorTab170===11)return card(t(11)+' · '+esc(o.title)+' · '+v.players.length,
+  `<button class="more" onclick="switchVisitor170(10)">← ${esc(v.name)}</button>`+squadView(v.players),11)
+ if(visitorTab170===0)return visitorClub34(v)+pressPage(v.name)
+ return managerProfile132(v,o.title)
+}
+function inspectVisitor170(id){
+ const p=data.marketplace.visitor?.players.find(p=>p.publicId===id)
+ if(!p)return
+ const lot=p.lot?`<button class="more" onclick="this.closest('dialog').close();showLot22(${p.lot})">${tr('listed')} ›</button>`:''
+ popup(esc(p.name),privateBody38(p)+lot)
 }
 function viewPrivate22(i){
  const p=data.marketplace.visitor.players[i]
  openProfile38('player-id',p.publicId)
 }
 function privateBody38(p){
- return copyId34(p.publicId)+`<div class="private22">${portrait(p.face,p.num,false,null,'visit'+p.publicId,null,p)}<div>${row(tr('age'),ageText(p.age))}${row(tr('xp34'),Math.floor(p.xp)+'/25')}${row(tr('fitness'),p.fitness+'/25')}${row(tr('stamina'),p.stamina+'/25')}</div></div><p class="notice22">${tr('restricted22')}</p>`
+ return copyId34(p.publicId)+`<div class="visitorTraits170">№ ${p.num} · ${position(p)} ${specialtyBadge(p)} ${tr("rating63")} <b title="${tr("total")}">${p.total}</b></div><div class="private22">${portrait(p.face,p.num,false,null,'visit'+p.publicId,null,{...p,visitorKit:data.office.visitor})}<div>${row(tr('age'),ageText(p.age)+' · '+p.days+' '+tr('days'))}${row(tr('pay'),money(p.pay))}${row(tr('temper'),terms('temperaments')[p.temper]||'—')}${row(tr('xp34'),Math.floor(p.xp)+'/25')}${row(tr('fitness'),p.fitness+'/25')}${row(tr('stamina'),p.stamina+'/25')}</div></div><p class="notice22">${tr('restricted22')}</p>`
 }

@@ -37,9 +37,8 @@ const MatchEngine=(()=>{
        if(x)moves.push(x<0?3:4)
      }else if(line){
        moves.push(1)
-       if(x)moves.push(2)
-       if(x&&x>-2)moves.push(3)
-       if(x&&x<2)moves.push(4)
+       if(x||line===2)moves.push(2)
+       if(x)moves.push(wide?(x<0?4:3):(x<0?3:4))
      }
      return {...s,role,moves}
    })
@@ -116,7 +115,7 @@ const MatchEngine=(()=>{
    const effort=[1,.89,1.11][team.effort],pace=(team.tactic===1?1.23:1)
    team.lineup.forEach((id,i)=>{
      if(team.dismissed?.includes(id)){stars.push(0);return}
-     const p=team.players[id],s=pos[i],m=team.moves[i]
+     const p=team.players[id],s=pos[i],m=s.moves.includes(team.moves[i])?team.moves[i]:0
      const skills=matchSkills(p,team)
      const [g,d,h,a,w,pass]=skills
      const elapsed=Math.max(0,minute-(team.entered?.[id]||0))
@@ -152,6 +151,7 @@ const MatchEngine=(()=>{
        v[4+lane]=a;v[5]+=pass*.5
        wings(4,w*.5)
      }
+     if(team.tactic===2)v[3]*=.9
      if(team.tactic===3){v[0]*=.9;v[2]*=.9}
      if(team.tactic===4)v[1]*=.9
      function shift(from,to,fraction=.25){

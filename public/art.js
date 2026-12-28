@@ -11,8 +11,9 @@ function sky18(id){
 function stadiumArt(o){
  const point=(angle,r,depth=0)=>[400+Math.cos(angle)*(245+r),230+Math.sin(angle)*(127+r*.71)+depth].map(Math.round).join(',')
  const band=(a,b,r,R,d=0)=>`M${point(a,r)} A${245+r} ${127+r*.71} 0 0 1 ${point(b,r)} L${point(b,R,d)} A${245+R} ${127+R*.71} 0 0 0 ${point(a,R,d)}Z`
+ const visual=stadiumGrowth150(o)
  const seats=o.levels.map((level,i)=>{
-   const start=(i+1.5)*Math.PI/2,end=start+Math.PI/2,rows=7+level
+   const start=(i+1.5)*Math.PI/2,end=start+Math.PI/2,rows=7+Math.round(visual[i]*18)
    const size=rows*5+8
    return `<g><title>${terms('stands')[i]} · ${level+1}</title>
    <path d="${band(start,end,0,size)}" fill="#182e4d"/>
@@ -37,7 +38,7 @@ function stadiumArt(o){
  <circle cx="400" cy="230" r="29"/><circle cx="400" cy="230" r="2"/><path fill="#ffffff66" d="M232 215H221V245H232ZM568 215H579V245H568Z"/></g></g>
  <rect width="800" height="472" fill="url(#light20)"/>
  ${o.roof?'<ellipse cx="400" cy="230" rx="313" ry="173" fill="none" stroke="#ced4df" stroke-width="72" opacity=".8"/>':""}
- <rect x="280" y="427" width="240" height="36" rx="18" fill="#091725" stroke="#415572"/><text x="400" y="452" font-size="20" font-weight="900" fill="#b2fa49" text-anchor="middle">${money(o.capacity)} · ${tr('places18')}</text></svg>`
+ </svg>`
 }
 // Raised sleeves and arms replace the normal jersey entirely on the terrace.
 function terraceKit39(skin,slot){
@@ -134,6 +135,10 @@ function fanArt(){
  ${repeat18(22,i=>`<path d="M${rand(790)} ${rand(105)}l${rand(14)-6} 7" stroke="${['#fff','#ffd473','#98f8ff'][i%3]}" stroke-width="3"/>`)}</svg>`
 }
 function officeArt(){
+ const title=(data.club.title||'Northbridge FC').toUpperCase()
+ const ctx=document.createElement('canvas').getContext('2d')
+ ctx.font='900 28px sans-serif'
+ const width=ctx.measureText(title).width+2*title.length
  const paper=(x,y,a=0)=>`<g transform="translate(${x} ${y}) rotate(${a})">
  <rect x="-44" y="-20" width="88" height="40" rx="3" fill="#96cb9b" stroke="#173e37" stroke-width="2"/>
  <rect x="-39" y="-15" width="78" height="30" rx="4" fill="none" stroke="#3c8566" stroke-width="2"/>
@@ -157,9 +162,9 @@ function officeArt(){
  <g transform="translate(400 35)">
  <rect x="-194" y="-20" rx="3" width="388" height="50" fill="#0b1b30" opacity=".6"/>
  <rect x="-194" y="-25" rx="3" width="388" height="48" fill="url(#scarf27)" stroke="#e2f2f9" stroke-width="3"/>
- ${[-1,1].map(d=>`<g transform="scale(${d} 1)"><path stroke="#eff8ff" stroke-width="9" d="M144 -24V22M165 -24V22M186 -24V22"/>
+ ${[-1,1].map(d=>`<g transform="scale(${d} 1)">
  ${repeat18(10,i=>`<path stroke="${i%2?'#72adf4':'white'}" stroke-width="3" d="M195 ${-22+i*4.8}l14 3"/>`)}</g>`).join('')}
- <text text-anchor="middle" font-size="28" font-weight="900" font-family="sans-serif" fill="${kitInk(kitColor(0))}" y="9" letter-spacing="2">NORTHBRIDGE FC</text></g>
+ <text text-anchor="middle" font-size="28" font-weight="900" font-family="sans-serif" fill="${kitInk(kitColor(0))}" y="9" letter-spacing="2" ${width>354?'textLength="354" lengthAdjust="spacingAndGlyphs"':''}>${esc(title)}</text></g>
  <rect x="289" y="118" width="222" height="172" rx="46" fill="#192732" stroke="#112031" stroke-width="6"/>
  ${artPerson(400,64,.89,3,[0,1,1,2,2,1,0,0,0,0,0],'account')}
  <path stroke="#192338" stroke-width="4" fill="#c4efff31" d="M361 126H394V141Q375 151 364 139ZM439 126H406V141Q425 151 436 139ZM394 131H406"/>

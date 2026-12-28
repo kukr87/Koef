@@ -17,6 +17,8 @@ function registration106(login){
  </div>
  <div class="towns106"></div>
  <div class="fields106">${input('name',48)}${input('password',58)}</div>
+ <div class="fields106"><label>${t(0)}<input name="clubTitle" required minlength="2" maxlength="28" pattern="[A-Za-z0-9 .'\\-]+" title="A–Z, a–z, 0–9" placeholder="${['Название клуба','Club name','Nom du club','Nombre del club','Vereinsname','Nome do clube'][lang]}"></label></div>
+
  <button class="join106" disabled>${t(57)} →</button>
  </form>`
  app.append(dialog)
