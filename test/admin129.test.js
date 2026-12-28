@@ -66,7 +66,7 @@ test('budget, squad edits and transfer rollback preserve player and both balance
  market.act(db,'Club',{action:'list',id:2,amount:40000},now,before)
  market.act(db,'Staff',{action:'raise',id:1,amount:40000},now,buyer)
  market.settle(db,now+market.duration)
- assert.equal(act('view').club.balance,before+40000)
+ assert.equal(act('view').club.balance,before+38000)
  const result=act('reverse',{id:1})
  assert.equal(result.club.balance,before)
  assert.equal(result.club.players.find(p=>p.id===2).name,'Alex Brown')
@@ -109,5 +109,22 @@ test('Report sanctions target the original message author and channel exactly on
  assert.throws(()=>act('warn',{complaint:2},'Staff'))
  assert.equal(act('warn',{complaint:1},'Staff').pending,0)
  assert.equal(act('view').club.warnings.length,1)
+ db.close()
+})
+test('Reversing a resale restores the first club share and both trading balances',()=>{
+ const {db,act}=fixture()
+ const balance=manager=>act('view',{manager}).club.balance
+ const clubs=['Club','Staff','Owner']
+ const initial=clubs.map(balance)
+ let time=Date.now()
+ for(const [seller,buyer,player,lot] of [['Club','Staff',2,1],['Staff','Owner',100000001,2]]){
+  market.act(db,seller,{action:'list',id:player,amount:40000},time,balance(seller))
+  market.act(db,buyer,{action:'raise',id:lot,amount:40000},time,balance(buyer))
+  time+=market.duration
+  market.settle(db,time)
+ }
+ assert.equal(balance('Club'),initial[0]+38000+3200)
+ act('reverse',{id:2,manager:'Staff'})
+ assert.deepEqual(clubs.map(balance),[initial[0]+38000,initial[1]-40000,initial[2]])
  db.close()
 })

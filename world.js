@@ -101,6 +101,7 @@ function richestClubs(db,country=null){
    UNION ALL SELECT owner,-cost FROM scouting
    UNION ALL SELECT owner,-cost FROM builds
    UNION ALL SELECT owner,-price FROM purchases
+   UNION ALL SELECT owner,amount FROM transferShares JOIN auctions ON lot=id WHERE closed=1
    UNION ALL SELECT seller,price FROM auctions WHERE closed=1
    UNION ALL SELECT leader,-price FROM auctions WHERE closed=1 OR closed IS NULL
  ), totals AS (SELECT owner,sum(amount) net FROM movements GROUP BY owner)

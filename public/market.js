@@ -27,6 +27,7 @@ function list22(id){
  if(lot)return showLot22(lot.id)
  const p=roster().find(p=>p.id===id)
  const box=popup(tr('offer'),`<div class="lotHero22">${miniPlayer(p,'sell')}<b>${p.name}<small>${position(p)}</small></b></div>
+ <p class="notice22">${lang?"Agent 5% · Previous club 3% · First club 5%":"Агенту 5%, предыдущему клубу 3%, первому клубу 5%. Доли одного клуба суммируются. Ваши доли и 3% при отсутствии предыдущего клуба остаются у вас."}</p>
  <form class="raise22"><label>${tr('opening22')} · min 40 000<input type="number" required min="40000" max="1000000000000" value="40000"></label><button>${tr('offer')}</button></form><p class="notice22">${tr('rules22')}</p>`)
  box.querySelector('form').onsubmit=e=>{e.preventDefault();if(!confirm(tr('final34')))return;api('list',{id,amount:+box.querySelector('input').value})}
 }

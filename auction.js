@@ -8,6 +8,8 @@ function setup(db,now=Date.now()){
  require('./starters').setup(db)
  db.exec(`CREATE TABLE IF NOT EXISTS auctions(
  id INTEGER PRIMARY KEY,seller TEXT,player INTEGER,price INTEGER,ends INTEGER,leader TEXT,closed INTEGER,playerName TEXT);
+ CREATE TABLE IF NOT EXISTS transferShares(lot INTEGER,owner TEXT,amount INTEGER,PRIMARY KEY(lot,owner));
+ CREATE INDEX IF NOT EXISTS sharesByClub ON transferShares(owner);
  CREATE UNIQUE INDEX IF NOT EXISTS selling ON auctions(seller,player) WHERE closed IS NULL;
  CREATE INDEX IF NOT EXISTS deadline ON auctions(ends) WHERE closed IS NULL;
  CREATE TABLE IF NOT EXISTS offers(lot INTEGER,bidder TEXT,amount INTEGER,stamp INTEGER,PRIMARY KEY(lot,bidder));
@@ -29,10 +31,28 @@ function recruits(db,user){
   for(const r of db.prepare('SELECT * FROM edits129 WHERE owner=?').all(user))team[r.id]=JSON.parse(r.profile)
  return team
 }
+// Recruits use 100000000 + purchase lot id, including purchases before fees existed.
+function settleShares(db,{seller,player,price,id}){
+ const prior=db.prepare('SELECT seller,player FROM auctions WHERE id=? AND leader=? AND closed=1')
+ let first=seller,previous=null,cursor=id
+ while(player>100000000&&player-100000000<cursor){
+   cursor=player-100000000
+   const purchase=prior.get(cursor,first)
+   if(!purchase)break
+   previous??=purchase.seller
+   first=purchase.seller
+   player=purchase.player
+ }
+ const fee=Math.round(price*5/100),last=Math.round(price*3/100)
+ const amounts=new Map([[seller,-fee*2-last]])
+ for(const [owner,amount] of [[first,fee],[previous??seller,last]])amounts.set(owner,(amounts.get(owner)||0)+amount)
+ for(const [owner,amount] of amounts)db.prepare('INSERT INTO transferShares VALUES(?,?,?)').run(id,owner,amount)
+}
 function finance(db,user){
  const trades=db.prepare(`SELECT id,seller,leader,playerName,price,ends FROM auctions WHERE closed=1 AND (seller=? OR leader=?) ORDER BY ends`).all(user,user)
  const held=db.prepare('SELECT coalesce(sum(price),0) n FROM auctions WHERE closed IS NULL AND leader=?').get(user).n
- return {trades,held,net:trades.reduce((sum,t)=>sum+(t.leader===user?-t.price:t.price),0)-held}
+ const shares=db.prepare('SELECT lot,amount,ends,playerName FROM transferShares JOIN auctions ON lot=id WHERE owner=? AND closed=1').all(user)
+ return {trades,shares,held,net:shares.reduce((sum,r)=>sum+r.amount,0)+trades.reduce((sum,t)=>sum+(t.leader===user?-t.price:t.price),0)-held}
 }
 function readTeam(db,owner,now){
  const rows=db.prepare('SELECT * FROM squad WHERE owner=?').all(owner)
@@ -88,6 +108,7 @@ function settle(db,now){
        db.prepare('UPDATE coaching SET state=? WHERE owner=?').run(JSON.stringify(coaching),leader)
      }
      const morale=require('./transferSpirit')
+     settleShares(db,lot)
      morale.sold(db,seller,id,ends)
      morale.purchase(db,leader,'auction',id,ends,p.temper)
      db.prepare('UPDATE auctions SET closed=1,playerName=? WHERE id=?').run(p.name,id)

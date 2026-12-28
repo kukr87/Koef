@@ -171,7 +171,12 @@ function handle(db,actor,q,validTitle){
    if(lot.closed===1){
     const pid=100000000+id
     check(free(lot.seller),'У продавца нет места для возврата')
-    check(balance(lot.seller)>=lot.price,'У продавца недостаточно средств')
+    const shares=all('SELECT owner,amount FROM transferShares WHERE lot=?',id)
+    for(const {owner,amount} of shares){
+     check(rank===3||levels.indexOf(role(db,owner))<rank,'Отмена доступна только владельцу')
+     if(owner!==lot.seller&&owner!==lot.leader)check(balance(owner)>=amount,'Получатель доли уже потратил средства')
+    }
+    check(balance(lot.seller)>=lot.price+(shares.find(s=>s.owner===lot.seller)?.amount||0),'У продавца недостаточно средств')
     check(get('SELECT 1 FROM playerRef WHERE owner=? AND local=?',lot.leader,pid),'Перепроданный игрок недоступен для возврата')
     remove(lot.leader,pid)
     require('./transferSpirit').cancel(db,'sale',id)

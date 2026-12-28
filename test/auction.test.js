@@ -53,7 +53,7 @@ test('Outbids release funds, extend repeatedly and settle once, including resale
  assert.equal(view().lots[0].ends,end+360000)
  market.settle(db,end+360000)
  market.settle(db,end+360001)
- assert.equal(market.finance(db,'A').net,50000)
+ assert.equal(market.finance(db,'A').net,47500)
  assert.equal(market.finance(db,'B').net,-50000)
  assert.equal(market.finance(db,'B').held,0)
  assert.equal(market.finance(db,'C').net,0)
@@ -140,5 +140,20 @@ test('Legacy players are archived once, protected selections stay active and res
  assert.ok(cap.restore(db,'A',rows[0].id,current()))
  assert.equal(current().size,30)
  assert.ok(current().has(rows[0].id))
+ db.close()
+})
+test('Sale shares follow first and previous club, combine and return to the seller',()=>{
+ const {db,act}=fixture()
+ for(const name of ['A','B','C'])trim(db,name,25)
+ let time=now,player=10,id=0
+ for(const [seller,buyer,split] of [['A','B',{A:-2000}],['B','C',{A:3200,B:-5200}],['C','A',{A:2000,B:1200,C:-5200}],['A','B',{A:-3200,C:1200}]]){
+   assert.deepEqual(act(seller,'list',player,40000,time),{})
+   assert.deepEqual(act(buyer,'raise',++id,40000,time),{})
+   time+=market.duration
+   market.settle(db,time)
+   assert.deepEqual(Object.fromEntries(db.prepare('SELECT owner,amount FROM transferShares WHERE lot=?').all(id).map(s=>[s.owner,s.amount])),split)
+   player=100000000+id
+ }
+ assert.equal(['A','B','C'].reduce((s,c)=>s+market.finance(db,c).net,0),-8000)
  db.close()
 })

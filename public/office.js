@@ -95,6 +95,7 @@ function ledger(period=1){
  const entries=[{time:o.joined,amount:12450000,label:tr('balance18'),opening:true},
  ...o.history.map(h=>({time:h.at||o.joined,amount:h.amount,label:h.kind==='admin'?tr('admin34'):h.kind==="preview" ?"TRIUMPH · DEMO":h.kind==='tickets'?t(16):tr(h.kind+"34")})),
  ...o.missions.filter(m=>m.cost).map(m=>({time:m.started,amount:-m.cost,label:tr('trip19')+' · '+scoutNames[m.scout]})),
+ ...(o.account.shares||[]).map(r=>({time:r.ends,amount:r.amount,label:t(3)+" · "+esc(r.playerName)+" · "+(lang?"%":r.amount<0?"Отчисления":"Доля от продажи")})),
  ...o.account.trades.map(r=>({time:r.ends,amount:r.price*(r.seller===data.user?1:-1),label:t(3)+' · '+r.playerName+' · '+esc(r.seller)+' → '+esc(r.leader)})),
  ...o.grants.map(g=>({time:g.paid,amount:g.amount,label:tr('sponsor18')+' · '+esc(g.brand)})),
  ...o.builds.map(b=>({time:b.started,amount:-b.cost,label:tr('sector34')+' '+'ABCD'[b.stand]})),
