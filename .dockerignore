@@ -2,6 +2,7 @@
 !Dockerfile
 !package.json
 !zones.json
+!nationalNames.txt
 !/*.js
 !public/
 !public/**
