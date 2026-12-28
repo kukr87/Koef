@@ -3,7 +3,7 @@ const assert=require('node:assert/strict')
 const {DatabaseSync}=require('node:sqlite')
 const {setup,benefits,control}=require('../premium')
 const {basePlayer}=require('../public/progression')
-test('monthly point, training, transfers, tournament and inactivity rules',()=>{
+test('retired monthly bonus, training, transfers, tournament and inactivity rules',()=>{
   const db=new DatabaseSync(':memory:')
   db.exec("CREATE TABLE users(name TEXT,seen INTEGER);CREATE TABLE squad(owner TEXT,id INTEGER,num INTEGER,removed INTEGER DEFAULT 0);CREATE TABLE gifts(owner TEXT,id INTEGER,claimed INTEGER)")
   setup(db)
@@ -11,9 +11,9 @@ test('monthly point, training, transfers, tournament and inactivity rules',()=>{
   const apply=(action,args={},premium=true,now=jan)=>benefits(db,'test',premium,{action,...args},now)
   const pick={id:1,skill:1}
   assert.ok(apply('boost',pick,false).error)
-  assert.equal(apply('boost',pick).boosts.length,1)
   assert.ok(apply('boost',pick).error)
-  assert.equal(apply('boost',pick,true,Date.UTC(2026,1,1)).boosts.length,2)
+  assert.ok(apply('boost',pick).error)
+  assert.ok(apply('boost',pick,true,Date.UTC(2026,1,1)).error)
   assert.ok(apply('watch',{id:2},false).error)
   for(let id=1;id<=50;id++)assert.equal(apply('watch',{id}).watched.length,id)
   assert.equal(apply('watch',{id:51}).error,4)
@@ -24,7 +24,7 @@ test('monthly point, training, transfers, tournament and inactivity rules',()=>{
   assert.equal(training.finish,undefined)
   const finish=apply('check').training.finish
   assert.ok(apply('check',{},false,finish).alert)
-  assert.equal(apply('check',{},false,finish).boosts.length,3)
+  assert.equal(apply('check',{},false,finish).boosts.length,1)
   assert.ok(apply('createCup',{title:'Cup'},false).error)
   const cup=apply('createCup',{title:'Cup'}).cups[0]
   for(const owner of ['a','b','c'])benefits(db,owner,true,{action:'joinCup',id:cup.id})
@@ -39,7 +39,7 @@ test('monthly point, training, transfers, tournament and inactivity rules',()=>{
   db.close()
 })
 
-test('bonus stops at 16, rejected requests preserve the monthly point, training can pass 16',()=>{
+test('bonus stops at 16, rejected requests preserve the retired monthly bonus, training can pass 16',()=>{
   const db=new DatabaseSync(':memory:')
   db.exec('CREATE TABLE users(name TEXT,seen INTEGER);CREATE TABLE squad(owner TEXT,id INTEGER,removed INTEGER)')
   setup(db)
@@ -49,10 +49,9 @@ test('bonus stops at 16, rejected requests preserve the monthly point, training 
     return {id:p.id,skill:p.skills.indexOf(n)}
   }
   const apply=(action,target,month)=>benefits(db,'coach',true,{action,...target,intensity:100},Date.UTC(2026,month,1))
-  for(let n=16;n<=25;n++)assert.equal(apply('boost',pick(n),0).error,7)
-  assert.equal(apply('boost',pick(15),0).boosts.length,1)
-  assert.equal(apply('boost',pick(15),1).error,7)
-  assert.equal(apply('boost',pick(14),1).boosts.length,2)
+  for(let n=14;n<=25;n++)assert.equal(apply('boost',pick(n),0).error,1)
+  db.exec("INSERT INTO upgrades VALUES('coach','2025-01',1,1)")
+  assert.equal(apply('check',{},1).boosts.length,1)
   assert.ok(apply('train',pick(15),1).training)
   db.close()
 })

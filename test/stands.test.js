@@ -77,3 +77,15 @@ test('Stand colours follow the actual home and visiting shirts in either listing
  assert.deepEqual(colors([a,{...b,awayKit:true}]),['#dc1525','#ededed'])
  assert.deepEqual(colors([{...a,awayKit:true},b]),['#118844','#ff6622'])
 })
+test('Home fabric appears exactly twice for five seconds',()=>{
+ const ctx={module:{},fullTime47:()=>94,time32:(_,m)=>m*60000}
+ require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../public/stands'),'utf8'),ctx)
+ const cues=ctx.cheerTimes51({started:100,events:[]},true,'Victory')
+ const visible=t=>ctx.activeCheers51(cues,t).some(e=>e.banner==='Victory')
+ assert.equal(cues.filter(e=>e.banner).length,2)
+ for(const m of [15,55]){
+  const t=100+m*60000
+  assert.ok(!visible(t-1)&&visible(t)&&visible(t+4999)&&!visible(t+5000))
+ }
+ assert.ok(!visible(35*60000+100))
+})

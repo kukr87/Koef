@@ -1,4 +1,4 @@
-const {basePlayer,trainingHours,boostCap,marketPrice}=require('./public/progression')
+const {basePlayer,trainingHours,marketPrice}=require('./public/progression')
 function setup(db){
  require('./transferSpirit').setup(db)
   db.exec(`
@@ -43,19 +43,13 @@ function benefits(db,user,premium,request,now=Date.now(),coach={},office=null){
     run('DELETE FROM practice WHERE owner=?',user)
   }
   if(action==='readAlert')run('DELETE FROM alerts WHERE owner=?',user)
-  if(['boost','watch','createCup','joinCup'].includes(action)&&!premium)return invalid
-  if(action==='boost'&&coach.ages?.[id]?.age>35)return invalid
-  if(action==='boost'||action==='train'){
-    if(!active(id)||!Number.isInteger(skill)||skill<0||skill>6)return invalid
-    if(value(id,skill)>=(action==='boost'?boostCap:25))return {error:action==='boost'?7:1}
-    if(action==='boost'){
-      const changes=run('INSERT OR IGNORE INTO upgrades VALUES(?,?,?,?)',user,month,id,skill).changes
-      if(!changes)return invalid
-    }else{
+  if(action==='boost')return invalid
+  if(['watch','createCup','joinCup'].includes(action)&&!premium)return invalid
+  if(action==='train'){
+    if(!active(id)||!Number.isInteger(skill)||skill<0||skill>6||value(id,skill)>=25)return invalid
       if(practice()||(!premium&&intensity!==100)||!Number.isInteger(intensity)||intensity<25||intensity>100)return invalid
       const finish=now+3600000*trainingHours(basePlayer(id).age,value(id,skill),intensity)
       run('INSERT INTO practice VALUES(?,?,?,?,?)',user,id,skill,finish,intensity)
-    }
   }
   if(action==='release')run('DELETE FROM practice WHERE owner=? AND id=?',user,id)
   const purchases=()=>all('SELECT id,price FROM purchases WHERE owner=?',user)

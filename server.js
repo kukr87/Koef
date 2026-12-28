@@ -13,6 +13,10 @@ CREATE TABLE IF NOT EXISTS gifts(id INTEGER PRIMARY KEY,owner TEXT,period TEXT,c
 CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY,name TEXT);
 CREATE TABLE IF NOT EXISTS posts(id INTEGER PRIMARY KEY,author TEXT,target TEXT,msg TEXT,time INTEGER);
 CREATE TABLE IF NOT EXISTS friends(owner TEXT,name TEXT,PRIMARY KEY(owner,name));`)
+db.exec('CREATE TABLE IF NOT EXISTS arenaDecor(owner TEXT PRIMARY KEY, config TEXT NOT NULL)')
+function readDecor(owner,now){
+ return JSON.parse(get('SELECT config FROM arenaDecor JOIN identity USING(owner) WHERE owner=? AND premiumUntil>?',owner,now)?.config||'null')
+}
 const get=(sql,...p)=>db.prepare(sql).get(...p),run=(sql,...p)=>db.prepare(sql).run(...p),all=(sql,...p)=>db.prepare(sql).all(...p)
 const crest83=require('./public/crests')
 function design83(owner){
@@ -52,6 +56,8 @@ function validTitle(title,owner){
 }
 const people=require('./people')
 people.setup(db)
+giftMailbox.setup(db)
+require('./paper').setup(db)
 const clubRename=require('./clubRename')
 clubRename.setup(db)
 const admin=require('./admin')
@@ -176,7 +182,8 @@ try{
  run('INSERT INTO users(name,hash,ref) VALUES(?,?,?)',name,scryptSync(password,name,32),find(ref)?.name||null)
  const starterSeed=randomBytes(4).readUInt32LE()
  run('INSERT INTO academyStarts VALUES(?,?)',name,starterSeed)
- people.create(db,name,starterSeed,located?place.country:'GB',title)
+ const candidates=people.create(db,name,starterSeed,located?place.country:'GB',title)
+ if(action==='register')giftMailbox.issue(db,name,candidates,Date.now())
  if(located){
   run('INSERT INTO offices(owner,country,guest,joined) VALUES(?,?,0,?)',name,place.country,Date.now())
   run('INSERT INTO clubCity(owner,country,city) VALUES(?,?,?)',name,place.country,place.city)
@@ -204,7 +211,6 @@ if(action==='profileCity'){
  if(!require('./world').cityExists(code,request.city))return send({error:1})
  run('INSERT OR REPLACE INTO clubCity VALUES(?,?,?)',user,code,request.city)
 }
-const incoming=auction.recruits(db,user)
 const identity=()=>get('SELECT shield,letter,kit,premiumUntil FROM identity WHERE owner=?',user)
 const refs=get('SELECT count(*) n FROM users JOIN offices ON owner=name WHERE ref=? AND guest=0',user).n
 if(action==='redeem'){
@@ -217,11 +223,20 @@ if(action==='redeem'){
    db.exec('COMMIT')
  }catch(e){db.exec('ROLLBACK');throw e}
 }
-if(['buy','claimGift','signYouth','raise','restore128'].includes(action)&&auction.readTeam(db,user,now).size+get('SELECT count(*) n FROM auctions WHERE leader=? AND closed IS NULL',user).n>=rosterLimit.limit)return send({error:11})
+if(['buy','signYouth','raise','restore128'].includes(action)&&auction.readTeam(db,user,now).size+get('SELECT count(*) n FROM auctions WHERE leader=? AND closed IS NULL',user).n>=rosterLimit.limit)return send({error:11})
 const premium=(identity()?.premiumUntil||0)>Date.now()
 if(action==='committee'&&!premium){res.statusCode=403;return send({error:1})}
 const bot=premiumTools.control(db,user,premium)
-if(bot&&['buy','boost','train','list','raise','delist','release','number','kit','crest','club','claimGift','joinCup','createCup'].includes(action))return send({error:1})
+if(bot&&['buy','boost','train','list','raise','delist','release','number','kit','crest','club','academyPick','joinCup','createCup'].includes(action))return send({error:1})
+if(action==='stadiumStyle'){
+ if(!premium||bot||!require('./decor').valid(request.decor))return send({error:1})
+ const denied=admin.restriction(db,user,'publish','')
+ if(denied)return send(denied)
+ run('INSERT OR REPLACE INTO arenaDecor VALUES(?,?)',user,JSON.stringify({...request.decor,banner:request.decor.banner.trim()}))
+}
+const mailbox=giftMailbox.mailbox(db,user,action,request)
+if(mailbox.error)return send(mailbox)
+const incoming=auction.recruits(db,user)
 if(action==='restore128'&&(bot||!Number.isSafeInteger(request.id)||!rosterLimit.restore(db,user,request.id,auction.readTeam(db,user,now))))return send({error:1})
 if(action==='train')return send({error:1})
 if(action==='createCup')return send({error:1})
@@ -278,8 +293,7 @@ club.staffRole=admin.role(db,user)
 club.moderators=all("SELECT owner,role FROM roles129 WHERE role IN ('admin','moderator') ORDER BY role,owner")
 Object.assign(club,premium?uniform46(user):{colors:null,patterns:[0,0]})
 club.kit=premium?style.kit:null
-const mailbox=giftMailbox(db,user,premium,action,JSON.parse(raw))
-if(mailbox.error)return send(mailbox)
+
 const squad=()=>all('SELECT id,num,listed,removed FROM squad WHERE owner=?',user)
 if(['release','number'].includes(action)){
   const {id,num}=JSON.parse(raw)
@@ -305,10 +319,12 @@ if(['list','delist','raise'].includes(action)){
 if(office.error)return send(office)
 const head109=office.contracts.find(c=>c.job===5)
 Object.assign(coach,{level:head109?.level||1,leadership:head109?.leader||1,temper:head109?.temper??null})
+office.decor=readDecor(user,now)
 office.seats=pyramid.arrange(db,schedule.number)
-const clubStyles=new Map(all(`SELECT l.owner,p.title,o.region,c.id clubId,i.shield,i.letter,e.design
+const clubStyles=new Map(all(`SELECT l.owner,p.title,o.region,c.id clubId,i.shield,i.letter,e.design,
+ CASE WHEN i.premiumUntil>? AND a.config IS NOT NULL THEN json_extract(a.config,'$.banner') END banner
  FROM leagueSeats l LEFT JOIN clubPeople p USING(owner) LEFT JOIN offices o USING(owner) LEFT JOIN clubRef c USING(owner)
- LEFT JOIN identity i USING(owner) LEFT JOIN crests e USING(owner)`)
+ LEFT JOIN identity i USING(owner) LEFT JOIN crests e USING(owner) LEFT JOIN arenaDecor a USING(owner)`,now)
  .map(({owner,design,...style})=>[owner,{...style,design:design?JSON.parse(design):null}]))
 office.seats=office.seats.map(s=>({...s,...clubStyles.get(s.owner)}))
 pyramid.cupFlags(db,office.seats,now)
@@ -351,7 +367,7 @@ if(request.viewOwner&&typeof request.viewOwner==='string'){
     return {season:r.season,tier:table[0].tier,place:table.findIndex(c=>c.id===0)+1}
    })
    const title=clubStyles.get(v)?.title||get('SELECT title FROM clubPeople WHERE owner=?',v)?.title||'Northbridge FC'
-   office.visitor={levels:o.levels,roof:o.roof,owner:v,title,archive,brand:o.sponsor.brand,design:design83(v),friendlyDates,scores,calendar,...c,...look,country:o.country,division:seat?pyramid.tier(seat.slot):o.sponsor.division,count:o.count,capacity:o.capacity,joined:o.joined,...uniform46(v),trades:auction.finance(db,v).trades}
+   office.visitor={decor:readDecor(v,now),levels:o.levels,roof:o.roof,owner:v,title,archive,brand:o.sponsor.brand,design:design83(v),friendlyDates,scores,calendar,...c,...look,country:o.country,division:seat?pyramid.tier(seat.slot):o.sponsor.division,count:o.count,capacity:o.capacity,joined:o.joined,...uniform46(v),trades:auction.finance(db,v).trades}
  }
 }
 const perks=premiumTools.benefits(db,user,premium,JSON.parse(raw),now,coach,office)
@@ -372,6 +388,7 @@ const chatKey=browsing?'#league:'+view.code+':'+view.group:'#league:'+office.cou
 const topic=['#0','#1','#2','#league'].includes(target)
 const other=find(target)?.name
 const social=network.social(db,user,JSON.parse(raw),now)
+if(mailbox.academyLetter&&!mailbox.academyLetter.opened)social.unread++
 if(social.error)return send(social)
 directory.decorate(db,social)
 if(action=='post'){
@@ -431,6 +448,7 @@ if(office.visitor){
  v.city=get('SELECT city FROM clubCity WHERE owner=? AND country=?',v.owner,v.country)?.city
  v.medals=career.awards(career.progress(db,v.owner,{...v,builds:all('SELECT finish FROM builds WHERE owner=?',v.owner)},now),false)
 }
-send({tour,refMoves,refBans,refereeStats,schedule,marketplace:auction.view(db,user,office.visitor?.owner,now),social,user,club,coach,office,perks,...mailbox,...community,squad:squad(),online:get('SELECT count(*) n FROM users WHERE seen>?',now-45000).n,refs,redeemed:all('SELECT days FROM referrals WHERE owner=?',user).map(x=>x.days),friends,posts})
+const paper=Number.isInteger(request.paperWeek)&&request.paperWeek>=0&&request.paperWeek<=52?require('./paper').issue(db,office.country,now,request.paperWeek):undefined
+send({paper,tour,refMoves,refBans,refereeStats,schedule,marketplace:auction.view(db,user,office.visitor?.owner,now),social,user,club,coach,office,perks,...mailbox,...community,squad:squad(),online:get('SELECT count(*) n FROM users WHERE seen>?',now-45000).n,refs,redeemed:all('SELECT days FROM referrals WHERE owner=?',user).map(x=>x.days),friends,posts})
 }catch{res.writeHead(400).end()}
 }).listen(process.env.PORT||3000,'0.0.0.0')

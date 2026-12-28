@@ -51,6 +51,16 @@ function create(db,owner,seed,code,title,newTeam=true){
  // The legacy roster assumes 35 implicit slots unless explicitly inactive.
  const skip=db.prepare('INSERT INTO squad(owner,id,num,removed) VALUES(?,?,?,1)')
  for(let i=26;i<=35;i++)skip.run(owner,i,i)
+ // Use the academy generator but offer three distinct playable roles.
+ const roles=new Set(),candidates=[]
+ for(let k=0;candidates.length<3;k++){
+  const p=require('./public/progression').basePlayer(2000000+(seed%500000)*3+k)
+  if(roles.has(p.role))continue
+  roles.add(p.role)
+  const {name,id:face}=person()
+  candidates.push({...p,name,face,xp:0,specialty:require('./public/progression').specialtyFor(face,p.role)})
+ }
+ return candidates
 }
 function account(db,owner){
  const {title,staff}=db.prepare('SELECT title,staff FROM clubPeople WHERE owner=?').get(owner)||{}

@@ -23,9 +23,6 @@ yesEvents|Создание и участие бесплатно|Create and join 
 trainPanel|Прогноз тренировки|Training forecast|Prévision d’entraînement|Previsión de entrenamiento|Trainingsprognose|Previsão de treino
 notify|Оповещение о росте навыка|Skill-up notification|Alerte de progression|Aviso de mejora|Meldung bei Verbesserung|Aviso de melhoria
 sliders|Ползунки и время до роста|Sliders and countdown|Curseurs et délai|Controles y tiempo restante|Regler und Restzeit|Controlos e tempo restante
-boost|+1 к навыку|+1 skill|+1 compétence|+1 habilidad|+1 Fähigkeit|+1 habilidade
-once|Раз в месяц · +1 до уровня 16|Monthly, up to level 16|Une fois par mois, jusqu’au niveau 16|Una vez al mes, hasta 16|Monatlich bis Stufe 16|Uma vez por mês, até 16
-boostRule|Раз в месяц можно добавить +1 к одному навыку до уровня 16 включительно. Если навык уже 16 или выше, выберите другой навык или игрока.|Choose a skill from 1 to 15. The bonus raises it to at most 16.|Choisissez une compétence de 1 à 15. Le bonus permet d’atteindre 16 au maximum.|Elige una habilidad de 1 a 15. El máximo con el bono es 16.|Wähle eine Fähigkeit von 1 bis 15. Der Bonus erhöht sie auf höchstens 16.|Escolhe uma habilidade de 1 a 15. O máximo com o bónus é 16.
 basicStats|Основные показатели клуба|Basic club statistics|Indicateurs du club|Estadísticas básicas|Grundwerte des Vereins|Estatísticas básicas
 fullStats|Подробная статистика по сезонам, матчам и игрокам|Detailed season, match and player statistics|Statistiques détaillées par saison, match et joueur|Estadísticas por temporada, partido y jugador|Statistiken zu Saisons, Spielen und Spielern|Estatísticas por época, jogo e jogador
 homeAway|Дома,В гостях|Home,Away|Domicile,Extérieur|Local,Visitante|Heim,Auswärts|Casa,Fora
@@ -33,7 +30,6 @@ clean|Сухие матчи|Clean sheets|Matchs sans but encaissé|Porterías a 
 winRate|Процент побед|Win rate|Taux de victoires|Victorias|Siegquote|Taxa de vitórias
 mean|Средние навыки состава|Average squad skills|Compétences moyennes|Promedio de habilidades|Kaderdurchschnitt|Média das habilidades
 used|Бонус месяца использован|Monthly bonus used|Bonus mensuel utilisé|Bono mensual usado|Monatsbonus genutzt|Bónus mensal usado
-boostConfirm|Добавить балл? Выбор нельзя отменить.|Apply point? This cannot be undone.|Ajouter le point ? Choix définitif.|¿Aplicar punto? Es definitivo.|Punkt vergeben? Nicht rückgängig zu machen.|Aplicar ponto? É definitivo.
 noBonus|Нет бонуса|No bonus|Sans bonus|Sin bono|Kein Bonus|Sem bónus
 intensity|Интенсивность|Intensity|Intensité|Intensidad|Intensität|Intensidade
 startTrain|Начать тренировку|Start training|Commencer|Entrenar|Training starten|Iniciar treino
@@ -60,61 +56,28 @@ const perksList=[
  ['compareTeams','oneMatch','previewMatch',15],
  ['events','noEvents','yesEvents','events'],
  ['trainPanel','notify','sliders',14],
- ['boost','noBonus','once','boost'],
  ['stats','basicStats','fullStats','stats']
 ]
 const perkText=k=>typeof k==='number'?t(k):k==='10'?k:tr(k)
-const perkArt=i=>i===9?statsIcon():`<span aria-hidden="true" class="perkArt" style="background-position:${i%3*50}% ${Math.floor(i/3)*50}%"></span>`
+const perkArt=i=>i===8?statsIcon():`<span aria-hidden="true" class="perkArt" style="background-position:${i%3*50}% ${Math.floor(i/3)*50}%"></span>`
 function openPerk(key){
   if(key==='stats')return openStats()
   if(key==='kit')return data.club.premium?editKit():go(0)
   if(key==='events')return go(1,72)
-  if(key==='boost')return skillPicker()
   if(key===8||key===3)return go(key)
   go(0,key)
 }
 function premiumPage(){
   const active=data.club.premium
-  const spent=data.perks.boosts.some(u=>u.period===data.perks.month)
   return `<article class="support"><div class="membership">${icon(1)} TRIUMPH PREMIUM <b>${active?tr('active'):tr('free')}</b></div>
     <h1>${tr('support')}</h1><p>${tr('subtitle')}</p>
     </article>
-    <div class="benefitGrid">${perksList.map(([title,free,paid,link],i)=>`<button class="perk" onclick="showPerk('${link}')" ${(!active||spent)&&link==='boost'||i===1?'disabled':''}>
+    <div class="benefitGrid">${perksList.map(([title,free,paid,link],i)=>`<button class="perk" onclick="showPerk('${link}')" ${i===1?'disabled':''}>
       <span class="perkTitle">${perkArt(i)}${perkText(title)}</span>
-      <span class="freePlan"><b>${tr('free')}</b>${perkText(free)}</span><span class="paidPlan"><b>Premium</b>${link==='boost'&&spent?tr('used'):perkText(paid)}</span>
+      <span class="freePlan"><b>${tr('free')}</b>${perkText(free)}</span><span class="paidPlan"><b>Premium</b>${perkText(paid)}</span>
     </button>`).join('')}${extraPerks()}</div>`
 }
 function showPerk(link){openPerk(isNaN(Number(link))?link:Number(link))}
-function skillPicker(){
-  const limit=boostCap
-  const team=roster().filter(p=>p.age<=35&&p.skills.some(v=>v<limit))
-  if(!team.length)return alert(tr('boostRule'))
-  if(data.perks.boosts.some(b=>b.period===data.perks.month))return alert(tr('used'))
-  const box=popup(tr('boost'),`<div class="skillEditor">
-    ${'<p class="boostRule">'+tr('boostRule')+'</p>'}
-    <select aria-label="${tr('players')}" id="pickPlayer">${team.map(p=>`<option value="${p.id}">${p.num} · ${esc(p.name)}</option>`).join('')}</select>
-    <select id="pickSkill" aria-label="${tr('total')}"></select>
-    <div class="skillSummary"></div>
-    <button class="saveLook">${tr('boost')}</button>
-  </div>`)
-  const player=box.querySelector('#pickPlayer'),skill=box.querySelector('#pickSkill')
-  const selected=()=>team.find(p=>p.id===+player.value)
-  const update=()=>{
-    const p=selected(),v=p.skills[skill.value]
-    box.querySelector('.skillSummary').innerHTML=portrait(p.face||p.id,p.num,true,null,'plus',null,p)+'<b>'+v+' → '+(v+1)+' / 25</b>'
-  }
-  player.onchange=()=>{
-    skill.innerHTML=selected().skills.map((v,i)=>`<option value="${i}" ${v>=limit?'disabled':''}>${tr(skillKeys[i])} · ${v}/25</option>`).join('')
-    skill.value=selected().skills.findIndex(v=>v<limit)
-    update()
-  }
-  player.onchange()
-  skill.onchange=update
-  box.querySelector('.saveLook').onclick=()=>{
-    if(!confirm(tr('boostConfirm')+'\n'+selected().name+' · '+tr(skillKeys[skill.value])+' · '+selected().skills[skill.value]+' → '+(selected().skills[skill.value]+1)))return
-    api('boost',{id:+player.value,skill:+skill.value})
-  }
-}
 function trainingAlert(){
   const event=data.perks.alert
   if(!event)return ''

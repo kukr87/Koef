@@ -1,42 +1,39 @@
-// A claim and its roster row are committed together.
-module.exports=function giftMailbox(db,owner,premium,action,request,now=Date.now()){
-  const month=new Date(now).toISOString().slice(0,7)
-  const get=(sql,...args)=>db.prepare(sql).get(...args)
-  const run=(sql,...args)=>db.prepare(sql).run(...args)
-  const mail=()=>db.prepare('SELECT id,period,opened,claimed,created FROM gifts WHERE owner=? ORDER BY id DESC').all(owner)
-  const issue=period=>run('INSERT OR IGNORE INTO gifts(owner,period,created) VALUES(?,?,?)',owner,period,now)
-  if(premium)issue(month)
-  if(request.preview===true&&!premium&&!get('SELECT 1 FROM gifts WHERE owner=?',owner))issue('demo')
-  if(action==='openGift'||action==='claimGift'){
-    const {giftId}=request
-    if(!Number.isSafeInteger(giftId))return {error:1}
-    db.exec('BEGIN IMMEDIATE')
-    try{
-      const gift=get('SELECT opened,claimed FROM gifts WHERE owner=? AND id=?',owner,giftId)
-      if(!gift||(!gift.opened&&action==='claimGift')){
-        db.exec('ROLLBACK')
-        return {error:1}
-      }
-      if(action==='openGift')run('UPDATE gifts SET opened=1 WHERE id=?',giftId)
-      else if(!gift.claimed){
-        const taken=new Set(Array.from({length:35},(_,i)=>i+1))
-        const rows=db.prepare('SELECT id,num,removed FROM squad WHERE owner=?').all(owner)
-        for(const row of rows)taken.delete(row.id)
-        for(const row of rows)if(!row.removed)taken.add(row.num)
-        let num=1
-        while(taken.has(num))num++
-        if(num>99){
-          db.exec('ROLLBACK')
-          return {error:3}
-        }
-        run('INSERT INTO squad(owner,id,num) VALUES(?,?,?)',owner,giftId+35,num)
-        run('UPDATE gifts SET claimed=1 WHERE id=?',giftId)
-      }
-      db.exec('COMMIT')
-    }catch(error){
-      db.exec('ROLLBACK')
-      throw error
-    }
-  }
-  return {gifts:mail()}
+// Historic squad rows remain valid. Only registration can issue an academy letter.
+function setup(db){
+ db.exec('CREATE TABLE IF NOT EXISTS academyLetters(id INTEGER PRIMARY KEY, owner TEXT UNIQUE, created INTEGER, candidates TEXT, chosen INTEGER, signed INTEGER, opened INTEGER DEFAULT 0)')
+ if(!db.prepare("PRAGMA table_info(academyLetters)").all().some(c=>c.name==="signed"))db.exec("ALTER TABLE academyLetters ADD COLUMN signed INTEGER")
 }
+function issue(db,user,players,now){
+ db.prepare('INSERT INTO academyLetters(owner,created,candidates) VALUES(?,?,?)').run(user,now,JSON.stringify(players))
+}
+function mailbox(db,user,action,request){
+ if(['openGift','claimGift','boost'].includes(action))return {error:1}
+ const row=db.prepare('SELECT * FROM academyLetters WHERE owner=?').get(user)
+ if(action==='academyPick'){
+  if(!row||row.chosen!=null||![0,1,2].includes(request.choice))return {error:1}
+  db.exec('BEGIN IMMEDIATE')
+  try{
+   const team=require('./auction').readTeam(db,user,Date.now())
+   const held=db.prepare('SELECT count(*) n FROM auctions WHERE leader=? AND closed IS NULL').get(user).n
+   if(team.size+held>=require('./rosterLimit').limit){db.exec('ROLLBACK');return {error:11}}
+   const taken=new Set([...team.values()].map(p=>p.num))
+   let num=1
+   while(taken.has(num))num++
+   const id=50000000+row.id
+   const player={...JSON.parse(row.candidates)[request.choice],id,num}
+   db.prepare('INSERT INTO recruits(owner,id,profile) VALUES(?,?,?)').run(user,id,JSON.stringify(player))
+   db.prepare('INSERT INTO squad(owner,id,num) VALUES(?,?,?)').run(user,id,num)
+   db.prepare('UPDATE academyLetters SET opened=1,chosen=?,signed=? WHERE owner=?').run(id,Date.now(),user)
+   db.exec('COMMIT')
+   row.chosen=id
+   row.opened=1
+  }catch(e){db.exec('ROLLBACK');throw e}
+ }
+ if(row&&!row.opened&&request.academyInbox===true){
+  db.prepare('UPDATE academyLetters SET opened=1 WHERE owner=?').run(user)
+  row.opened=1
+ }
+ return {gifts:db.prepare('SELECT id,claimed FROM gifts WHERE owner=? AND claimed=1').all(user),
+  academyLetter:row?{...row,candidates:row.chosen?[]:JSON.parse(row.candidates)}:null}
+}
+module.exports={setup,issue,mailbox}

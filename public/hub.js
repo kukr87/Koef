@@ -33,7 +33,7 @@ function missionPlace(m){return nationFlag(m.country)+' '+esc(countries[m.countr
 function academy(){
  const o=data.office
  const places=Object.entries(countries[o.country].regions).sort((a,b)=>a[1][lang].localeCompare(b[1][lang],locale()))
- return starter27()+`<div class="academy19"><div class="tools"><b>${tr('scouts')} · 15–18</b><b>${nationFlag(o.country)} ${nationName(o.country)}</b></div>
+ return academyNote181()+starter27()+`<div class="academy19"><div class="tools"><b>${tr('scouts')} · 15–18</b><b>${nationFlag(o.country)} ${nationName(o.country)}</b></div>
  <div class="scoutGrid">${scoutNames.map((name,i)=>{
  const m=o.missions.find(m=>m.scout===i&&!m.chosen)
  return `<div class="scout19"><div class="look19">${portrait(data.club.staff?.[i+1].id||9+i,0,false,scoutLooks[i],'scout'+i)}<span>${icon(2)}</span></div><strong>${name}</strong>
@@ -163,7 +163,7 @@ function openMail126(peer){
  window.scrollTo(0,0)
 }
 function refreshPanel126(){
- if(![9,21,77,84].includes(page))return
+ if(![9,21,77,83,84,92].includes(page))return
  if(busy)return setTimeout(refreshPanel126,100)
  api('check')
 }
@@ -186,7 +186,7 @@ function mailPage(){
  const older=contact?.total>letters.length&&letters.length?`<button class="more" onclick="mailLimit126+=50;refreshPanel126()">${tr('more34')} ↓</button>`:''
  const counts={all:letters.length,in:letters.filter(p=>p.author!==data.user).length}
  counts.out=counts.all-counts.in
- return (mailPeer126?'':tourMail92()+conversations126(conversations))+`<article><h2>${icon(9)}${mailPeer126?esc(mailPeer126):tr('new124')}${mailPeer126?`<button class="back126" onclick="openMail126('')">← ${t(9)}</button>`:''}</h2>
+ return (mailPeer126?'':academyNote181()+tourMail92()+conversations126(conversations))+`<article><h2>${icon(9)}${mailPeer126?esc(mailPeer126):tr('new124')}${mailPeer126?`<button class="back126" onclick="openMail126('')">← ${t(9)}</button>`:''}</h2>
  <form class="editor29 compose124" onsubmit="submitData(event,'post')">
  <label>${tr('to124')}<input name="target" required maxlength="16" placeholder="${t(48)}" value="${esc(recipient)}" ${mailPeer126?'readonly':''} oninput="recipient=this.value"></label>
  ${referenceTools124()}

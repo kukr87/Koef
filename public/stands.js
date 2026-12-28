@@ -1,9 +1,9 @@
 // Absolute times keep celebrations in sync across scoreboard refreshes.
 const cheerDuration51=4000
-function cheerTimes51(game,reversed=false){
+function cheerTimes51(game,reversed=false,banner=""){
  const end=game.end??fullTime47(game)
  const time=m=>game.end?MatchEngine.scheduledFraction(m,end)*7200000:time32(game,m)
- const cues=[]
+ const cues=banner?[15,55].map(m=>({at:game.started+time(m),banner,duration:5000})):[]
  for(const m of [20,40,60,80])cues.push({at:game.started+time(m),side:0})
  for(const m of [30,60,85]){
   const at=game.started+time(m)
@@ -37,7 +37,10 @@ function reaction51(active,side){
 function stands51(game,sides){
  // The viewer's team can be listed first even when playing away.
  const reversed=sides[0].awayKit===true
- const times=esc(JSON.stringify(cheerTimes51(game,reversed)))
+ const host=sides[reversed?1:0]
+ const seat=data.office.seats?.find(s=>host.owner?s.owner===host.owner:s.title===host.name)
+ const banner=seat?.banner??(host.name===data.club.title||host.name===teams[0]?data.office.decor?.banner:'')
+ const times=esc(JSON.stringify(cheerTimes51(game,reversed,banner)))
  const clubs=(reversed?[sides[1],sides[0]]:sides).map((s,sector)=>{
    const color=shirt45({...s,awayKit:sector===1},1).color
    return {color,letter:Array.from(s.name)[0]||'T'}
@@ -302,6 +305,7 @@ else {
    const clubs=JSON.parse(this.dataset.clubs)
    const times=JSON.parse(this.dataset.times)
    const base=seats(clubs),flags=clubs.map(fabric)
+   const cloth=surface(630,27)
    const c=surface(W,H)
    this.replaceChildren(c.canvas)
    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -326,6 +330,13 @@ else {
      }
     }
     c.restore()
+    const flag=active.find(e=>e.banner)
+    if(flag){
+     const t=(now-flag.at)/1000
+     cloth.clearRect(0,0,630,27)
+     fabric183(cloth,flag.banner,clubs[0].color,t)
+     wave183(c,cloth.canvas,t)
+    }
     if(!active.length){
      const next=times.find(e=>e.at>now)
      if(next)this.timer=setTimeout(draw,next.at-now)

@@ -61,7 +61,8 @@ function office(db,user,request,now,bot=false,account={net:0,held:0,trades:[]}){
  const {levels,capacity,increments,allowed}=require('./stadiumPlan')(builds)
  const costs=levels.map((n,i)=>(i%2?2400000:1500000)+n*300000)
  const missions=all('SELECT * FROM scouting WHERE owner=? ORDER BY started DESC')
- const trial=missions.some(m=>m.scout===-1||m.started+week<=now)?[]:[2000008,2000001]
+ const welcome=db.prepare("SELECT 1 FROM sqlite_master WHERE name='academyLetters'").get()&&get('SELECT 1 FROM academyLetters WHERE owner=?')
+ const trial=welcome||missions.some(m=>m.scout===-1||m.started+week<=now)?[]:[2000008,2000001]
  const scoutFees=[50000,50000,50000]
  const history=all('SELECT * FROM ledger WHERE owner=? ORDER BY at')
  const lastRoof=history.findLast(r=>r.kind==='roof'||r.kind==='demolition')

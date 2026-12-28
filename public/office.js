@@ -55,7 +55,7 @@ function stadiumPage(){
  const hint=['Сначала расширьте остальные секторы','Expand the remaining stands first','Agrandissez les autres tribunes','Amplía primero las demás gradas','Zuerst die übrigen Tribünen ausbauen','Amplie primeiro os outros setores'][lang]
  const purchase=`<button class="action18" ${o.roof||o.capacity!==o.roofAt?'disabled':''} onclick="buyRoof144()">${tr('roof34')} · ${o.roof?'✓':money(o.roofCost)}</button>`
  const notice=o.roof?(o.demolition?row(tr('expand144'),money(o.demolition)):''):row(tr('roof34')+' · '+money(o.roofAt)+' '+tr('places18'),purchase)
- return stadiumView142(o)+row(money(o.capacity)+' / 150 000',o.roof?purchase:'')+notice+clubField('stadium')+`<div class="box18"><strong>${tr('duration18')}</strong>
+ return stadiumView142(o)+decorPanel183(o)+row(money(o.capacity)+' / 150 000',o.roof?purchase:'')+notice+clubField('stadium')+`<div class="box18"><strong>${tr('duration18')}</strong>
  ${remaining&&o.allowed.includes(false)?`<p style="color:#ffda86;font-size:13px">${hint} · ${remaining}</p>`:''}
  ${[0,1,2,3].map(i=>`<div class="stand18"><div><b class="sectorLetter">${"ABCD"[i]}</b> ${tr('sector34')} ${"ABCD"[i]}<small>${tr('coachLvl')} ${o.levels[i]+1}/18${o.increments[i]?` · +${money(o.increments[i])} ${tr('places18')}`:''}</small></div><strong>${money(o.costs[i])}</strong><button class="action18" ${o.allowed[i]?'':'disabled'} onclick="buildStand(${i})">${!o.increments[i]?'MAX':tr('buildStand')}</button></div>`).join('')}</div>`
 }
@@ -430,9 +430,9 @@ function mountArena142(previous,office=data.office){
   model?.dispose()
   return state
  }
- import('./stadium3d.js?v=166').then(({mount})=>{
+ import('./stadium3d.js?v=184').then(({mount})=>{
   if(!live||!root.isConnected)return
-  model=mount(root,office)
+  model=mount(root,{...office,title:office.title||data.club.title})
   const state=stop()
   const canvas=model.canvas
   canvas.setAttribute('aria-label',preview.getAttribute('aria-label'))

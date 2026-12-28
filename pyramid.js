@@ -107,7 +107,8 @@ function match(db,me,round,at,side,crew,weather){
  const game={sides,events,crew,weather}
  const score=events.at(-1).score.slice()
  if(home)score.reverse()
- const snapshot=JSON.stringify({...game,sides:home?sides.slice().reverse():sides,events:home?events.map(e=>({...e,side:e.side==null?undefined:1-e.side,score:e.score.slice().reverse()})):events})
+ const owners=[me.owner,manager?.owner||null]
+ const snapshot=JSON.stringify({...game,clubs:home?owners.reverse():owners,sides:home?sides.slice().reverse():sides,events:home?events.map(e=>({...e,side:e.side==null?undefined:1-e.side,score:e.score.slice().reverse()})):events})
  db.prepare('INSERT OR IGNORE INTO leagueGames(country,division,season,round,home,score,snapshot,finish) VALUES(?,?,?,?,?,?,?,?)').run(...key,JSON.stringify(score),snapshot,at)
  return game
 }
