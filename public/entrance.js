@@ -1,5 +1,5 @@
 // Use the broadcast clock so reopening a match resumes the current line.
-const welcomeMs41=6000, lineMs41=4000, entranceMs41=2*welcomeMs41+10*lineMs41
+const flightMs248=8000, welcomeMs41=6000, lineMs41=4000, entranceMs41=flightMs248+welcomeMs41+10*lineMs41
 function entrance41(game,now=Date.now()){
  const whistle=game.started+(game.key?entranceMs41:0)
  const remaining=whistle-now
@@ -7,7 +7,7 @@ function entrance41(game,now=Date.now()){
  const index=10-Math.ceil(remaining/lineMs41)
  if(index<0){
    const elapsed=Math.max(0,entranceMs41-remaining)
-   return elapsed<welcomeMs41?{index:-2,elapsed}:{index:-1,elapsed:elapsed-welcomeMs41}
+   return elapsed<flightMs248?{index:-2,elapsed}:{index:-1,elapsed:elapsed-flightMs248}
  }
  const side=game.sides[Math.floor(index/5)],line=index%5
  const elapsed=(10-index)*lineMs41-remaining

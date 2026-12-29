@@ -93,14 +93,15 @@ function freeze(db,g){
   const score=sides.map(t=>t?3:0)
   return {score,log:[],end:90,forfeit:true}
  }
+ sides[0].awayKit=false;sides[1].awayKit=true
  const seed=randomInt(0x100000000)
  engine.setWeather(sides,g.at,engine.weatherAt(seed,g.id))
- const events=engine.simulate(sides,seed,undefined,{noInjuries:true})
+ const events=engine.simulate(sides,seed,undefined,{noInjuries:true,cup:g.pool<0})
  const log=events.filter(e=>['shot','card','coachCard'].includes(e.type)).map(e=>({
   minute:e.minute,type:e.type,side:e.side,id:e.id,name:sides[e.side].players[e.id]?.name,
   goal:e.goal,yellow:e.yellow,red:!!e.dismissed||!!e.second,score:e.score
  }))
- return {log,score:events.at(-1).score,end:events.at(-1).minute}
+ return {shootout:events.at(-1).shootout,log,score:events.at(-1).score,end:events.at(-1).minute}
 }
 function complete(g,sim){
  const {score,log,forfeit}=sim
@@ -108,7 +109,8 @@ function complete(g,sim){
  const result={score,reds,forfeit}
  if(g.pool<0){
   let [x,y]=score
-  if(x===y){
+  if(x===y&&sim.shootout){result.penalties=sim.shootout.score;[x,y]=result.penalties}
+  else if(x===y){
    x=y=0
    for(let i=0;i<5||x===y;i++){x+=Number(randomInt(100)<75);y+=Number(randomInt(100)<75)}
    result.penalties=[x,y]
@@ -142,7 +144,7 @@ function viewGame(g,now){
  const sim=JSON.parse(g.events)
  if(g.result&&now>=at+duration){
   const {score,penalties,forfeit}=JSON.parse(g.result)
-  return {...view,done:true,score,penalties,forfeit,log:sim.log}
+  return {...view,done:true,score,penalties,forfeit,shootout:sim.shootout,log:sim.log}
  }
  let minute=0
  while(minute<sim.end&&engine.scheduledFraction(minute+1,sim.end)*duration<=now-at)minute++
@@ -193,7 +195,14 @@ function manage(db,user,premium,bot,r,now){
   }catch(e){db.exec('ROLLBACK TO tournamentAction; RELEASE tournamentAction');throw e}
  }
  const mail=db.prepare('SELECT t.id,t.host,t.title,t.size,t.format,t.wall,t.zone,t.days,m.post,m.state FROM tournamentMail m JOIN tournaments t ON t.id=m.cup WHERE m.owner=? ORDER BY m.post DESC').all(user)
- if(r.tourPage===false)return {mail}
+ if(r.tourPage===false){
+  const active=db.prepare(`SELECT g.* FROM tournamentMembers m JOIN tournamentGames g ON g.cup=m.cup
+    WHERE m.owner=? AND g.at<=? AND g.at>? AND g.events IS NOT NULL ORDER BY g.id`).all(user,now,now-duration)
+  return {mail,live:active.map(g=>{
+   const {id,home,away,minute,score,at}=viewGame(g,now)
+   return {id,home,away,minute,score,at}
+  })}
+ }
  const list=db.prepare('SELECT t.* FROM tournaments t JOIN tournamentMembers m ON m.cup=t.id WHERE m.owner=? ORDER BY t.id DESC').all(user)
  for(const c of list){
   c.names=members(db,c.id)

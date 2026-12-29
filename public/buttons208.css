@@ -1,0 +1,7 @@
+.bar nav button[data-section="7"] svg.antenna158{color:white!important}
+body button>svg.actionGlyph{
+ display:inline-block;width:1.1em;height:1.1em;flex:none;vertical-align:-.18em;
+ margin-inline-end:.36em;color:inherit;pointer-events:none;fill:none;stroke:currentColor
+}
+button:disabled>.actionGlyph{opacity:.65}
+body button.option.active>svg.actionGlyph{color:inherit}

@@ -33,7 +33,7 @@ function shieldArt(i,style){
   const fill=style?.shield??1
   const ink=style?.letter??0
   return `<path d="M32 3 61 12V34Q61 56 32 69Q3 56 3 34V12Z" fill="${palette[fill]}" stroke="#fff" stroke-width="3"/>
-  <text x="32" y="49" text-anchor="middle" font-family="Arial" font-weight="900" font-size="39" fill="${palette[ink]}" stroke="${kitInk(palette[ink])}" stroke-width="1.1" paint-order="stroke">${teams[i][0]}</text>`
+  <text x="32" y="49" text-anchor="middle" font-family="Arial" font-weight="900" font-size="39" fill="${palette[ink]}" stroke="${kitInk(palette[ink])}" stroke-width="1.1" paint-order="stroke">${esc(style?.title?.[0]||teams[i][0])}</text>`
 }
 function badge(i,style){
   if(i>0&&!style&&!seat48(i))return botMark48()
@@ -121,8 +121,10 @@ function transferRows(count,year=0){
    <div>${money(s.fee)}<small>${s.season<8?tr('sample')+' · ':''}${t(30)} ${season48(s.season)}</small></div></div>`).join('')
 }
 function trophy([year,league],index){
-  const title=league?division(league):t(13)
-  const label=title+(year?' · '+t(30)+' '+season48(year):' · '+(lang?'Preview':'Образец'))
+  const title=league?division(league):lang?t(13):'Кубок страны'
+  const reason=lang?terms('stages')[0]:league?'Первое место':'Победа в финале'
+  const detail=year?reason+' · '+t(30)+' '+season48(year):lang?'Preview':'Образец · пока не получено'
+  const label=title+' · '+detail
   const metal=[
     ['#935315','#fff5bd','#f2a332'],['#86460f','#fff8b3','#ffbd35'],
     ['#4e6586','#f1fbff','#99aecb'],['#7a3521','#ffd5a4','#d28051'],
@@ -142,20 +144,20 @@ function trophy([year,league],index){
     'M26 10H74V47Q74 67 50 74Q26 67 26 47Z'
   ][league]||'M22 12H78L64 65H36Z'
   const id='prize'+year+'-'+league+'-'+index
-  return `<button class="award" aria-label="${label}" title="${label}">
-   <svg viewBox="0 0 100 112">
+  return `<button type="button" class="award cup235" aria-label="${esc(label)}" style="--rim:${metal[2]};--glint:${metal[1]};--shade:${metal[0]}">
+   <svg aria-hidden="true" viewBox="0 0 100 112">
    <defs><linearGradient id="${id}">${[0,2,1,2,0,2,1].map((c,i)=>`<stop offset="${i/6}" stop-color="${metal[c]}"/>`).join('')}</linearGradient></defs>
    <g fill="url(#${id})">
    <path d="M42 64H58L56 82L74 92H26L44 82Z M24 95H76L82 106H18Z"/>
    ${league!==2?'<path fill="none" stroke="url(#'+id+')" stroke-width="6" d="M32 28Q-9 16 19 50L43 65M68 28Q109 16 81 50L57 65"/>':''}
    <path d="${shape}" stroke="${metal[1]}" stroke-width="1.3"/>
    <path d="M27 26L36 28Q36 50 48 66Q28 51 27 26Z" fill="#fff3"/>
-   <path d="M22 94H78L84 108H16Z" fill="#111826" stroke="${metal[2]}" stroke-width="2"/>
+   <path d="M25 94H75L79 108H21Z" fill="#111826" stroke="${metal[2]}" stroke-width="2"/>
    <rect x="33" y="97" width="34" height="8" rx="2"/>
    ${league===0?'<path d="M24 19Q50 -6 76 19Z"/><circle cx="50" cy="6" r="5"/>':league===1?'<path d="M21 17L16 3 37 12 50 1 63 12 84 3 79 17Z"/>':''}
    </g><path d="M31 32L37 51L44 60Z" fill="#fff9"/>
-   <text x="50" y="54" text-anchor="middle" fill="#482b15" font-size="${league>6?14:20}" font-weight="900">${league?['','I','II','III','IV','V','VI','VII','VIII'][league]||league:'★'}</text>
-   </svg><small>${year?season48(year):"–"}</small><span>${label}</span></button>`
+   <text x="50" y="54" text-anchor="middle" fill="#191820" stroke="${metal[1]}" stroke-width="1.6" paint-order="stroke" font-size="${league>6?15:22}" font-weight="900">${league?['','I','II','III','IV','V','VI','VII','VIII'][league]||league:'★'}</text>
+   </svg>${year?'<small>'+season48(year)+'</small>':''}<template><b>${esc(title)}</b>${esc(detail)}</template></button>`
 }
 function earned(){
  const awards=[]
@@ -176,6 +178,34 @@ function clubSidebar(){
     +card(t(34),standings()+'<button class="more" onclick="go(0,12)">'+t(38)+' →</button>',12)
     +card(tr('deals'),'<div class="recentDeals">'+transferRows(10)+'</div>'+more('allTransfers'),3)
     +card(tr('awards'),honoursPage(),13)
-    +card(tr('uniform'),`<div class="uniform">${kits()}${data.club.premium?
-      '<button class="editLink" onclick="editKit()">'+tr('chooseKit')+'</button>':'<small>'+tr('locked')+'</small>'}</div>`,11)
+
 }
+// A body-level tooltip remains visible beside narrow, clipped sidebars.
+let currentPrize237
+function hidePrize237(){
+ document.getElementById('prizeInfo237')?.remove()
+ currentPrize237=null
+}
+function showPrize237(e){
+ const button=e.target.closest?.('.cup235')
+ if(!button||currentPrize237===button)return
+ hidePrize237()
+ currentPrize237=button
+ const info=document.createElement('div')
+ info.id='prizeInfo237'
+ info.setAttribute('role','tooltip')
+ info.style.setProperty('--rim',button.style.getPropertyValue('--rim'))
+ info.append(button.querySelector('template').content.cloneNode(true))
+ document.body.append(info)
+ const r=button.getBoundingClientRect()
+ info.style.left=Math.max(6,Math.min(innerWidth-info.offsetWidth-6,r.left+(r.width-info.offsetWidth)/2))+'px'
+ info.style.top=(r.top>info.offsetHeight+r.height*.3+15?r.top-info.offsetHeight-r.height*.3-12:r.bottom+12)+'px'
+}
+for(const name of ['pointerover','focusin','click'])document.addEventListener(name,showPrize237)
+for(const name of ['pointerout','focusout'])document.addEventListener(name,e=>{
+ if(currentPrize237?.contains(e.target)&&!currentPrize237.contains(e.relatedTarget)&&e.pointerType!=='touch')hidePrize237()
+})
+document.addEventListener('pointerdown',e=>{if(!currentPrize237?.contains(e.target))hidePrize237()})
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hidePrize237()})
+window.addEventListener('scroll',hidePrize237,true)
+window.addEventListener('resize',hidePrize237)

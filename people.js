@@ -1,4 +1,4 @@
-const {randomFor,academySquad48}=require('./public/progression')
+const {randomFor,academySquad48,faceBase}=require('./public/progression')
 const countries=require('./public/countries')
 const pools=new Map(require('fs').readFileSync(__dirname+'/nationalNames.txt','utf8').trim().split(/\r?\n/).map(line=>[line.slice(0,2),line.slice(3).split('|').map(s=>s.split(' '))]))
 // Fictional game probabilities, independent draws per portrait.
@@ -21,7 +21,8 @@ function create(db,owner,seed,code,title,newTeam=true){
  const used=new Set(),faces=new Set()
  const exists=db.prepare('SELECT 1 FROM starterIdentity WHERE face=?')
  const known=db.prepare('SELECT 1 FROM starterIdentity WHERE name=?')
- function person(){
+ const bases=new Set()
+ function person(age){
   let name,face
   for(let i=0;;i++){
    name=pick(first)+(i>=32?' '+pick(first):'')+' '+pick(last)
@@ -30,12 +31,25 @@ function create(db,owner,seed,code,title,newTeam=true){
   used.add(name)
   const skin=pick(rand(100)<chance(code)?[1,2,4]:[0,3,5])
   // Match portrait()'s first draw so the tone travels with the face on transfers.
-  do face=1000000000+rand(1000000000)
-  while(randomFor(face*7331)(7)!==skin||faces.has(face)||exists.get(face))
+  // Roll once per player, independently of retries for a distinct base.
+  const bald=age!=null&&rand(100)===0
+  let retries=0
+  for(;;){
+   face=1000000000+rand(1000000000)
+   if(randomFor(face*7331)(7)!==skin||faces.has(face)||exists.get(face))continue
+   if(age!=null){
+    const base=faceBase(face),style=base%50
+    if((style>=46)!==bald)continue
+    if(++retries<100&&bases.has(base))continue
+    if(!bald&&retries<48&&(age<=20?style>=20:style>=40))continue
+    bases.add(base)
+   }
+   break
+  }
   faces.add(face)
   return {id:face,name,look:[skin,rand(6),rand(7),rand(4),rand(3),1,rand(4),rand(3),rand(2),rand(3),rand(5)]}
  }
- const staff=Array.from({length:9},person)
+ const staff=Array.from({length:9},()=>person())
  db.prepare('INSERT INTO clubPeople VALUES(?,?,?)').run(owner,title,JSON.stringify(staff))
  db.prepare('INSERT INTO clubs(owner,appearance) VALUES(?,?) ON CONFLICT(owner) DO UPDATE SET appearance=coalesce(appearance,excluded.appearance)').run(owner,JSON.stringify(person().look))
  if(!newTeam)return
@@ -43,7 +57,7 @@ function create(db,owner,seed,code,title,newTeam=true){
  const insert=db.prepare('INSERT INTO starterIdentity VALUES(?,?,?,?)')
  for(const key of Object.keys(team)){
   if(+key>25){delete team[key];continue}
-  const {name,id}=person()
+  const {name,id}=person(team[key].age)
   Object.assign(team[key],{name,face:id})
   insert.run(owner,+key,name,id)
  }
@@ -57,7 +71,7 @@ function create(db,owner,seed,code,title,newTeam=true){
   const p=require('./public/progression').basePlayer(2000000+(seed%500000)*3+k)
   if(roles.has(p.role))continue
   roles.add(p.role)
-  const {name,id:face}=person()
+  const {name,id:face}=person(p.age)
   candidates.push({...p,name,face,xp:0,specialty:require('./public/progression').specialtyFor(face,p.role)})
  }
  return candidates

@@ -150,7 +150,8 @@ function view(db,user,manager,now){
  }
  const lots=db.prepare(`SELECT a.*,o.amount myBid FROM auctions a LEFT JOIN offers o ON a.id=o.lot AND o.bidder=? WHERE closed IS NULL ORDER BY ends`).all(user).map(l=>{
    const player=team(l.seller).get(l.player)
-   return {...l,player,minimum:nextBid(l)}
+   const bidders=db.prepare('SELECT bidder FROM offers WHERE lot=? ORDER BY amount DESC').all(l.id).map(o=>o.bidder)
+   return {...l,player,bidders,minimum:nextBid(l)}
  }).filter(l=>l.player)
  let visitor=null
  if(typeof manager==='string'&&manager){

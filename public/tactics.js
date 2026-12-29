@@ -83,7 +83,7 @@ function field16(side,editable=false,selected=-1,stars=null,slot='home'){
    if(i<0)return editable?`<button type="button" class="free65" data-zone="${line}" data-x="${x}" title="${tr(skillKeys[line])} · ${rows[line].indexOf(x)+1}">＋</button>`:'<span></span>'
    const p=side.players[side.lineup[i]]
    if(!p)return ''
-   const token= `<button type="button" class="token16 ${selected===i?'chosen':''}" draggable="${editable}" data-place="${i}" title="${p.name} · ${position(p)}" ${editable?'':'tabindex="-1"'}><span>${miniPlayer(p,slot)}${trait34(p)}<b>${p.num}</b>${side.moves[i]?'<em>'+arrows16[side.moves[i]]+'</em>':''}</span>${editable?p.name:p.name.split(' ').at(-1)}${stars?`<small>★ ${stars[i].toFixed(1)}</small>`:''}</button>`
+   const token= `<button type="button" class="token16 ${selected===i?'chosen':''}" draggable="${editable}" data-place="${i}" title="${p.name} · ${position(p)}" ${editable?'':'tabindex="-1"'}><span>${pitchPortrait228(p,side,line,slot==='away',slot)}${side.moves[i]?'<em>'+arrows16[side.moves[i]]+'</em>':''}</span>${editable?p.name:p.name.split(' ').at(-1)}${stars?`<small>★ ${stars[i].toFixed(1)}</small>`:''}</button>`
    return token
  }).join('')}</div>`).join('')}${editable?tacticBar49(side):''}</div>`
 }
@@ -109,6 +109,8 @@ function mountTactics(cup){
  const fixture=allGames34().find(g=>g.fixture===(selectedFixture34||nextKey34(cup)))
  const seeds=cup?nationalSeeds():[]
  const tie=fixture?.cup?cupRounds29(seeds.map((c,i)=>({...c,seed:i+1,mine:c.id===0})),false).find(r=>r.length===fixture.cup)?.find(g=>g.a?.mine||g.b?.mine):null
+ team.awayKit=privateGame?privateGame.away===data.user:fixture?.round?leagueData(8).rounds[fixture.round-1]?.some(g=>g.away===0):tie?!!tie.b?.mine:!!fixture?.host&&fixture.host!==data.user
+ team.neutral=fixture?.cup===1
  const cupRival=tie?seeds[(tie.a.mine?tie.b:tie.a).seed-1]:cup?seeds[255-seeds.findIndex(s=>s.id===0)]:null
  const cupIndex=cup?128+seeds.indexOf(cupRival)+1:0
  let opponent=cup?cupIndex:fixture?.opponent??nextOpponent26(),tab=0,pick=1,highlight=false,sort128=''
@@ -162,6 +164,7 @@ function mountTactics(cup){
  }
  function overview(){
    const rival=rivalSheet(opponent)
+   rival.neutral=!!seat48(cup&&opponent>127?cupRival.id:opponent)?.derby235
    if(cup&&opponent>127)rival.name=cupRival.name
    const sides=[team,rival]
    return `<div class="tools"><b>${tr('overview7')}</b><select id="rival16">${cup?option16(cupIndex,cupRival.name,opponent):''}${leagueData(8).rounds.slice(0,15).map((r,i)=>{

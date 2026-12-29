@@ -146,12 +146,12 @@ else {
   return c.canvas
  }
  // The same front-row supporters stay in their seats between cheers.
- function supporter(c,club,x,d,variant,lift,t,motion,flag){
+ function supporter(c,club,x,d,variant,lift,t,motion,flag,hem){
   const skin=['#e6a16e','#b26c49','#ffbf8f','#d68c5b'][variant%4]
   const ink='#101322',kit=club.color,trim=kitInk(kit)
   const swing=t*(4.8+.18*Math.cos(variant))+variant
   const sway=motion*lift*Math.sin(swing)
-  const lean=3*sway,head=58-21*lift+Math.abs(sway)
+  const lean=hem?0:3*sway,head=hem?58-15*lift:58-21*lift+Math.abs(sway)
   c.save();c.translate(x,head);c.scale(d,1);c.lineCap='round'
   // Hips stay at the seat while the upper body leans with the pole.
   line(c,0,24,0,32,12,ink)
@@ -180,6 +180,11 @@ else {
    line(c,ex,ey,hx,hy,4,ink)
    line(c,ex,ey,hx,hy,2.8,skin)
    dot(c,hx,hy,2.5,ink);dot(c,hx,hy,2,skin)
+  }
+  if(hem){
+   for(const sign of [-1,1])arm(sign,sign*10,hem(x+d*sign*10)-head)
+   c.restore()
+   return
   }
   const raise=Math.max(0,(lift-.25)/.75)
   if(flag){
@@ -300,6 +305,32 @@ else {
   }
   c.restore()
  }
+ // Both pairs of hands follow the same lower edge as the cloth.
+ function bannerFans(c,club,cloth,cue,now,motion){
+  const t=cue?(now-cue.at)/1000:0
+  const p=Math.max(0,Math.min(1,t/.9,(5-t)/.85))
+  const lift=p*p*(3-2*p)
+  const hem=x=>70-34*lift+lift*(4*Math.sin(Math.PI*x/630)+motion*1.25*Math.sin(x*.041+t*3))
+  c.save();c.beginPath();c.rect(0,0,630,68);c.clip()
+  for(const d of [1,-1])supporter(c,club,315-297*d,d,d===1?2:3,lift,t,motion,null,hem)
+  if(lift){
+   cloth.clearRect(0,0,630,27)
+   fabric183(cloth,cue.banner,club.color)
+   const height=2+21*lift
+   for(let x=0;x<630;x+=2){
+    const phase=x*.095-t*4*motion
+    const h=height+lift*.7*Math.cos(phase),y=hem(x)-h
+    c.drawImage(cloth.canvas,x*2,0,4,54,x,y,2,h)
+    c.fillStyle='rgba(0,0,0,'+(.12+.12*Math.sin(phase))+')'
+    c.fillRect(x,y,2,h)
+   }
+   for(const x of [8,28,602,622]){
+    dot(c,x,hem(x),2.6,'#101322')
+    dot(c,x,hem(x),2,x<315?'#ffbf8f':'#d68c5b')
+   }
+  }
+  c.restore()
+ }
  customElements.define('stadium-stand',class extends HTMLElement{
   connectedCallback(){
    const clubs=JSON.parse(this.dataset.clubs)
@@ -330,13 +361,7 @@ else {
      }
     }
     c.restore()
-    const flag=active.find(e=>e.banner)
-    if(flag){
-     const t=(now-flag.at)/1000
-     cloth.clearRect(0,0,630,27)
-     fabric183(cloth,flag.banner,clubs[0].color,t)
-     wave183(c,cloth.canvas,t)
-    }
+    if(times.some(e=>e.banner))bannerFans(c,clubs[0],cloth,active.find(e=>e.banner),now,motion)
     if(!active.length){
      const next=times.find(e=>e.at>now)
      if(next)this.timer=setTimeout(draw,next.at-now)

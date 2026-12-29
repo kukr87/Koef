@@ -1,0 +1,24 @@
+.bust228{display:block;width:73px;pointer-events:none;filter:drop-shadow(0 2px 2px #00191199)}
+.bust228>svg.portrait{display:block;width:100%;height:auto;aspect-ratio:230/234;overflow:hidden}
+.teamPitch{container-type:inline-size}
+.teamPitch .bust228{width:clamp(36px,13cqw,73px)}
+.pitchWrap .fullPitch{min-height:clamp(334px,64cqw,590px)}
+.fullPitch .bust228{width:clamp(27px,7.5cqw,73px)}
+.fullPitch .groundPlayer>div,.teamPitch .token16>span{margin-bottom:1px}
+.fullPitch .groundPlayer>span{background:#101a22e8;border-radius:4px;margin:auto;width:fit-content;max-width:98%;padding:1px 4px}
+.fullPitch .groundPlayer :is(.yellow27,.red27),.teamPitch .token16 :is(.yellow27,.red27){position:absolute;top:1px;left:0;right:auto;width:10px;height:15px;border:1px solid #fff9}
+.fullPitch .sent228 .bust228{filter:grayscale(1);opacity:.52}
+.fullPitch .sent228>span{color:#ff9999}
+@container (max-width:500px){
+ .fullPitch .groundPlayer .trait34,.teamPitch .token16 .trait34{width:14px;height:14px;left:-4px}
+ .fullPitch .groundPlayer .trait34 svg,.teamPitch .token16 .trait34 svg{width:11px;height:11px}
+ .fullPitch .groundPlayer>div>b,.teamPitch .token16>span>b{font-size:9px;min-width:14px;right:-4px;padding:1px}
+}
+@container (max-width:500px){
+ .fullPitch .groundPlayer :is(.yellow27,.red27),.teamPitch .token16 :is(.yellow27,.red27){left:-4px;width:8px;height:11px;top:0}
+ .fullPitch .groundPlayer em{right:-4px;padding:1px;font-size:9px}
+ .fullPitch .groundPlayer>span{font-size:9px;padding:1px 2px}
+}
+.teamPitch .token16.chosen .bust228{
+ filter:drop-shadow(1px 0 white) drop-shadow(-1px 0 white) drop-shadow(0 1px white) drop-shadow(0 -1px white) drop-shadow(0 2px 2px #00191199);
+}

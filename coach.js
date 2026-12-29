@@ -110,8 +110,20 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
        if(game.at>=at||game.at<at-7*dayMS)continue
        for(const [id,n] of trainingMinutes([game],6))side.weekMinutes[id]=(side.weekMinutes[id]||0)+n
      }
-     const shared=state.live?.key===key?state.live:!index&&seat&&seat.season===number&&scheduled?pyramid.match(db,seat,serial,at,side,crew,weather):null
+     if(db.prepare("SELECT 1 FROM sqlite_master WHERE name='clubCity'").get())Object.assign(side,db.prepare("SELECT city,country FROM clubCity WHERE owner=?").get(user))
+     const shared=state.live?.key===key?state.live:!index&&seat&&seat.season===number&&scheduled?pyramid.match(db,seat,serial,at,side,crew,weather,state.fans):null
      const sides=shared?.sides||[side,engine.rival(opponent)]
+     if(!shared&&!index)side.awayKit=!(((serial-1)%15%2===0)!==(serial>15))
+     if(!shared&&index){
+       const stage=serial-30
+       const {nationalSeeds,cupRounds29}=require('./public/competition')
+       const cal=fixtures.calendar(kickoff,at-fixtures.duration,zone)
+       const scores=Object.fromEntries(Object.entries(state.appearances).filter(([k])=>k.startsWith(number+'-')).map(([k,g])=>[k.split('-')[1],g.score]))
+       const tie=cupRounds29(nationalSeeds().map((c,i)=>({...c,seed:i+1,mine:c.id===0})),false,cal,scores).find(r=>r.length===stage)?.find(g=>g.a?.mine||g.b?.mine)
+       side.awayKit=!!tie?.b?.mine
+       side.neutral=stage===1
+     }
+     if(!shared)sides[1].awayKit=!side.awayKit
      if(!shared)engine.setWeather(sides,at-fixtures.duration,weather)
      if(shared){
        crew=shared.crew
@@ -119,12 +131,14 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
        lineup=sides[0].lineup
        order={...order,zones:sides[0].zones,effort:sides[0].effort}
      }
+     const venue=shared?.venue||(!sides[0].awayKit&&profile?require('./matchDay').venueInfo(db,user,at-fixtures.duration,state.fans):undefined)
+     if(venue)attendanceInfo={capacity:venue.capacity,crowd:venue.crowd}
      if(live){
-       state.live={key,formation,lineup,subs,order,sides,crew,weather:shared?.sides[0].weather??weather,at,events:shared?.events}
+       state.live={key,venue,formation,lineup,subs,order,sides,crew,weather:shared?.sides[0].weather??weather,at,events:shared?.events||engine.simulate(sides,at,crew,{cup:!!index})}
        return
      }
      delete state.live
-     const events=shared?.events||engine.simulate(sides,at,crew)
+     const events=shared?.events||engine.simulate(sides,at,crew,{cup:!!index})
      const end=engine.atMinute(sides,events,events.at(-1).minute)
      state.bans[index?'cup':'league']=events.filter(e=>e.type==='card'&&e.dismissed&&e.side===0).map(e=>e.id)
      state.lastXI={at,formation,lineup,zones:sides[0].zones,bench:sides[0].bench}
@@ -134,11 +148,17 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
        saves:events.filter(e=>e.type==='shot'&&e.side===1&&!e.goal&&!e.offside&&!e.variant).length,
        stars:Object.fromEntries([...end.sides[0].lineup.map((id,i)=>[id,end.stats[0].stars[i]]),...(end.stats[0].departed||[]).map(p=>[p.id,p.stars])])}
 
+     summary.injuries=events.filter(e=>e.type==='injury'&&e.side===0).map(e=>({id:e.out,name:sides[0].players[e.out].name,until:at+e.recoveryHours*3600000}))
      if(scheduled)publicView=end
      if(scheduled)require('./officials').record(db,user,user+':'+key,number,serial,events,crew,at)
      score=events.at(-1).score.slice()
      if(index&&number){
-       if(score[0]===score[1])score[(at/dayMS|0)%2]++
+       if(score[0]===score[1]){
+         const series=events.at(-1).shootout??=engine.shootout(end.sides,at)
+         summary.penalties=series.score
+         summary.regulation=score.slice()
+         score[series.score[0]>series.score[1]?0:1]++
+       }
        if(score[0]<score[1])state.eliminated[number]=true
      }
      changes=events.filter(e=>e.side===0&&(e.dismissed||['injury','sub'].includes(e.type))).map(e=>({minute:e.minute,out:e.dismissed?e.id:e.out,in:e.dismissed?null:e.id}))
@@ -151,10 +171,10 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
      state.fans=Math.max(0,state.fans+add)
      state.growth.unshift({date:at,add,count:state.fans,key})
      const round=Number(key.match(/\d+$/)[0])
-     const home=index?round%2===0:seat&&seat.season===number?require('./public/competition').pairings48(round-1,seat.slot%16)[0].home===0:((round-1)%15%2===0)!==(round>15)
+     const home=index?!publicView?.sides[0].awayKit:seat&&seat.season===number?require('./public/competition').pairings48(round-1,seat.slot%16)[0].home===0:((round-1)%15%2===0)!==(round>15)
      if(home&&profile){
-       const capacity=10000+get('SELECT coalesce(sum(coalesce(seats,CASE WHEN stand%2=0 THEN 1500 ELSE 2500 END)),0) n FROM builds WHERE owner=? AND started<=?',at).n
-       const attendance=Math.min(capacity,Math.round(state.fans*2.5+capacity*.25))
+       const capacity=attendanceInfo?.capacity??10000+get('SELECT coalesce(sum(coalesce(seats,CASE WHEN stand%2=0 THEN 1500 ELSE 2500 END)),0) n FROM builds WHERE owner=? AND started<=?',at-fixtures.duration).n
+       const attendance=attendanceInfo?.crowd??Math.min(capacity,Math.round((state.fans-add)*2.5+capacity*.25))
        run("INSERT OR IGNORE INTO ledger VALUES(?,'tickets',?,?)",at,attendance*25)
        summary.attendance=attendance
        attendanceInfo={capacity,crowd:attendance}
@@ -309,6 +329,7 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
  staffing(now)
  const seasonNumber=fixtures.calendar(kickoff,now,zone).number
  const scores=Object.fromEntries(Object.entries(state.appearances).filter(([key])=>key.startsWith(seasonNumber+'-')).map(([key,g])=>[key.split('-')[1],g.score]))
+ for(const [key,g] of Object.entries(state.appearances))if(g.penalties&&key.startsWith(seasonNumber+'-'))scores['pens'+key.split('-')[1]]=g.penalties
  for(const [key,g] of Object.entries(state.appearances))if(g.at<now-fixtures.season)delete state.appearances[key]
  if(bot)state.next=nextSession(now,zone)
  if(action==='schedule')Object.assign(state,{skill,intensity})

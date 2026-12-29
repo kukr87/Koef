@@ -31,8 +31,7 @@ function minute16(game){
  while(minute<fullTime47(game)&&time32(game,minute+1)<=elapsed)minute++
  return minute
 }
-function liveLink16(){
- const game=currentDemo()
+function liveLink16(game=currentDemo()){
  if(!game||finished47(game))return ''
  const minute=minute16(game)
  const score=game.events.filter(e=>e.minute<=minute).at(pending20(game,minute)?-2:-1).score
@@ -131,7 +130,7 @@ function call16(event,sides){
 function liveScore16(view,minute){
  const {score,sides,stats}=view
  const club=i=>`<div>${fixtureBadge20(sides[i])}${sides[i].name}<small>${sides[i].formation}${minute!==null||data.club.premium?' · '+stats[i].total.toFixed(1):''}</small></div>`
- return `<div class="liveScore16">${club(0)}<div><b>${score.join(' : ')}</b><small>${view.log.at(-1)?.type==='end'?tr('complete'):minute===null?tr('demoGame'):'LIVE · '+clockLabel47(minute)+'′'}</small></div>${club(1)}</div>`
+ return `<div class="liveScore16">${club(0)}<div><b>${score.join(' : ')}</b><small>${view.log.at(-1)?.type==='end'?tr('complete'):minute===null?tr('demoGame'):'LIVE · '+clockLabel47(minute)+'′'}</small></div>${club(1)}</div>${series235(view)}`
 }
 function demoLaunch16(){
  const game=currentDemo()
@@ -161,7 +160,7 @@ function liveMain16(state=liveView16()){
  const intro=entrance41(state.game)
  let body=''
  if(liveTab16===1)body=timeline48(state.game,view,minute,state.pending)
- else if(intro)body=intro.side?lineCards41(intro):intro.index===-2?weather47(state.game):refereeCards44(state.game)
+ else if(intro)body=intro.side?lineCards41(intro):intro.index===-2?`<div class="flight235"><b>${esc(state.game.stadium)} · ${state.game.temp} °C</b></div>`:refereeCards44(state.game)
  else{
    const highlight=review48(state.game,log.at(-1))||GoalReplay.overlay(state.game,log.at(-1))||highlight45(state.game,log)
    body=sharedPitch(sides,stats,'live',stands51(state.game,sides),highlight)
@@ -182,13 +181,14 @@ function liveAside16(state=liveView16()){
 }
 function refresh16(){
  const beacon=document.getElementById('beacon16')
- if(beacon)beacon.innerHTML=liveLink16()
+ if(beacon){header235()}
  const main=document.getElementById('demo16')
  if(!main)return
  const state=liveView16()
  if(main.querySelector('.timeline48 input:active')&&state.minute!==null&&!finished47(state.game))return
  const log=main.querySelector('.log16')?.scrollTop
  main.outerHTML=liveMain16(state)
+ mountFlight235()
 
  if(log&&document.querySelector('.log16'))document.querySelector('.log16').scrollTop=log
  const aside=document.getElementById('liveAside16')
@@ -204,7 +204,7 @@ setInterval(()=>{
  const tick=minute+':'+pending20(game,minute)+':'+phase32(game,minute)
  if(beacon&&beacon.dataset.minute!==tick){
    beacon.dataset.minute=tick
-   beacon.innerHTML=liveLink16()
+   header235()
  }
  if(page===15&&finished47(game)&&document.querySelector('.demoLaunch16')===null&&document.querySelector('.center .liveLink16'))render()
  const main=document.getElementById('demo16')

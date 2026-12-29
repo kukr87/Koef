@@ -178,9 +178,39 @@ const MatchEngine=(()=>{
    return {z,total:z.reduce((a,b)=>a+b,0),stars}
  }
  function share(a,b){return a+b?a/(a+b):.5}
+ function venue(teams){
+   const [a,b]=teams
+   if((a.awayKit==null&&b.awayKit==null&&a.home==null&&b.home==null)||a.neutral||b.neutral||(a.city!=null&&a.city!==''&&a.city===b.city&&a.country===b.country))return [1,1]
+   return a.home===false||b.home===true||a.awayKit||b.awayKit===false?[.85,1.15]:[1.15,.85]
+ }
+ function penaltyChance(p,k){
+   const xp=share(p.xp||0,k.xp||0),skill=share(p.skills[6],k.skills[6])
+   return Math.max(.01,Math.min(.99,.6*xp+.4*skill))
+ }
+ function shootout(sides,seed){
+   const rng=random(seed^0x1a2932),score=[0,0],kicks=[]
+   const lists=sides.map(t=>t.lineup.filter(id=>!t.dismissed?.includes(id)).map(id=>t.players[id]))
+   const keepers=lists.map((list,i)=>list.find(p=>p.id===sides[i].lineup[0])||list.reduce((a,b)=>a.skills[0]>=b.skills[0]?a:b))
+   const n=Math.min(...lists.map(l=>l.length))
+   const order=lists.map((l,i)=>l.slice().sort((a,b)=>Number(b.id===sides[i].taker)-Number(a.id===sides[i].taker)||penaltyChance(b,keepers[1-i])-penaltyChance(a,keepers[1-i])).slice(0,n))
+   for(let r=0;;r++){
+     for(let side=0;side<2;side++){
+       const p=order[side][r%n],k=keepers[1-side],chance=penaltyChance(p,k)
+       const goal=rng(1000000)<chance*1000000
+       score[side]+=Number(goal)
+       kicks.push({side,id:p.id,keeper:k.id,chance,goal})
+       const left=4-r
+       if(r<5&&(score[0]>score[1]+left+1-side||score[1]>score[0]+left))return {score,kicks}
+     }
+     if(r>=4&&score[0]!==score[1])return {score,kicks}
+   }
+ }
  function preview(teams,minute=0,score=[0,0]){
    const stats=teams.map((team,i)=>{
      const result=rate(team,minute)
+     result.z=result.z.slice()
+     result.z[3]*=venue(teams)[i]
+     result.total=result.z.reduce((a,b)=>a+b,0)
      result.counter=team.tactic===2
      const lead=score[i]-score[1-i]
      if(lead>=2&&team.effort!==2&&!team.keepAttacking){
@@ -356,7 +386,7 @@ const MatchEngine=(()=>{
      return {finish,due:sum>=1-1e-10,refund:()=>{bucket.balance=sum}}
    }
  }
- function simulate(input,seed,crew,{noInjuries=false}={}){
+ function simulate(input,seed,crew,{noInjuries=false,cup=false}={}){
    const refs=typeof module==='undefined'?Officials:require('./officials')
    const justice=typeof module==='undefined'?Justice:require('./justice')
    crew??=refs.assignment('GB',1,8,seed>>>0)
@@ -635,6 +665,7 @@ const MatchEngine=(()=>{
      if(minute===45)record(minute,'half')
    }
    record(90+late.added,'end',{added:late.added,upset:unlucky>=0&&score[unlucky]<score[1-unlucky]})
+   if(cup&&score[0]===score[1])events.at(-1).shootout=shootout(teams,seed)
    return events
  }
  function atMinute(input,events,minute){
@@ -660,6 +691,6 @@ const MatchEngine=(()=>{
    if(finished)summary.stats.forEach((s,i)=>s.departed=departed[i])
    return {sides,log,score:log.at(-1).score,attempts,...summary}
  }
- return {conversion,coachTemper,touchline,upsetSide,finishingPool,yellowTarget,specialtyPool,xpChance,moodAfter,experienceGain,scheduledFraction,weatherAt,temperatureAt,setWeather,matchSkills,redLimit,stoppage,counterLevel,tacticLevel,centerPercent,directionBonus,counterQuota,playerStars,midfield,standard,rival,playedMinutes,injuryRisk,recoveryHours,layout,valid,rate,preview,simulate,atMinute,share}
+ return {venue,penaltyChance,shootout,conversion,coachTemper,touchline,upsetSide,finishingPool,yellowTarget,specialtyPool,xpChance,moodAfter,experienceGain,scheduledFraction,weatherAt,temperatureAt,setWeather,matchSkills,redLimit,stoppage,counterLevel,tacticLevel,centerPercent,directionBonus,counterQuota,playerStars,midfield,standard,rival,playedMinutes,injuryRisk,recoveryHours,layout,valid,rate,preview,simulate,atMinute,share}
 })()
 if(typeof module!=='undefined')module.exports=MatchEngine

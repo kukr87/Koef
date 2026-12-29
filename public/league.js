@@ -93,7 +93,7 @@ function switchLeague119(code,group){
  go(0,12,{code,group})
 }
 function leaguePage(){
- return (viewedLeague119?groupTable120():leagueTable(leagueYear))+(leagueYear===8?`<article class="rounds">${roundPanel(currentRound26(leagueSchedule170()))}${roundPanel(currentRound26(leagueSchedule170())+1)}</article>`+leagueCalendar34():'')+
+ return (viewedLeague119?groupTable120():leagueTable(leagueYear))+(leagueYear===8?`<article class="rounds">${roundPanel(currentRound26(leagueSchedule170()))}${roundPanel(currentRound26(leagueSchedule170())+1)}</article>`+news235()+leagueCalendar34():'')+
   `<article class="leagueChat"><h2>${icon(5)}${tr('leagueChat')}</h2>
     <form onsubmit="submitData(event,'post')"><input type="hidden" name="target" value="#league">${input('msg',47)}<button>${t(49)}</button></form><div class="chatStream">${chatStream()}</div></article>`
 }
@@ -146,7 +146,7 @@ function leagueAside(){
   const sorted=leagueData(leagueYear).table.map(c=>({...c,rating:teamRating34(c.id)})).sort((a,b)=>b.rating-a.rating)
   return card(tr('scorers'),scorers(leagueYear),14)+saves34()+
     card(tr('teamRanks'),sorted.map((c,i)=>`<div class="teamRating"><span>${i+1}</span>${badge(c.id)}${team127(c.id)}<b>${c.rating.toLocaleString(locale(),{minimumFractionDigits:1,maximumFractionDigits:1})}</b></div>`).join(''),12)+
-    roundStars107()+leagueHistory63()
+    roundStars107()+counts235()+leagueHistory63()
 }
 
 function roundStars107(){
@@ -217,7 +217,7 @@ function groupAside120(){
  const sorted=sides.map((s,id)=>({id,rating:ratings[id]??MatchEngine.rate(s).total})).sort((a,b)=>b.rating-a.rating)
  return card(tr('scorers'),top('goal'),14)+card('🧤 '+tr('saves34'),top('save'))+
  card(tr('teamRanks'),sorted.map(({id,rating},i)=>`<div class="teamRating"><span>${i+1}</span>${groupBadge120(id)}${team127(id,true)}<b>${rating.toLocaleString(locale(),{minimumFractionDigits:1,maximumFractionDigits:1})}</b></div>`).join(''),12)+
- (stars.length?starsCard120(round,stars,groupBadge120):'')+leagueHistory63()
+ (stars.length?starsCard120(round,stars,groupBadge120):'')+counts235()+leagueHistory63()
 }
 
 function statusSlot122(id){

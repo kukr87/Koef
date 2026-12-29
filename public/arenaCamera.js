@@ -4,6 +4,7 @@ function stadiumGrowth150({levels,roof,capacity}){
  return levels.map(n=>n<=5?n*8/140:(40+(n-5)*50/6)/140)
 }
 // A rectangular pitch transitions to a square perimeter over the first tier.
+function roofEdge225(size){return 59+.18*(16+32*size)}
 function standPoint154(radius,side,t){
  const x=radius,z=radius-19*Math.max(0,1-(radius-56)/14.5)
  const k=1-2*t
@@ -11,12 +12,28 @@ function standPoint154(radius,side,t){
 }
 if(typeof module!=='undefined')module.exports={standPoint154,stadiumGrowth150,orbit150}
 
+function seatLetters224(office,sector,rows){
+ if(office.crowd!=null)return
+ const colors=[null,[0xffd350],[0xffffff,0xff4539],[0xffffff]][office.decor?.seats]
+ let mask
+ if((sector===1||sector===3)&&colors&&office.title){
+  const pad=document.createElement('canvas');pad.width=190;pad.height=rows
+  const pen=pad.getContext('2d')
+  pen.scale(1.65,1);pen.font='900 '+Math.floor(rows*1.13)+'px Arial';pen.textAlign='center';pen.textBaseline='middle'
+  if(office.roof){pen.translate(0,rows*.39);pen.scale(1,.58)}
+  pen.fillText(office.title.toUpperCase(),95/1.65,rows*.54,(office.roof?126:172)/1.65)
+  mask=pen.getImageData(0,0,190,rows).data
+ }
+ if(mask)return (col,j)=>mask[((rows-1-j)*190+col)*4+3]>85?colors[Math.floor(col*colors.length/190)]:null
+}
+
 // A small projected scene starts immediately and remains usable without WebGL.
 function arenaPreview150(canvas,office){
  canvas.width=800
  canvas.height=472
  const ctx=canvas.getContext('2d')
  const {cos,sin,PI}=Math,levels=stadiumGrowth150(office),size=Math.min(...levels)
+ const letters=levels.map((_,i)=>seatLetters224(office,i,14))
  const lots=[]
  for(let i=-8;i<=8;i++)for(let j=-7;j<=7;j++){
   if(Math.abs(i)<5&&Math.abs(j)<4)continue
@@ -68,7 +85,18 @@ function arenaPreview150(canvas,office){
     band('#9ad0ef',r,h-2,r,h-1)
     if(i%5===0)band('#ffcc66',r,3,r,4)
    }
-   if(office.roof)band(i%2?'#a6bed3':'#dbe6ec',59,h+2,r,h+5)
+   const letter=letters[Math.floor(i/20)]
+   if(letter)for(let col=Math.ceil(i%20*9.5);col<(i%20+1)*9.5;col++)for(let j=0;j<14;j++){
+    const c=letter(col,j)
+    if(c==null)continue
+    const u=i-i%20+col/9.5
+    const seat=(v,n)=>p(v,56+(r-2-56)*n/14,1+(h-2)*n/14)
+    poly('#'+c.toString(16).padStart(6,'0'),seat(u,j),seat(u+.11,j),seat(u+.11,j+1),seat(u,j+1))
+   }
+   if(office.roof){
+    band(i%2?'#a6bed3':'#dbe6ec',roofEdge225(size),h+2,r,h+5)
+    if(office.decor?.evening)band(office.decor.lights===2?'#ffce73':'#eaffff',roofEdge225(size),h+2,roofEdge225(size),h+.7)
+   }
   }
  }
 }
@@ -135,4 +163,33 @@ function dispose(){
 show(az,el)
 run(true)
 return dispose
+}
+
+// Each stand represents a scaled sample of its seats. Fill adjacent pairs first.
+function stands239(rows,ratio,sector,kickoff=0){
+ const count=rows*190, seats=new Uint8Array(count)
+ const target=Math.round(count*ratio)
+ if(!target)return seats
+ if(target===count)return seats.fill(1)
+ const random=randomFor(Math.floor(kickoff/1000)+sector*100003)
+ const pairs=Array.from({length:count/2},(_,i)=>2*i)
+ for(let i=0;i<target;i+=2){
+  const pos=random(pairs.length),seat=pairs[pos]
+  pairs[pos]=pairs.at(-1)
+  pairs.pop()
+  seats[seat]=1
+  if(i+1<target)seats[seat+1]=1
+ }
+ return seats
+}
+
+// Sectors B and D run along the touchlines. A and C are behind the goals.
+function standFill246({crowd=0,capacity,sectorSeats,levels}){
+ // Older replays have construction levels but no sector totals.
+ const seats=sectorSeats||levels?.map((n,i)=>2500+n*(i%2?2500:1500)+500*((n>=11)+(n>=17)))||[1,1,1,1]
+ const sides=seats[1]+seats[3],ends=seats[0]+seats[2]
+ const spectators=crowd*(sides+ends)/capacity
+ const side=Math.min(1,Math.max(0,spectators/sides))
+ const end=Math.min(1,Math.max(0,(spectators-sides)/ends))
+ return [end,side,end,side]
 }

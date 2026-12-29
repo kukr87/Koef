@@ -10,17 +10,18 @@ const sides=['5-3-2','3-5-2'].map((formation,i)=>{
 })
 for(const scheduled of [true,false]){
  test('Starting elevens follow formation and broadcast clock, scheduled='+scheduled,()=>{
-   const game={sides,key:scheduled?'league':undefined,started:scheduled?0:52000}
+   const game={sides,key:scheduled?'league':undefined,started:scheduled?0:54000}
    const at=t=>context.entrance41(game,t)
-   assert.equal(at(5999).index,-2)
-   assert.equal(at(6000).index,-1)
-   const segments=Array.from({length:10},(_,i)=>at(12000+i*4000))
+   assert.equal(at(7999).index,-2)
+   assert.equal(at(8000).index,-1)
+   assert.equal(at(13999).index,-1)
+   const segments=Array.from({length:10},(_,i)=>at(14000+i*4000))
    assert.deepEqual(segments.map((s,i)=>s.coach?i:null).filter(i=>i!=null),[4,9])
    const lines=segments.filter(s=>s.players)
    assert.deepEqual(lines.map(l=>l.players.length),[1,5,3,2,1,3,5,2])
    assert.deepEqual(lines.flatMap(l=>l.players),sides.flatMap(s=>s.lineup.map(id=>s.players[id])))
-   assert.equal(at(51999).elapsed,3999)
-   assert.equal(at(52000),null)
+   assert.equal(at(53999).elapsed,3999)
+   assert.equal(at(54000),null)
  })
 }
 

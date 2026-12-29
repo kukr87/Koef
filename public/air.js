@@ -57,7 +57,7 @@ function speech20(game,view,quiet,pre=null){
  const shot=last.type==='shot'
  const [intro,outcome,flag]=shot?shotText24(last,view.sides[last.side]):[pre?pre.words||(crew?officials:preface):call16(last,view.sides),'','']
  const type=(s,start,speed)=>[...s].map((char,i)=>`<span class="typed22" style="animation-delay:${Math.round(start+i*speed-elapsed)}ms">${esc(char)}</span>`).join('')
- const step=last.type==='coachCard'?Math.min(32,2700/intro.length):shot?1150/intro.length:pre?Math.min(58,((pre.words?lineMs41:welcomeMs41)-500)/intro.length):32
+ const step=last.type==='coachCard'?Math.min(32,2700/intro.length):shot?1150/intro.length:pre?Math.min(58,((pre.words?lineMs41:pre.index===-2?flightMs248:welcomeMs41)-500)/intro.length):32
  const decision=reveal22+1600
  const text=type(intro,0,step)+(elapsed>=reveal22?type(outcome,reveal22,Math.min(26,1300/outcome.length))+type(flag,decision,26):'')
  const speechEnd=!shot||elapsed<reveal22?intro.length*step:elapsed<decision?reveal22+outcome.length*26:decision+flag.length*26
@@ -151,11 +151,16 @@ function launchDemo(index=0,scheduled=null){
      own.awayKit=round?leagueData(8).rounds[Number(round[1])-1]?.some(g=>g.away===0):pair[1].id===0
      sides.find(t=>t!==own).awayKit=!own.awayKit
    }
+   if(scheduled?.fixture?.match(/^cup-\d+-1$/))sides[0].neutral=true
    if(!scheduled)attachWorkload24(sides,started,previous)
    const host=((previous?.host??Math.floor(Math.random()*hosts20.length))+1+randomFor(started)(hosts20.length-1))%hosts20.length
    if(previous)results31(assignment31(previous),previous)
    const crew=live?.crew||(scheduled?Officials.assignment('GB',1,8,started>>>0):assign31())
-   game={key:scheduled?.key,crew,owner:data.user,index,host,weather,temp,started,sides,events:live?.events||MatchEngine.simulate(sides,scheduled?started+7200000+(scheduled.cup?0:data.schedule.group||0):started,crew),capacity,stadium:pair[0].id===0?data.club.stadium||'Northbridge Arena':pair[0].name+' Arena',crowd:attendanceFor({started,capacity}).crowd}
+   game={key:scheduled?.key,crew,owner:data.user,index,host,weather,temp,started,sides,events:live?.events||MatchEngine.simulate(sides,scheduled?started+7200000+(scheduled.cup?0:data.schedule.group||0):started,crew,{cup:!!scheduled?.cup}),capacity,stadium:pair[0].id===0?data.club.stadium||'Northbridge Arena':pair[0].name+' Arena',crowd:attendanceFor({started,capacity}).crowd}
+   if(live?.venue){
+     const {capacity,crowd,stadium}=live.venue
+     Object.assign(game,{venue:live.venue,capacity,crowd,stadium})
+   }
  }
  selectedReport=0
  game16=game

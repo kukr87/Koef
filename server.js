@@ -43,6 +43,7 @@ const pyramid=require('./pyramid');pyramid.setup(db)
 db.exec(`UPDATE posts SET target=(SELECT '#league:'||country||':'||(slot>>4) FROM leagueSeats WHERE owner=author)
  WHERE target='#league' AND EXISTS(SELECT 1 FROM leagueSeats WHERE owner=author)`)
 const directory=require('./directory')
+const matchDay=require('./matchDay');matchDay.setup(db)
 const matchDirectory=require('./matchDirectory')
 matchDirectory.setup(db)
 const world89=require('./world')
@@ -82,6 +83,10 @@ const token=()=>randomBytes(24).toString('hex')
 require('http').createServer(async(req,res)=>{
 try{
 const path=req.url.split('?')[0]
+if(/^\/faces\/(?:0|[1-9]\d?|1\d\d)\.webp$/.test(path)&&fs.existsSync('public'+path)){
+ res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'public,max-age=2592000'})
+ return fs.createReadStream('public'+path).pipe(res)
+}
 if(/^\/flags\/[A-Z]{2}\.svg$/.test(path)&&fs.existsSync('public'+path)){
  res.setHeader('Content-Type','image/svg+xml')
  res.setHeader('Cache-Control','public,max-age=86400')
@@ -204,7 +209,14 @@ const now=Date.now(),request=JSON.parse(raw)
 if(action==='complain')return send(admin.complain(db,user,request,now))
 auction.settle(db,now)
 if(action==='demoRef')return send({id:matchDirectory.demo(db,user,request.started,now)})
-if(action==='matchReport'&&Number.isSafeInteger(request.id))return send({link:matchDirectory.resolve(db,request.id),report:require('./reports').read(db,request.id)})
+if(action==='venue235'&&typeof request.owner==='string')return send(matchDay.venueInfo(db,request.owner,now)||{})
+if(['matchReport','interview235'].includes(action)&&Number.isSafeInteger(request.id)){
+ const link=matchDirectory.resolve(db,request.id)
+ if(action==='interview235'&&(typeof request.message!=='string'||admin.restriction(db,user,'publish','')))return send({error:1})
+ const preview=matchDay.preview(db,link,user,now,action==='interview235'?request.message:undefined)
+ if(action==='interview235')return send(preview?{preview}:{error:1})
+ return send({link,preview,report:require('./reports').read(db,request.id)})
+}
 if(action==='reference')return send({link:directory.resolve(db,request.kind,request.id)||null})
 if(action==='profileCity'){
  const code=get('SELECT country FROM offices WHERE owner=?',user)?.country
@@ -317,14 +329,24 @@ if(['list','delist','raise'].includes(action)){
  office=offices.office(db,user,{},now,bot,auction.finance(db,user))
 }
 if(office.error)return send(office)
+office.staffOptions=Array.from({length:6},(_,job)=>{
+ const contract=office.contracts.find(c=>c.job===job)
+ const index=job===5?0:job+4
+ if(contract?.person){
+  contract.person=JSON.parse(contract.person)
+  if(club.staff)club.staff[index]=contract.person
+ }
+ return contract?null:require('./contracts').candidates(user,job,office.country,club.staff?.[index])
+})
 const head109=office.contracts.find(c=>c.job===5)
 Object.assign(coach,{level:head109?.level||1,leadership:head109?.leader||1,temper:head109?.temper??null})
 office.decor=readDecor(user,now)
 office.seats=pyramid.arrange(db,schedule.number)
 const clubStyles=new Map(all(`SELECT l.owner,p.title,o.region,c.id clubId,i.shield,i.letter,e.design,
+ EXISTS(SELECT 1 FROM clubCity u JOIN clubCity v USING(country,city) WHERE u.owner=? AND v.owner=l.owner AND u.city!='') derby235,
  CASE WHEN i.premiumUntil>? AND a.config IS NOT NULL THEN json_extract(a.config,'$.banner') END banner
  FROM leagueSeats l LEFT JOIN clubPeople p USING(owner) LEFT JOIN offices o USING(owner) LEFT JOIN clubRef c USING(owner)
- LEFT JOIN identity i USING(owner) LEFT JOIN crests e USING(owner) LEFT JOIN arenaDecor a USING(owner)`,now)
+ LEFT JOIN identity i USING(owner) LEFT JOIN crests e USING(owner) LEFT JOIN arenaDecor a USING(owner)`,user,now)
  .map(({owner,design,...style})=>[owner,{...style,design:design?JSON.parse(design):null}]))
 office.seats=office.seats.map(s=>({...s,...clubStyles.get(s.owner)}))
 pyramid.cupFlags(db,office.seats,now)
@@ -351,7 +373,11 @@ if(request.viewOwner&&typeof request.viewOwner==='string'){
    for(const g of [...calendar.rounds,...calendar.tuesdays.filter(g=>g.cup)]){
     const key=g.round?'league'+g.round:'cup'+g.cup
     const score=state.appearances?.[calendar.number+'-'+key]?.score
-    if(score&&g.at+fixtures.duration<=now)scores[key]=score
+    if(score&&g.at+fixtures.duration<=now){
+     scores[key]=score
+     const pens=state.appearances[calendar.number+'-'+key].penalties
+     if(pens)scores['pens'+key]=pens
+    }
    }
    const games=all('SELECT id,host,guest,at,result FROM friendlies WHERE status=1 AND (host=? OR guest=?) AND at>=? AND at<?',v,v,calendar.start,calendar.breakEnd)
    calendar.games=games.map(({host,guest,at,result})=>({at,host:clubStyles.get(host)?.title||host,guest:clubStyles.get(guest)?.title||guest,score:at+fixtures.duration<=now?JSON.parse(result||'[]')[0]?.score:null}))
@@ -383,6 +409,7 @@ const tour=tournaments.manage(db,user,premium,bot,request,now)
 if(tour.error)return send(tour)
 const view=request.leagueView
 const browsing=view&&typeof view.code==='string'&&Object.hasOwn(require('./public/countries'),view.code)&&Number.isInteger(view.group)&&view.group>=0&&view.group<255
+if(request.leaguePage235||browsing)office.news235=matchDay.news(db,schedule,browsing?view.code:office.country,browsing?view.group:(seat?.slot||0)>>4,now)
 if(browsing)office.groupView=pyramid.groupSummary(db,office.visitor?.calendar||schedule,now,view.code,view.group,office.seats)
 const chatKey=browsing?'#league:'+view.code+':'+view.group:'#league:'+office.country+':'+((seat?.slot||0)>>4)
 const topic=['#0','#1','#2','#league'].includes(target)
@@ -448,7 +475,6 @@ if(office.visitor){
  v.city=get('SELECT city FROM clubCity WHERE owner=? AND country=?',v.owner,v.country)?.city
  v.medals=career.awards(career.progress(db,v.owner,{...v,builds:all('SELECT finish FROM builds WHERE owner=?',v.owner)},now),false)
 }
-const paper=Number.isInteger(request.paperWeek)&&request.paperWeek>=0&&request.paperWeek<=52?require('./paper').issue(db,office.country,now,request.paperWeek):undefined
-send({paper,tour,refMoves,refBans,refereeStats,schedule,marketplace:auction.view(db,user,office.visitor?.owner,now),social,user,club,coach,office,perks,...mailbox,...community,squad:squad(),online:get('SELECT count(*) n FROM users WHERE seen>?',now-45000).n,refs,redeemed:all('SELECT days FROM referrals WHERE owner=?',user).map(x=>x.days),friends,posts})
+send({tour,refMoves,refBans,refereeStats,schedule,marketplace:auction.view(db,user,office.visitor?.owner,now),social,user,club,coach,office,perks,...mailbox,...community,squad:squad(),online:get('SELECT count(*) n FROM users WHERE seen>?',now-45000).n,refs,redeemed:all('SELECT days FROM referrals WHERE owner=?',user).map(x=>x.days),friends,posts})
 }catch{res.writeHead(400).end()}
 }).listen(process.env.PORT||3000,'0.0.0.0')

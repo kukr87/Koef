@@ -79,4 +79,14 @@ function academySquad48(seed){
  for(let i=0;i<23;i++)team[outfield.splice(rand(outfield.length),1)[0]].specialty=(shift+i)%5
  return team
 }
-if(typeof module!=='undefined')module.exports={academySquad48,specialtyFor,playerName,playerSalary,basePlayer,trainingHours,boostCap,randomFor,marketPrice}
+if(typeof module!=='undefined')module.exports={faceBase,academySquad48,specialtyFor,playerName,playerSalary,basePlayer,trainingHours,boostCap,randomFor,marketPrice}
+// Stable across transfers. Each bank has 46 regular and four receding hairlines.
+function faceBase(id){
+ const skin=randomFor(id*7331)(7)
+ let x=id>>>0
+ x=Math.imul(x^(x>>>16),0x7feb352d)
+ x=Math.imul(x^(x>>>15),0x846ca68b)
+ const roll=randomFor(x^(x>>>16))
+ const bank=[1,2,4].includes(skin)?2:[0,0,1,3][roll(4)]
+ return bank*50+(roll(100)===0?46+roll(4):roll(46))
+}

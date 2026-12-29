@@ -1,0 +1,10 @@
+html body{background:#0a0b10;isolation:isolate}
+body::before{
+ content:"";position:fixed;inset:-15vmax;pointer-events:none;z-index:-1;
+ transform:rotate(-11deg);
+ background:
+ radial-gradient(ellipse at 12% 26%,#9f692514,transparent 39%),
+ radial-gradient(ellipse at 87% 66%,#567ed51a,transparent 43%),
+ linear-gradient(135deg,#090a0bc2,#080a10e3 35%,#0b0b10c4 65%,#0a090bd4),
+ url('/football234.webp?v=236') center/348px repeat;
+}

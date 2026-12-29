@@ -41,3 +41,8 @@
 .edit113 strong{font-size:18px}
 .edit113 small{color:#ebcd96;font-size:13px}
 @container(max-width:470px){.staff113{grid-template-columns:46px 1fr;gap:8px;padding:10px}.staff113 .face{width:46px}.staff113 button{grid-column:2;justify-self:end;padding:6px 10px}}
+.staff113.vacant220{grid-template-columns:minmax(0,1fr) auto;min-height:60px;font-size:14px}
+.candidates220{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:18px}
+.candidates220 button{display:grid;justify-items:center;gap:12px;align-content:start;padding:14px 8px;border-radius:12px;background:radial-gradient(ellipse at top,#423928,#161617);border:1px solid #685536;color:white;overflow-wrap:anywhere}
+.candidates220 button:is(:hover,:focus-visible){border-color:#ffd275;color:#ffdb84}
+.candidates220 .portrait{width:100%;max-width:155px;border-bottom:1px solid #be9956}

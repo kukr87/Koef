@@ -4,9 +4,18 @@ export function mount(root,office){
 const {roof}=office,style=office.decor||{}
 const growth=stadiumGrowth150(office)
 const size=Math.min(...growth)
-const scene=new T.Scene,cam=new T.PerspectiveCamera(33,800/472,.5,1200),canvas=document.createElement('canvas'),renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
-renderer.setSize(960,566,false)
-const light=new T.DirectionalLight(0xfff3dd,2.05);light.position.set(-50,110,60);scene.add(light,new T.HemisphereLight(0xe3eeff,0x6280bd,1.8))
+const scene=new T.Scene,cam=new T.PerspectiveCamera(33,800/472,.5,1200),canvas=document.createElement('canvas'),renderer=new T.WebGLRenderer({canvas,antialias:office.crowd==null,alpha:true})
+office.crowd==null?renderer.setSize(960,566,false):renderer.setSize(960,566,false)
+const light=new T.DirectionalLight(0xfff0d7,2.65);light.position.set(-170,300,145);scene.add(light,new T.HemisphereLight(0xfffaff,0x8498b7,1.97))
+// The city is static, so all frames of the orbit share a single shadow map.
+renderer.shadowMap.enabled=office.crowd==null
+renderer.shadowMap.autoUpdate=false
+renderer.shadowMap.needsUpdate=true
+light.castShadow=true
+Object.assign(light.shadow.camera,{left:-215,right:215,bottom:-215,top:215,near:1,far:760})
+light.shadow.camera.updateProjectionMatrix()
+light.shadow.mapSize.set(1536,1536)
+light.shadow.normalBias=.24
 if(style.evening){
  light.color.setHex(0x768cef);light.intensity=.78
  scene.children.find(o=>o.isHemisphereLight).intensity=.74
@@ -24,7 +33,7 @@ function band(a,y,c,h,color,unlit,side,from=0,to=1){
  const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(idx);g.computeVertexNormals()
  return mesh(g,new (unlit?T.MeshBasicMaterial:T.MeshLambertMaterial)({color,side:T.DoubleSide}))
 }
-const batches=[[],[],[],[]],tmp=new T.Object3D
+const batches=[[],[],[],[],[],[]],tmp=new T.Object3D
 function block(x,y,z,w,h,d,col,rot=0,lit=0){
  tmp.position.set(x,y,z);tmp.scale.set(w,h,d);tmp.rotation.set(0,rot,0);tmp.updateMatrix();batches[lit].push([tmp.matrix.clone(),col])
 }
@@ -32,26 +41,28 @@ const mat=(c)=>new T.MeshBasicMaterial({color:c})
 const extra=32*size
 // Keep a pedestrian apron around even the widest stand.
 const X=109+extra,Z=109+extra
-scene.background=new T.Color(0x6f8897)
-scene.fog=new T.Fog(0x607985,385+extra*4,655+extra*5)
+if(!style.evening){
+ scene.background=new T.Color(0xc9dff2)
+ scene.fog=new T.Fog(0xc9dff2,420+extra*4,780+extra*5)
+}
 let seed=142
 function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 function slab(x,z,w,d,c,y=-.6){block(x,y-.1,z,w,.2,d,c)}
-slab(0,0,1800,1800,0x25483e,-1.2)
-slab(0,0,2*X,2*Z,0x63747d,-.85)
+slab(0,0,1800,1800,0x597641,-1.2)
+slab(0,0,2*X,2*Z,0xb6b0a7,-.85)
 for(let i=-3;i<=3;i++){
- slab(i*26,0,.24,Z*2,0x839097,-.77)
- slab(0,i*22,2*X,.24,0x839097,-.77)
+ slab(i*26,0,.24,Z*2,0xe0d7c6,-.77)
+ slab(0,i*22,2*X,.24,0xe0d7c6,-.77)
 }
 function tree(x,z,h=5+random()*4){
  block(x,h*.25-1,z,.65,h*.5,.65,0x594337)
- block(x,h*.7-1,z,h*.37,h*.48,h*.37,[0x39855c,0x418656,0x568e4d,0x286d50][Math.floor(random()*4)],0,2)
+ block(x,h*.7-1,z,h*.37,h*.48,h*.37,[0x7ba43a,0x497e31,0x93af45,0x36662c][Math.floor(random()*4)],0,2)
  block(x+.8,-.39,z-.7,h*.4,.06,h*.34,0x24473a,0,2)
 }
 function road(offset,vertical){
  const part=(x,z,w,d,c,y)=>vertical?slab(z,x,d,w,c,y):slab(x,z,w,d,c,y)
  part(0,offset,900,14,0x75848a,-.53)
- part(0,offset,900,10,0x293640,-.47)
+ part(0,offset,900,10,0x41444c,-.47)
  for(let x=-360;x<=360;x+=8)part(x,offset,3.5,.19,0xc8c5ab,-.32)
  for(let x=-305;x<300;x+=29){
   const lane=offset+(random()>.5?2.5:-2.5)
@@ -81,7 +92,7 @@ function building(x,z,w,d,h,kind){
  const shop=kind==='shop',house=kind==='home',glass=kind==='office'
  const accent=shop?[0xb14133,0xd69437,0x14847d][Math.floor(random()*3)]:0x245588
  slab(x+2,z-1,w+4,d+3,0x243a38,-.51)
- block(x,h/2-.5,z,w,h,d,glass?0x204863:house?0xb79778:0xafb7bb)
+ block(x,h/2-.5,z,w,h,d,glass?0x204863:house?0xf3ce94:0xafb7bb)
  for(const sign of [-1,1]){
   for(let y=1.7;y<h-1;y+=3.5){
    if(house){
@@ -95,7 +106,7 @@ function building(x,z,w,d,h,kind){
  }
  if(house){
   block(x,h-.4,z,w+1,.55,d+1,0x4a3934)
-  block(x,h+1,z,w*.79,3.5,d*.79,random()>.45?0x9b4934:0x414f61,Math.PI/4,3)
+  block(x,h+1,z,w*.79,3.5,d*.79,random()>.45?0xcd5934:0x414f61,Math.PI/4,3)
   block(x+3,h+1,z,1.1,3,1.1,0x785647)
  }else{
   block(x,h-.5,z,w+1,.8,d+1,glass?0x72a1be:accent)
@@ -130,15 +141,47 @@ for(const sx of [-1,1])for(const sz of [-1,1]){
   tree(x-8,z-8)
  }
 }
-for(let i=-11;i<=11;i++)for(let j=-10;j<=10;j++){
- const x=i*25,z=j*25
- if(Math.abs(x)<X+67&&Math.abs(z)<Z+65)continue
- if([X,X+74,X+148].some(k=>Math.abs(Math.abs(x)-k)<14)||[Z,Z+74,Z+148].some(k=>Math.abs(Math.abs(z)-k)<14))continue
- const h=7+random()*Math.min(33,Math.hypot(x,z)/9)
- block(x,h/2-1,z,15,h,15,random()>.5?0x556b81:0x767675)
- block(x,h-1,z,16,1,16,0x97a6aa)
- block(x,h,z,6,2,5,0x5c6d75)
- tree(x+9,z+9)
+// Neighbourhoods follow the avenues as the stadium grows.
+for(const sx of [-1,1])for(const sz of [-1,1]){
+ for(let i=0;i<11;i++)for(let j=0;j<11;j++){
+  const x=sx*(i<4?12+i*24:X+94+(i-4)*29)
+  const z=sz*(j<4?12+j*24:Z+94+(j-4)*29)
+  if(i<4&&j<4||(i===6&&j<7)||(j===6&&i<7))continue
+  const h=10+random()*Math.min(46,Math.hypot(x,z)/7)
+  if((i+j)%3===1&&i<7&&j<7)building(x,z,16,15,10,'home')
+  else{
+   const glass=random()>.36
+   block(x,h/2-1,z,16,h,16,glass?0x314961:0xc2b599)
+   block(x,h-1,z,17,1,17,0xdbe0df)
+   block(x,h,z,6,2,5,0x84919b)
+   for(let y=2;y<h-2;y+=3.8){
+    const warm=style.evening&&random()>.7
+    block(x,y,z,16.3,2.1,16.3,warm?0xffcd83:glass?0x597897:0x455665,0,warm?1:0)
+   }
+   for(let k=-6;k<=6;k+=4){
+    block(x+k,h/2-1,z,.35,h,16.6,0xbcc5cb)
+    block(x,h/2-1,z+k,16.6,h,.35,0xbcc5cb)
+   }
+  }
+  tree(x+10,z+9,8+random()*7)
+  tree(x-10,z-9,7+random()*7)
+ }
+ // Wooded blocks between the outer avenues.
+ for(const side of [0,1])for(let n=0;n<68;n++){
+  const depth=X+87+random()*48,along=random()*91
+  tree(sx*(side?depth:along),sz*(side?along:depth),7+random()*8)
+ }
+ for(let i=0;i<330;i++){
+  const x=random()*530,z=random()*530
+  if(Math.max(x,z)>X+150)tree(x*sx,z*sz,8+random()*14)
+ }
+}
+for(const sign of [-1,1]){
+ for(let i=0;i<28;i++){
+  const z=sign*(61+random()*26)
+  tree(-X-36-random()*23,z,6+random()*6)
+  tree(X+36+random()*23,z,6+random()*6)
+ }
 }
 // Players' base: practice pitch, clubhouse, fenced perimeter and training goals.
 const baseX=X+37
@@ -151,6 +194,35 @@ for(const sign of [-1,1]){
  block(baseX,1,6+sign*31,6,2.1,.9,0xd6e1ec)
  for(let i=-2;i<=2;i++)block(baseX+sign*23,2,6+12*i,.36,5,.36,0xe7e0c3)
 }
+const occupancy235=standFill246(office)
+const fanColor235=office.color||'#135fee'
+const jerseys=[.54,.74,.89,1,1.13].map(k=>new T.Color(fanColor235).multiplyScalar(k))
+const fans=randomFor(Math.floor((office.matchSeed||0)/1000)+748)
+function supporter(x,y,z,width,step,r){
+ const kit=jerseys[fans(jerseys.length)]
+ const tone=[0xe8aa78,0x995637,0xf0bc93,0xa56a49,0xf9ca9d][fans(5)]
+ const hair=[0x281d1a,0x513329,0xbf8751,0x181720,kit][fans(5)]
+ const pose=fans(16),h=(.9+fans(32)/100)*step,w=Math.min(width*.94,.73*step)
+ const dx=cos(r)*w,dz=-sin(r)*w,shift=(fans(21)-10)/100
+ x+=dx*shift;z+=dz*shift
+ // Tapered shirt, head and hair share geometry across the entire stadium.
+ block(x,y+h*.57,z,w,h,.53*step,kit,r,4)
+ block(x,y+h+.23*step,z,.225*step,.26*step,.23*step,tone,r,5)
+ block(x,y+h+.37*step,z,.245*step,.165*step,.25*step,hair,r,5)
+ if(pose>5)return
+ for(const sign of [-1,1]){
+  if(pose>2&&sign!==(pose===3?-1:1))continue
+  tmp.position.set(x+sign*dx*.55,y+h+.23*step,z+sign*dz*.55)
+  tmp.scale.set(.13*step,.69*step,.14*step)
+  tmp.rotation.set(0,r,-sign*.35,'YXZ')
+  tmp.updateMatrix()
+  batches[0].push([tmp.matrix.clone(),tone])
+ }
+ if(pose===0){
+  block(x,y+h+.62*step,z,w*1.65,.24*step,.1*step,kit,r)
+  block(x,y+h+.68*step,z,w*1.68,.06*step,.11*step,0xffefc7,r)
+ }
+}
 growth.forEach((fraction,sector)=>{
  const strip=(a,y,b,h,color,bright=false)=>band(a,y,b,h,color,bright,sector)
  strip(56,0,56,1.4,0x152139)
@@ -158,15 +230,8 @@ growth.forEach((fraction,sector)=>{
  const r=sector%2?0:pi/2
  const rows=14+Math.round(32*fraction),step=(14+32*fraction)/rows
  const radius=70.5+32*fraction,top=10.55+20.8*fraction
- const colors=[null,[0xffd350],[0xffffff,0xff4539],[0xff486a,0xffb52c,0xffff69,0x59efcb,0xe68bff]][style.seats]
- let mask
- if((sector===1||sector===3)&&colors&&office.title){
-  const pad=document.createElement('canvas');pad.width=190;pad.height=rows
-  const pen=pad.getContext('2d')
-  pen.font='900 '+Math.floor(rows*1.13)+'px Arial';pen.textAlign='center';pen.textBaseline='middle'
-  pen.fillText(office.title.toUpperCase(),95,rows*.54,172)
-  mask=pen.getImageData(0,0,190,rows).data
- }
+ const lettering=seatLetters224(office,sector,rows)
+ const occupiedSeats=stands239(rows,occupancy235[sector],sector,office.matchSeed)
  for(let j=0;j<rows;j++){
   const a=56.5+j*step,y=1.45+j*step*.65
   strip(a,y,a+step,y,0x354861)
@@ -175,8 +240,14 @@ growth.forEach((fraction,sector)=>{
    const [x,z]=standPoint154(a+.5*step,sector,(i+(k+.5)/19)/10)
    const width=Math.abs(standPoint154(a,sector,0)[sector%2?0:1])/95
    const col=i*19+k
-   const c=mask&&mask[((rows-1-j)*190+col)*4+3]>90?colors[Math.floor(col*colors.length/190)]:mask?0x15397a:k===0?0xa3acbb:j%14>=10&&j%14<=11?0xd2edff:[0x2270df,0x225fcf,0x2668cd,0x3680ee][(k*13+i*7+j)%4]
-   block(x,y+.31*step,z,width*.86,.58*step,(sector%2&&j<14?1.95:.85)*step,c,r)
+   const occupied=occupiedSeats[j*190+col]
+   if(occupied){
+    supporter(x,y,z,width,step,r)
+    continue
+   }
+   const letter=lettering?.(col,j)
+   const c=letter??(lettering?0x102d66:k===0?0xa3acbb:j%14>=10&&j%14<=11?0xd2edff:[0x123979,0x1f478b,0x224f9a,0x225199][(k*13+i*7+j)%4])
+   block(x,y+.31*step,z,width*.86,.58*step,(sector%2&&j<14?1.95:.85)*step,c,r,letter!=null?1:0)
   }
  }
  for(const t of [0,1]){
@@ -192,19 +263,34 @@ growth.forEach((fraction,sector)=>{
   const [x,z]=standPoint154(radius+3,sector,(i+.5)/40)
   const wall=(offset,y,w,h,d,col,bright=0)=>block(x+(sector%2?0:Math.sign(x)*(offset-3)),y,z+(sector%2?Math.sign(z)*(offset-3):0),w*(radius+3)/73,h,d,col,r,bright)
   for(let j=0;j<floors;j++){
-   wall(2.55,dy*(j+.5),2.56,dy-.75,.5, i%10===0?0x122236:0x23405e)
+   wall(2.55,dy*(j+.5),2.56,dy-.75,.5, i%10===0?0x122236:0x213246)
    wall(2.9,dy*j+.3,3.65,.55,.72,0xaec6d9)
    if(i%2&&j)wall(3,dy*(j+.62),1.85,.65,.6,0xaeeaff,1)
   }
-  wall(3,top/2,.34,top,1.4,0x9bb1c6)
+  wall(3,top/2,.34,top,1.4,0xd3d9db)
   if(i%10===0){wall(3.5,2,4,4,2,0x061324);wall(3.5,4.15,4.8,.4,2.5,0xffc862,1)}
  }
- strip(radius-.2,top,radius+4.3,top+1,0xb8cce4)
- strip(radius+4.3,top+1,radius+4.3,top,0x8a9cb2)
+ strip(radius-.2,top,radius+4.3,top+1,0xe9e6d9)
+ strip(radius+4.3,top+1,radius+4.3,top,0xd7d8d5)
  strip(radius+4.32,top,radius+4.32,top-.4,0x83dfff,true)
 })
 // Home entrance on the south facade, beyond the last finished row.
 const front=76+32*growth[3]
+if(!style.gate){
+ block(0,5,front,23,1,7,0xf2bc43)
+ for(let i=-10;i<=10;i+=4)block(i,2.4,front+2,.65,5,.65,0xe1aa3d)
+}
+for(const sign of [-1,1]){
+ for(const i of [25,56]){
+  block(sign*i,1.25,front,6,3,4,0x192030)
+  block(sign*i,3,front,6.6,.6,4.6,0xf6bd45)
+ }
+ for(let j=0;j<6;j++){
+  const x=sign*(X-58+j*6)
+  block(x,.25,Z-8,.34,2.1,.34,0x394252)
+  block(x,1.44,Z-8,.43,.4,.43,0xffdb7a,0,1)
+ }
+}
 if(style.gate||style.statues){
  block(0,.15,front+4,42,.35,11,0x59687c)
  const trim=style.gate===1?0xffbe50:0x62dbff
@@ -242,8 +328,9 @@ if(style.gate||style.statues){
   sphere([1.66,.57,1.35],.9)
  }
 }
+const lamp=style.lights===2?0xffce73:style.lights===1?0x98edff:0xfffafa
 if(roof){
- const inner=59,base=13.5+20.8*size
+ const inner=roofEdge225(size),base=13.5+20.8*size
  growth.forEach((fraction,sector)=>{
   const outer=75+32*fraction,height=base+1+(outer-inner)/16
   for(let i=0;i<20;i++){
@@ -255,21 +342,32 @@ if(roof){
   }
   band(outer,height,outer,height-1.6,0x859bb3,false,sector)
   band(inner,base,inner,base-1.2,0x97c9ed,false,sector)
-  band(inner,base-1.2,inner,base-1.7,0xeaffff,true,sector)
+  for(let i=0;i<12;i++){
+   const t=(i+.5)/12
+   const span=style.lights===1?.037:.024
+   band(inner,base-1.2,inner-.6,base-2.1,style.evening?lamp:0xcad3db,true,sector,t-span,t+span)
+  }
+  if(style.evening){
+   const [x,z]=standPoint154(inner-1,sector,.5)
+   const beam=new T.SpotLight(lamp,5200,110,1.04,.75,2)
+   beam.position.set(x,base-2,z)
+   beam.target.position.set(x*.38,0,z*.38)
+   scene.add(beam,beam.target)
+  }
  })
 }
 const paint=document.createElement('canvas');paint.width=2048;paint.height=1350
 const ctx=paint.getContext('2d');ctx.scale(2048/112,1350/74);ctx.translate(56,37)
-ctx.fillStyle='#206643';ctx.fillRect(-56,-37,112,74)
+ctx.fillStyle='#45772e';ctx.fillRect(-56,-37,112,74)
 if(style.lawn===2){
  ctx.save();ctx.beginPath();ctx.rect(-52.5,-34,105,68);ctx.clip()
- for(let i=12;i>0;i--){ctx.fillStyle=i%2?'#369c52':'#267841';ctx.beginPath();ctx.arc(0,0,i*5.5,0,tau);ctx.fill()}
+ for(let i=12;i>0;i--){ctx.fillStyle=i%2?'#80ac42':'#518a32';ctx.beginPath();ctx.arc(0,0,i*5.5,0,tau);ctx.fill()}
  ctx.restore()
 }else if(style.lawn===1){
  for(let i=0;i<12;i++)for(let j=0;j<8;j++){
-  ctx.fillStyle=(i+j)%2?'#369c52':'#267841';ctx.fillRect(-52.5+i*8.75,-34+j*8.5,8.76,8.51)
+  ctx.fillStyle=(i+j)%2?'#80ac42':'#518a32';ctx.fillRect(-52.5+i*8.75,-34+j*8.5,8.76,8.51)
  }
-}else for(let i=0;i<12;i++){ctx.fillStyle=i%2?'#35974f':'#2c8548';ctx.fillRect(-52.5+i*8.75,-34,8.76,68)}
+}else for(let i=0;i<12;i++){ctx.fillStyle=i%2?'#78a93e':'#589036';ctx.fillRect(-52.5+i*8.75,-34,8.76,68)}
 ctx.strokeStyle='#efffea';ctx.lineWidth=.32;ctx.strokeRect(-52.5,-34,105,68)
 function arc(x,z,r,a=0,b=tau){ctx.beginPath();ctx.arc(x,z,r,a,b);ctx.stroke()}
 arc(0,0,9.15);arc(0,0,.3);ctx.fillStyle='white';ctx.fillRect(-.16,-34,.32,68)
@@ -280,13 +378,15 @@ for(let sign of [1,-1]){
  for(let i=-8;i<=8;i++){block(54.7*sign,1.2,i*.45,.05,2.4,.05,0xffffff);block(53.6*sign,2.4,i*.45,2.2,.05,.05,0xffffff)}
  for(let i=0;i<6;i++)block(54.7*sign,i*.45,0,.05,.05,7.4,0xffffff)
 }
+ctx.fillStyle='#fff9b017'
+for(let n=0;n<38000;n++)ctx.fillRect(random()*105-52.5,random()*68-34,.045,.18)
 const tex=new T.CanvasTexture(paint);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8
-const grass=mesh(new T.PlaneGeometry(112,74),new T.MeshBasicMaterial({map:tex}));grass.rotation.x=-pi/2;grass.position.y=.11
-if(!roof||style.lights||style.evening)for(const x of [-1,1])for(const z of [-1,1]){
+const grass=mesh(new T.PlaneGeometry(112,74),roof&&style.evening?new T.MeshLambertMaterial({map:tex,emissiveMap:tex,emissive:0x888888}):new T.MeshBasicMaterial({map:tex}));grass.rotation.x=-pi/2;grass.position.y=.11
+if(!roof)for(const x of [-1,1])for(const z of [-1,1]){
  const X=(77+extra)*x,Z=(77+extra)*z,H=26+20*size,r=Math.atan2(x,z)
  for(let k of [-1,1])block(X+k*.65,H/2,Z,.44,H,.5,0x9baebf)
  for(let j=0;j<H/2.7;j++)block(X,2+j*2.7,Z,1.45,.15,.22,0x97a9b8)
- const lamp=style.lights===2?0xffce73:0x98edff
+
  if(style.evening){
   const glow=new T.PointLight(lamp,1250,55)
   glow.position.set(X*.92,H-3,Z*.92);scene.add(glow)
@@ -305,15 +405,17 @@ practice.rotation.order='YXZ'
 practice.rotation.set(-pi/2,pi/2,0)
 practice.position.set(baseX,-.34,6)
 batches.forEach((arr,j)=>{
- const geometry=j===2?new T.DodecahedronGeometry(1):j===3?new T.ConeGeometry(1,1,4):new T.BoxGeometry()
+ if(!arr.length)return
+ const geometry=j===4?new T.CylinderGeometry(.52,.39,1,6):j===5?new T.IcosahedronGeometry(1,0):j===2?new T.DodecahedronGeometry(1):j===3?new T.ConeGeometry(1,1,4):new T.BoxGeometry()
  const m=new T.InstancedMesh(geometry,j===1?mat(0xffffff):new T.MeshLambertMaterial(),arr.length)
  arr.forEach(([matrix,c],i)=>{m.setMatrixAt(i,matrix);m.setColorAt(i,new T.Color(c))})
+ m.castShadow=m.receiveShadow=j!==1
  scene.add(m)
 })
 const labels=[...root.querySelectorAll('i')],smooth=x=>.5-.5*cos(pi*Math.min(1,Math.max(x,0)))
 function draw(a,e,approach){
- const R=approach*(350-50*cos(e)**2+37*sin(a)**2)*(1+.4*size)
- cam.position.set(R*cos(e)*sin(a),R*sin(e),R*cos(e)*cos(a));cam.lookAt(0,5+size*12,0);renderer.render(scene,cam)
+ const R=approach*(368-50*cos(e)**2+37*sin(a)**2)*(1+.4*size)
+ cam.position.set(R*cos(e)*sin(a),R*sin(e),R*cos(e)*cos(a));cam.lookAt(0,13+size*12,0);renderer.render(scene,cam)
  labels.forEach((l,i)=>{const u=pi+i*pi/2,v=new T.Vector3((69+32*growth[i])*cos(u),roof?18+22*size:13+21*growth[i],(69+32*growth[i])*sin(u)).project(cam);l.style.left=(50+50*v.x)+'%';l.style.top=(50-50*v.y)+'%';l.style.opacity=smooth((e-.47)/.42)})
 }
 function dispose(){
@@ -322,6 +424,7 @@ function dispose(){
   obj.material?.dispose()
   if(obj.isInstancedMesh)obj.dispose()
  })
+ light.shadow.dispose()
  tex.dispose()
  renderer.dispose()
  renderer.forceContextLoss()

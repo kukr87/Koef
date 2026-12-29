@@ -80,7 +80,7 @@ function robot48(mini,kit,coachLook=null){
  </g>`).join('')
  return `<svg class="portrait" viewBox="${mini?'-85 0 170 170':coachLook?'-130 0 260 272':'-134 0 268 348'}">
  <defs><linearGradient id="${id}"><stop stop-color="#334357"/><stop offset=".18" stop-color="#8298aa"/><stop offset=".36" stop-color="#fff"/><stop offset=".53" stop-color="#ccdeef"/><stop offset=".8" stop-color="#647b94"/><stop offset="1" stop-color="#24344c"/></linearGradient></defs>
- ${coachLook?managerKit(coachLook,metal):entranceKit41({color:'#314567',club:1,...kit,bot:true},metal)}
+ ${coachLook?managerKit(coachLook,metal):kit?.field228?rosterKit216(kit,kit.num,metal):entranceKit41({color:'#314567',club:1,...kit,bot:true},metal)}
  <g stroke="#101b2a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
  <path fill="${metal}" d="M-46 54Q-44 15 0 15T46 54V97L20 128 12 134H-12L-20 128 -46 97Z"/>
  <path fill="#34495f" d="M-16 19L-10 46 0 53 10 46 16 19Q0 14-16 19"/>

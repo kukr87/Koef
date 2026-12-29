@@ -81,7 +81,7 @@ function attach(db,me,cal,now){
  for(const g of results)if(cal.rounds[g.round-1].at+7200000<=now)cal.shared[(g.round-1)+'-'+g.home]=JSON.parse(g.score)
 }
 // Freeze the two lineups together. Each coach sees their own side first.
-function match(db,me,round,at,side,crew,weather){
+function match(db,me,round,at,side,crew,weather,sideFans){
  const {home,away,canonical}=pairings48(round-1,me.slot%16)[0]
  const index=home||away
  const other=me.slot-me.slot%16+(index===me.slot%16?0:index)
@@ -102,9 +102,12 @@ function match(db,me,round,at,side,crew,weather){
  const engine=require('./public/engine')
  const rival=manager&&require('./fixtures').lineup(db,manager.owner,at-7200000,'league-'+me.season+'-'+round)
  const sides=[side,rival||engine.rival(index)]
+ sides[0].awayKit=!!home
+ sides[1].awayKit=!home
  engine.setWeather(sides,at-7200000,weather)
  const events=engine.simulate(sides,at,crew)
- const game={sides,events,crew,weather}
+ const venue=require('./matchDay').venueInfo(db,home?manager?.owner:me.owner,at-7200000,home?undefined:sideFans)
+ const game={sides,events,crew,weather,venue}
  const score=events.at(-1).score.slice()
  if(home)score.reverse()
  const owners=[me.owner,manager?.owner||null]

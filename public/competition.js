@@ -107,7 +107,7 @@ function nationalSeeds(){
  return clubs.sort((a,b)=>a.tier-b.tier||b.rating-a.rating)
 }
 function cupRounds29(seeds,premium,schedule=data.schedule,scores=data.coach.scores){
- const results26={}
+ const results26={},series={}
  let rounds=knockout(seeds,results26,premium?2:256)
  if(!premium)for(let r=0;r<8;r++){
    const at=schedule.tuesdays[6+r].at
@@ -116,24 +116,35 @@ function cupRounds29(seeds,premium,schedule=data.schedule,scores=data.coach.scor
    for(const g of rounds[r]){
      if(!g.a||!g.b||g.a.pending||g.b.pending)continue
      const mine=scores['cup'+rounds[r].length]
-     const score=mine&&(g.a.mine||g.b.mine)?(g.a.mine?mine:mine.slice().reverse()):[...neutralGame34(g.a.id??128+g.a.seed,g.b.id??128+g.b.seed,at).score]
-     if(score[0]===score[1])score[0]++
+     const own=mine&&(g.a.mine||g.b.mine)
+     const sim=own?null:neutralGame34(g.a.id??128+g.a.seed,g.b.id??128+g.b.seed,at,0,rounds[r].length)
+     const score=own?(g.a.mine?mine.slice():mine.slice().reverse()):sim.score.slice()
+     const pens=own?scores['penscup'+rounds[r].length]:sim.penalties
+     if(pens){
+       series[g.key]=own&&g.b.mine?pens.slice().reverse():pens
+       if(score[0]===score[1])score[series[g.key][0]>series[g.key][1]?0:1]++
+     }
      results26[g.key]=score
    }
    rounds=knockout(seeds,results26,256)
  }
+ for(const g of rounds.flat())if(series[g.key]){
+   g.penalties=series[g.key]
+   g.score=[Math.min(...g.score),Math.min(...g.score)]
+ }
  return rounds
 }
 const simulated34=new Map()
-function neutralGame34(home,away,at,group=0){
- const key=[home,away,at,group].join('/')
+function neutralGame34(home,away,at,group=0,cup=0){
+ const key=[home,away,at,group,cup].join('/')
  if(!simulated34.has(key)){
    const sides=[home,away].map(MatchEngine.rival)
+   sides[0].awayKit=false;sides[1].awayKit=true;sides[0].neutral=cup===1
    MatchEngine.setWeather(sides,at,MatchEngine.weatherAt(at,home))
    const crew=Officials.assignment('GB',1,8,at>>>0)
-   const log=MatchEngine.simulate(sides,at+7200000+group,crew)
+   const log=MatchEngine.simulate(sides,at+7200000+group,crew,{cup:!!cup})
    if(simulated34.size>1500)simulated34.clear()
-   simulated34.set(key,{crew,stars:teamStars107(MatchEngine.atMinute(sides,log,log.at(-1).minute)),leaders:cupEvents107(sides,log),score:log.at(-1).score,saves:matchCounts(log).map(c=>c.saves),goals:log.filter(e=>e.goal).map(e=>[e.side,e.id])})
+   simulated34.set(key,{crew,penalties:log.at(-1).shootout?.score,stars:teamStars107(MatchEngine.atMinute(sides,log,log.at(-1).minute)),leaders:cupEvents107(sides,log),score:log.at(-1).score,saves:matchCounts(log).map(c=>c.saves),goals:log.filter(e=>e.goal).map(e=>[e.side,e.id])})
  }
  return simulated34.get(key)
 }

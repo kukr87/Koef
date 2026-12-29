@@ -91,7 +91,7 @@ function clubCalendar34(visitor=null){
  if(!visitor)for(const demo of demoArchive())if(demo.publicId)entries.push({at:demo.started,demo})
  const rows=entries.sort((a,b)=>a.at-b.at).map(g=>{
    const date=new Date(g.at).toLocaleDateString(locale(),{timeZone:s.zone,day:'2-digit',month:'2-digit',year:'2-digit'})
-   let home,away,score,id=s.matchIds?.[g.fixture],mark='🤝',title=tr('friendly26'),action=''
+   let home,away,score,penalties,id=s.matchIds?.[g.fixture],mark='🤝',title=tr('friendly26'),action=''
    if(g.round){
      const m=rounds[g.round-1][0]
      home=team(m.home);away=team(m.away)
@@ -103,7 +103,7 @@ function clubCalendar34(visitor=null){
      const m=draw[i][Math.floor(path/2**i)]
      if(visitor)id=s.matchIds[g.fixture+'-'+Math.floor(path/2**i)]
      const name=c=>c?.pending?tr('winnerOf')+' №'+c.source:(visitor?(c?.id!=null?team(c.id):c?.name):cupName127(c))||tr('waiting')
-     home=name(m.a);away=name(m.b);score=m.score
+     home=name(m.a);away=name(m.b);score=m.score;penalties=m.penalties
      mark='🏆';title=t(13)+' · '+roundName(g.cup)
    }else if(g.demo){
      const d=g.demo
@@ -117,7 +117,7 @@ function clubCalendar34(visitor=null){
      if(g.invite)action=home===data.user?`<button class="reply26" onclick="api('cancel26',{id:${g.id}})">${tr('cancel19')}</button>`:replies79(g)
    }
    const live=!score&&g.at<=data.marketplace.now&&!g.open&&!g.invite
-   const pair=g.open?'':`<span class="home91">${esc(home)}</span><b class="score91">${score?score.join(' : '):live?'LIVE':'–'}</b><span>${esc(away)}</span>`
+   const pair=g.open?'':`<span class="home91">${esc(home)}</span><b class="score91">${score?score.join(' : ')+(penalties?'<small>пен. '+penalties.join(':')+'</small>':''):live?'LIVE':'–'}</b><span>${esc(away)}</span>`
    if(!visitor&&!action&&!score&&!live)action=planButton(!g.round,true,g.fixture)
    return `<div class="game91" ${id?'data-match="'+id+'"':''}>
    <span class="kind91" title="${esc(title)}" aria-label="${esc(title)}">${mark}</span>
@@ -158,8 +158,8 @@ function actions79(name,dates){
  const mail=icon('<rect x="2" y="5" width="20" height="14" rx="3"/><path d="m3 7 9 7 9-7M3 18l6-6m6 0 6 6"/>')
  const boot=boot159()
  const linked=data.friends.some(f=>f.name===name),sent=data.social.sent.includes(name)
- const friend=data.social.invitations.includes(name)?['accept','decline'].map(a=>`<button onclick="api('${a}',{target:'${name}'})">${group}${tr(a+'19')}</button>`).join(''):
- `<button ${linked||sent?'disabled':''} onclick="api('friend',{target:'${name}'})">${group}${linked?'✓ '+t(8):sent?tr('sent19'):tr('add79')}</button>`
+ const friend=linked?'':data.social.invitations.includes(name)?['accept','decline'].map(a=>`<button onclick="api('${a}',{target:'${name}'})">${group}${tr(a+'19')}</button>`).join(''):
+ `<button ${sent?'disabled':''} onclick="api('friend',{target:'${name}'})">${group}${sent?tr('sent19'):tr('add79')}</button>`
  const pending=data.schedule.games.filter(g=>!g.status&&(g.host===name||g.guest===name))
  const free=dates.filter(at=>!pending.some(g=>Math.abs(g.at-at)<dayMS))
  return `<div class="manager79">${friend}<button onclick="openMail126('${name}')">${mail}${tr('write79')}</button>
@@ -315,7 +315,7 @@ function premiumAside34(){
 function visitorTable34(o){
  return leagueData(8,o.calendar,o.scores).table
 }
-function clubRanks170(owner){
+function clubRanks170(owner,details=false){
  const {seats,world}=data.office
  const scores=new Map(world.rows.map(r=>[r.country+':'+r.slot,r]))
  const ranked=[]
@@ -331,16 +331,17 @@ function clubRanks170(owner){
  }
  ranked.sort((a,b)=>a.tier-b.tier||b.points-a.points||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||a.slot-b.slot||a.country.localeCompare(b.country))
  const index=ranked.findIndex(r=>r.owner===owner)
+ if(details){
+  const local=ranked.filter(r=>r.country===(ranked[index]?.country??data.office.country))
+  return [[local.findIndex(r=>r.owner===owner)+1,local.length],[index+1,ranked.length]]
+ }
  if(index<0)return ['—','—']
  return ['#'+(index+1),'#'+ranked.slice(0,index+1).filter(r=>r.country===ranked[index].country).length]
 }
 function visitorClub34(v){
  const o=data.office.visitor
  const [world,country]=clubRanks170(v.name)
- return `<article class="visitorClub170"><div class="clubGrid"><div class="clubIdentity">${badge(0,o)}<strong>${esc(o.title)}</strong>${copyId34(v.clubId)}<small>${nationFlag(o.country)} ${nationName(o.country)} · ${division(o.division)}</small></div><div>
- ${row(t(16)+' · '+esc(o.stadium||o.title+' Arena'),money(o.capacity))}
- ${row((lang?t(18):'Фан-клуб')+' · '+esc(o.fans||'Blue Lions'),money(o.count))}
- ${row(tr('worldRank'),world)}${row(tr('countryRank'),country)}</div></div></article>`
+ return clubPage(v)+`<article>${row(nationFlag(o.country)+' '+nationName(o.country),division(o.division))}${row(tr('worldRank'),world)}${row(tr('countryRank'),country)}</article>`
 }
 function visitorAside34(){
  const v=data.marketplace.visitor,o=data.office.visitor
@@ -354,6 +355,6 @@ function visitorAside34(){
  const shelf=prizes.length?`<div class="awards visitorAwards170">${prizes.map((a,i)=>trophy(a,i)).join('')}</div>`:row(t(52))
  const transfers=o.trades.slice().reverse().map(r=>row((r.seller===v.name?'↗ ':'↙ ')+esc(r.playerName)+'<small>'+date18(r.ends)+' · '+esc(r.seller)+' → '+esc(r.leader)+'</small>',money(r.price))).join('')
  return card(esc(v.name),actions79(v.name,o.friendlyDates),8)+card(tr('clubHistory'),history,15)+
- card(tr('uniform'),`<div class="uniform">${kits(o.colors||[o.kit||'#113675','#113675','#f6f9ff','#135fee'],false,o.patterns||[0,0],o)}</div>`,11)+
+ ([0,10].includes(visitorTab170)?'':card(tr('uniform'),`<div class="uniform">${kits(o.colors||[o.kit||'#113675','#113675','#f6f9ff','#135fee'],false,o.patterns||[0,0],o)}</div>`,11))+
  card(tr('awards'),shelf,13)+card(tr('deals'),transfers||row(t(52)),3)
 }

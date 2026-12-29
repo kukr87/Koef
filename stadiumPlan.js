@@ -33,6 +33,11 @@ function plan(builds){
  }
  const increments=levels.map((n,i)=>seats(i,n)-partial[i])
  const allowed=levels.map(n=>n<17&&n===Math.min(...levels))
- return {levels,capacity,increments,allowed}
+ const sectorSeats=levels.map((n,i)=>{
+  let count=2500+partial[i]
+  for(let level=0;level<n;level++)count+=seats(i,level)
+  return count
+ })
+ return {levels,capacity,increments,allowed,sectorSeats}
 }
 module.exports=plan

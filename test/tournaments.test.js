@@ -66,6 +66,9 @@ test('Lock one hour before kickoff, private result, gradual feed, isolated red b
   const game=cup.manage(db,'team1',true,false,{tourPage:true},time).list[0].games[0]
   assert.equal(game.locked,true)
   assert.equal(game.minute,time===at?0:undefined)
+  const ticker=cup.manage(db,first.home,true,false,{tourPage:false},time).live.find(g=>g.id===first.id)
+  assert.deepEqual(ticker?.score,time===at?[0,0]:undefined)
+  assert.equal(ticker?.log,undefined)
   assert.deepEqual(game.score,time===at?[0,0]:undefined)
   assert.deepEqual(game.log,time===at?[]:undefined)
   assert.equal(game.done,undefined)

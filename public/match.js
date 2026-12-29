@@ -28,13 +28,48 @@ function honoursPage(n=0){
 }
 dictionary.pattern46=['Рисунок','Pattern','Motif','Diseño','Muster','Padrão']
 dictionary.stripes46=['Без полос,Тонкие горизонтальные,Тонкие вертикальные,Диагональ ↘','Plain,Horizontal,Thin vertical,Diagonal ↘','Uni,Horizontales,Verticales fines,Diagonale ↘','Lisa,Horizontales,Verticales finas,Diagonal ↘','Einfarbig,Waagerecht,Dünn senkrecht,Diagonal ↘','Lisa,Horizontais,Verticais finas,Diagonal ↘']
-function kits(colors=data.club.colors||[kitColor(0),'#113675','#f6f9ff','#135fee'],edit=false,patterns=data.club.patterns||[0,0],style){
- return `<div class="pairKits">${[0,2].map(i=>`<div><b>${tr(i?'awayKit':'homeKit')}</b><div class="garment">${shirt(0,colors[i],patterns[i/2],style)}${shorts82(colors[i+1],colors[i],style)}</div>${edit?['jersey','shorts'].map((k,j)=>`<label>${tr(k)}<input type="color" value="${colors[i+j]}"></label>`).join('')+`<label class="pattern46">${tr('pattern46')}<select>${terms('stripes46').map((name,n)=>option16(n,name,patterns[i/2])).join('')}</select></label>`:''}</div>`).join('')}</div>`
+// Recolour the silver fabric while retaining shadows, highlights and gold piping.
+function displayShirt190(color,pattern,style,rack=false,player=null){
+ const id='jersey190_'+(++stripeId46)
+ const ink=kitInk(color)
+ const rgb=color.slice(1).match(/../g).map(v=>parseInt(v,16)/255)
+ const channels=rgb.map((v,i)=>{
+  const tone=x=>Math.min(1,x*v)
+  const white=x=>v+(1-v)*x
+  const values=[0,tone(.08),tone(.19),tone(.33),tone(.55),tone(.79),v,white(.27),1]
+  return `<feFunc${'RGB'[i]} type="table" tableValues="${values.join(' ')}"/>`
+ }).join('')
+ const panel='M29 24L58 10Q58 16 76 29Q94 16 94 10L123 24L115 62Q105 91 117 147Q76 153 35 147Q47 91 36 62Z'
+ return `<svg viewBox="0 0 152 152" class="${player?"squadShirt":"shirt"}" aria-hidden="true" ${player?'x="-137" y="124" width="274" height="274"':""}>
+ <defs><filter id="${id}" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+ <feComponentTransfer result="tinted">${channels}</feComponentTransfer>
+ <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  5 0 -5 0 0" result="gold"/>
+ <feComposite in="SourceGraphic" in2="gold" operator="in"/>
+ <feComposite in2="tinted" operator="over"/>
+ </filter></defs>
+ ${player?`<clipPath id="${id}Waist"><path d="M39 74H113L116 99V148H36V99Z"/></clipPath>
+ <g clip-path="url(#${id}Waist)"><use href="#${id}Fabric" transform="translate(-6.08 0) scale(1.08 1)"/></g>`:''}
+ <image id="${id}Fabric" href="/jersey190.webp?v=191" width="152" height="152" filter="url(#${id})"/>
+ ${stripes46(pattern,color,panel,true)}
+ <g style="filter:drop-shadow(0 1px 1px #0005)">
+ <g transform="translate(88 36) scale(.28)">${shieldArt(player?.club??0,style)}</g>
+ <text x="54" y="52" text-anchor="middle" fill="${ink==='#ffffff'?'#ffda80':ink}" font-family="Arial" font-weight="900" font-size="17">${player?Number(player.num)||"":10}</text>
+ ${sponsorMark(76,84,59,ink,player?.sponsor||style?.brand)}
+ </g></svg>${rack?`<svg class="rack191" viewBox="0 0 1024 1536" aria-hidden="true">
+ <image href="/rack191.webp" width="1024" height="1536" filter="url(#${id})"/>
+ </svg>`:''}`
+}
+function kits(colors=data.club.colors||[kitColor(0),'#113675','#f6f9ff','#135fee'],edit=false,patterns=data.club.patterns||[0,0],style,rack=false){
+ return `<div class="pairKits">${[0,2].map(i=>`<div><b>${tr(i?'awayKit':'homeKit')}</b><div class="garment">${displayShirt190(colors[i],patterns[i/2],style,rack)}${style&&!rack?shorts82(colors[i+1],colors[i],style):''}</div>${edit?`<label>${tr('jersey')}<input type="color" value="${colors[i]}"></label><label class="pattern46">${tr('pattern46')}<select>${terms('stripes46').map((name,n)=>option16(n,name,patterns[i/2])).join('')}</select></label>`:''}</div>`).join('')}</div>`
 }
 function editKit(){
  if(!data.club.premium)return
  const box=popup(tr('uniform'),`<div class="kitEdit">${kits(undefined,true)}<button class="saveLook">${tr('save')}</button></div>`)
- const pick=()=>Array.from(box.querySelectorAll('input'),p=>p.value)
+ // The stored kit still has alternating shirt and shorts colours.
+ const pick=()=>{
+   const [home,away]=box.querySelectorAll('input[type=color]')
+   return [home.value,data.club.colors?.[1]||'#113675',away.value,data.club.colors?.[3]||'#135fee']
+ }
  const patterns=()=>Array.from(box.querySelectorAll('.pattern46 select'),p=>Number(p.value))
  box.oninput=()=>{
    const tmp=document.createElement('div')
@@ -49,6 +84,18 @@ function trainingSelection(cup,plan=selectedPlan34(cup),team=roster()){
  const ids=team.map(p=>p.id)
  if(plan?.lineup?.every(id=>ids.includes(id)))return {formation,zones:plan.zones,lineup:plan.lineup,subs:plan.subs?.filter(s=>ids.includes(s.in))||[]}
  return {formation,lineup:autoEleven(ids,formation,id=>team.find(p=>p.id===id))}
+}
+function pitchPortrait228(p,team,line,away,slot){
+ const name=team.name||teams[0]
+ const kit=shirt45({...team,name,awayKit:team.awayKit??away},line)
+ kit.field228=true
+ if(kit.club<0||kit.club>=teams.length)kit.club=1
+ kit.crest228=team.design?{design:team.design}:kit.club?seat48(kit.club)||{}:data.club
+ const face=portrait(p.face||p.id,p.num,false,null,'field'+slot+p.id,kit,p)
+ const red=team.dismissed?.includes(p.id)
+ const card=red?'red':team.bookings?.[p.id]?'yellow':''
+ return '<span class="bust228">'+face.replace('-134 0 268 348','-115 0 230 234')+'</span>'+
+  (card?'<i class="'+card+'27"></i>':'')+trait34(p)+'<b>'+p.num+'</b>'
 }
 function miniPlayer(p,slot){
  return `<span class="face">${portrait(p.face||p.id,p.num,true,null,slot+p.id,null,p)}</span>`
@@ -95,6 +142,8 @@ function blocks(label,value,max){
 dictionary.head45=['Главный тренер','Head coach','Entraîneur principal','Entrenador principal','Cheftrainer','Treinador principal']
 dictionary.goal45=['ГООЛ!','GOAL!','BUUUT !','¡GOOOL!','TOOOR!','GOLO!']
 function headCoach45(name){
+ const signed=data?.office?.contracts?.find(c=>c.job===5)?.person
+ if(name===teams[0]&&signed)return signed
  if(name===teams[0]&&data?.club?.staff)return data.club.staff[0]
  if(name===teams[0])return {id:7,name:'Oliver Brooks',look:[3,2,3,0,1,1,1,1,0,0,0]}
  const id=Array.from(name).reduce((n,c)=>(n*31+c.codePointAt(0))>>>0,17)

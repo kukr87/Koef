@@ -80,7 +80,8 @@ function lineup(db,name,at,fixture='friendly-'+at,excluded=[]){
  const previous=recent?JSON.parse(recent.result)[recent.host===name?0:1]:null
  const plan=require('./selection')([...team.keys()],id=>players[id],state,type,order,at,[previous],excluded)
  if(!plan.lineup.every(Boolean))return null
- return {coachTemper:contracts.find(c=>c.job===5)?.temper??engine.coachTemper(name),homeColor:homeColor(db,name,at),awayColor:awayColor(db,name,at),players,moves:Array(11).fill(0),experience:state.experience?.[plan.formation]||0,spirit:Math.min(10,(state.spirit||5)+require("./public/drills").spiritGain[staff[0]]),assistant:staff[2],tactic:0,effort:0,...plan,doctor:staff[1]}
+ const place=db.prepare("SELECT 1 FROM sqlite_master WHERE name='clubCity'").get()&&db.prepare('SELECT city,country FROM clubCity WHERE owner=?').get(name)
+ return {...place,coachTemper:contracts.find(c=>c.job===5)?.temper??engine.coachTemper(name),homeColor:homeColor(db,name,at),awayColor:awayColor(db,name,at),players,moves:Array(11).fill(0),experience:state.experience?.[plan.formation]||0,spirit:Math.min(10,(state.spirit||5)+require("./public/drills").spiritGain[staff[0]]),assistant:staff[2],tactic:0,effort:0,...plan,doctor:staff[1]}
 }
 function settle(db,now){
  for(const game of db.prepare('SELECT * FROM friendlies WHERE status=1 AND result IS NULL AND at<=?').all(now)){
@@ -88,6 +89,7 @@ function settle(db,now){
    const sides=saved?.sides||[game.host,game.guest].map(name=>lineup(db,name,game.at))
    const result=[]
    if(sides.every(Boolean)){
+     sides[0].awayKit=false;sides[1].awayKit=true
      const season=calendar(db.prepare('SELECT kickoff FROM calendar WHERE season=8').get().kickoff,game.at).number
      const crew=saved?.crew||require('./officials').assign(db,game.host,'friendly:'+game.id,season,game.id)
      if(!saved)engine.setWeather(sides,game.at,engine.weatherAt(game.at,game.id))

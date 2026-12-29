@@ -1,0 +1,43 @@
+.style183,.expansion186{background:linear-gradient(145deg,#2b251e,#181718 70%);color:#fffaf2}
+.style183{padding:14px 18px 20px;border-bottom:1px solid #ffffff24}
+.style183>strong{font-weight:700;color:#ffdd85;font-size:16px}
+.style183 form{display:grid;gap:12px;padding:16px 0 0;font-size:13px}
+.style183 output{float:right;color:#ffd675;font-variant-numeric:tabular-nums}
+.style183 input[name=banner]{display:block;width:100%;margin-top:10px;height:40px;border:1px solid #050915;border-radius:7px;box-shadow:inset 0 3px #0a162b,inset 0 -3px #0a162b,inset 0 4px #ffcf69,inset 0 -4px #ffcf69;background:radial-gradient(6px 6px at 3% 50%,#ffce64 70%,transparent 80%),radial-gradient(6px 6px at 97% 50%,#ffce64 70%,transparent 80%),linear-gradient(110deg,#042350,#06132c,#042350);text-align:center;font:bold 17px Arial;color:white;cursor:text}
+.style183 input::placeholder{color:#c6d3e7}
+.style183 small{margin:0;color:#d0c8bd;font-size:12px}
+.choices186,.actions186{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.choices186 label{position:relative;min-height:54px;box-sizing:border-box;padding:8px 22px 7px 41px;font-size:12px;border:1px solid #655848;border-radius:10px;background:linear-gradient(#282423,#141313)}
+.choices186 label:hover,.choices186 label:focus-within{border-color:#ffce66}
+.choices186 .icon{position:absolute;left:11px;top:15px;color:#ffdb78}
+.choices186 label:after{content:'';position:absolute;right:11px;top:20px;width:6px;height:6px;border:solid white;border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
+.style183 .choices186 select{appearance:none;display:block;width:100%;background:none;color:white;border:0;position:absolute;inset:0;box-sizing:border-box;padding:19px 22px 0 41px;margin:0;font:bold 13px Arial;height:100%;cursor:pointer;text-overflow:ellipsis}
+.choices186 select option{background:#211e1a}
+.actions186{grid-template-columns:1fr 1fr;margin-top:4px}
+.style183 form .actions186 button{display:flex;align-items:center;justify-content:center;gap:10px;border:1px solid #ffdc72;border-radius:10px;height:46px;font-size:14px;font-weight:bold;background:linear-gradient(112deg,#ddac32,#ffea92,#e1b83d);color:#181204}
+.style183 form .actions186 button+button{background:#201c19;color:white}
+.actions186 button+button svg{color:#ffe28e}
+.actions186 button:hover{filter:brightness(1.16)}
+.expansion186 p{margin:16px 14px;font-size:13px}
+.expansion186 p b{color:#ffda74}
+.track186{display:flex;justify-content:space-between;margin:24px 24px 20px;position:relative;height:42px}
+.track186:before,.track186:after,.track186 span:before{content:'';position:absolute}
+.track186:before{inset:0 0 auto;height:4px;background:linear-gradient(90deg,#ffcc59 var(--filled),#81776c var(--filled));border-radius:3px}
+.track186:after,.track186 span:before{width:12px;height:12px;top:-6px;background:#282423;border:2px solid #998f84;border-radius:50%;transform:translateX(-50%);left:0}
+.track186:after,.track186 .done:before{border-color:#ffe289;background:#fbc24b}
+.track186:after{left:var(--filled);box-shadow:0 0 11px #ffba26, inset 0 0 4px #fff3ae}
+.track186 span{position:relative;display:flex;justify-content:center;width:0;white-space:nowrap;padding-top:21px;font:12px Arial}
+.track186 .done{color:#ffdb72}
+@media(max-width:1250px){.track186 span{font-size:10px}.choices186{grid-template-columns:1fr 1fr}}
+.stands187{display:grid;gap:10px;padding:17px 13px;border-top:1px solid #655848}
+.stands187>strong{font-size:16px;color:#ffe9ac;margin:0 2px 4px}
+.stand187{display:grid;grid-template-columns:24px 31px 1fr 36px;gap:8px 11px;align-items:center;padding:12px;border:1px solid #594d3b;border-radius:12px;background:linear-gradient(115deg,#272421,#121213)}
+.stand187 .icon{color:#ddd9d2;width:24px;height:24px;stroke-width:1.25}
+.stand187>b,.stand187 button{display:grid;place-items:center;aspect-ratio:1;border:1px solid #ffdc65;color:#ffdc65;border-radius:6px;font-size:18px}
+.stand187 button{padding:0;font:700 26px Arial;box-shadow:inset 0 0 8px #f4bd331c}
+.stand187 button:enabled:hover,.stand187 button:focus-visible{background:var(--metal);color:#171409}
+.stand187 button:disabled{opacity:.33;cursor:default}
+.stand187 small{color:#e0dcd7;margin-top:4px}
+.stand187 span{grid-column:1/-1;color:#c5bbac;font-size:12px}
+.stands187 p,.stands187>small{font-size:12px;line-height:1.4;margin:0 2px}
+.stands187 p{color:#ffda86}

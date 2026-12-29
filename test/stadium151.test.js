@@ -9,6 +9,8 @@ test('Only the purchased stand grows and all sectors must finish each round',()=
    assert.ok(state.allowed[stand])
    builds.push({stand,seats:state.increments[stand]})
    const next=plan(builds),after=stadiumGrowth150(next)
+   assert.equal(next.sectorSeats.reduce((a,b)=>a+b),next.capacity)
+   next.sectorSeats.forEach((v,i)=>assert.equal(v,state.sectorSeats[i]+(i===stand?state.increments[i]:0)))
    assert.equal(next.allowed[stand],stand===0&&n<17)
    for(let i=0;i<4;i++)assert.ok(i===stand?after[i]>before[i]:after[i]===before[i])
    if(stand!==0)assert.notEqual(next.capacity%50000,0)

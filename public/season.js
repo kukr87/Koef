@@ -48,10 +48,10 @@ function planButton(cup=false,label=false,key=nextKey34(cup),invalid=false){
  if(!key||!Object.hasOwn(data.schedule.orderable||{},key))return ''
  const banned=data.schedule.orderable[key]
  if(data.orders[key]&&[...data.orders[key].lineup,...(data.orders[key].bench||[])].some(id=>banned.includes(id)))invalid=true
- const clipboard='<svg class="icon" viewBox="0 0 24 24"><path d="M8 4H4V22H20V4H16M8 2H16V6H8ZM7 16L10 19M10 16L7 19M9 12Q10 9 16 10V15M13 13L16 16L19 13"/></svg>'
+ const clipboard='<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5H3v16h18V5h-4M8 3h8v4H8zM7 16l3-4 3 3 4-5m-4 0h4v4"/></svg>'
  const order=data.orders[key]
  const done=!invalid&&order&&order.lineup.includes(order.captain)&&order.lineup.includes(order.taker)&&order.lineup.every(id=>!data.squad.some(r=>r.id===id&&r.removed))
- return `<button class="plan ${done?'ordered':''}" title="${done?tr('ordered'):tr('order')}"  aria-label="${done?tr('ordered'):tr('order')}" onclick="planMatch(${cup},'${key}')">${label?tr(done?'ordered':'order'):clipboard}${done?label?' <span class="check118" aria-hidden="true">✓</span>':'✓':''}</button>`
+ return `<button class="plan matchOrder232 ${done?'ordered':''}" title="${done?tr('ordered'):tr('order')}"  aria-label="${done?tr('ordered'):tr('order')}" onclick="planMatch(${cup},'${key}')">${clipboard}<span>${tr(done?'ordered':'order')}</span>${done?' <span class="check118" aria-hidden="true">✓</span>':''}</button>`
 }
 const roundName=n=>n===1?terms('stages')[1]:'1/'+n
 let stage34=null
@@ -83,7 +83,7 @@ function cupPage(stage=page===73?0:stage34,visitor=null){
    const mine=g.a?.mine||g.b?.mine
    const ready=g.a&&g.b&&!g.a.pending&&!g.b.pending
    const controls=!visitor&&!premium&&ready&&!g.score&&date.at>Date.now()?(mine?planButton(true,true,date.fixture):'')+watch34(date,g.a,g.b,i):''
-   return `<div class="tie" data-match="${schedule.matchIds[premium?'premium-'+g.key:date.fixture+'-'+i]||''}"><b>№${i+1}</b>${slot(g.a)}${slot(g.b)}<footer class="tie37">${g.score?'<strong>'+g.score.join(' : ')+'</strong>':controls?'<div class="cup34">'+controls+'</div>':''}</footer></div>`
+   return `<div class="tie" data-match="${schedule.matchIds[premium?'premium-'+g.key:date.fixture+'-'+i]||''}"><b>№${i+1}</b>${slot(g.a)}${slot(g.b)}<footer class="tie37">${g.score?'<strong>'+g.score.join(' : ')+(g.penalties?' · пен. '+g.penalties.join(':'):'')+'</strong>':controls?'<div class="cup34">'+controls+'</div>':''}</footer></div>`
  }
  const groups=[]
  for(let i=0;i<games.length;i+=2){

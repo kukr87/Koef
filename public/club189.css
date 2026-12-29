@@ -1,0 +1,65 @@
+.show189,.locker189,.clubActions135{border-color:#64533a;background:linear-gradient(135deg,#242221,#121316)}
+.show189 h2,.locker189 h2,.clubActions135 h2{padding:13px 17px}
+.flag189,.tile189,.room189{background-image:url(/club189.webp);background-repeat:no-repeat;position:relative;overflow:hidden}
+.flag189{aspect-ratio:3.03;background-size:100% auto;background-position:top;container-type:inline-size}
+.flag189:before{content:'';position:absolute;inset:0;background:linear-gradient(25deg,#070911 1%,transparent 55%)}
+.flag189>.crest{position:absolute;width:28%;left:55%;top:5%;transform:rotate(9deg) skewX(-8deg);filter:drop-shadow(2px 6px 6px #000b);opacity:.94}
+.flag189>div{position:absolute;left:5%;bottom:10%;max-width:49%;padding-left:2.5%;border-left:4px solid #ffcf61;transform:skewX(-11deg);text-shadow:0 2px 6px black}
+.flag189 strong{font:900 5cqw/1.1 Arial;overflow-wrap:anywhere}
+.flag189 small{font:bold 1.8cqw Arial;letter-spacing:.32em;color:#ffda78}
+.tiles189{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px}
+.tile189{border:1px solid #c7a364;border-radius:10px;aspect-ratio:1.88;background-size:201% auto;background-position:left 45.5%;padding:0;text-align:left;color:white}
+.tile189+.tile189{background-position:right 45.5%}
+.tile189:hover{filter:brightness(1.13);color:white}
+.scarf189{position:absolute;width:100%;top:-4%;left:0;font:900 44px Arial;text-transform:uppercase;filter:drop-shadow(0 2px 2px #000)}
+.tile189>span{display:flex;align-items:center;gap:12px;position:absolute;bottom:0;left:0;right:0;padding:10px 13px;background:#0e1016c9;backdrop-filter:blur(6px)}
+.tile189 .icon{color:#ffdc76;width:25px;height:25px}
+.tile189 small{margin-top:3px;color:#fff;overflow-wrap:anywhere}
+.tile189 em{color:white}
+.room189{background-size:100% auto;background-position:center bottom;aspect-ratio:2.81}
+.room189>.crest{position:absolute;width:7%;top:14%;left:46.5%;opacity:.75}
+.room189 .pairKits{position:absolute;inset:0;margin:0;text-align:center}
+.room189 .pairKits>div{display:flex;align-items:center;flex-direction:column-reverse;justify-content:center;gap:5px;background:none;padding:0}
+.room189 .garment{width:58%;max-width:none;margin:0}
+.room189 .pairKits b{background:#12141aea;border:1px solid #aa8d57;border-radius:6px;padding:6px 16px}
+.locker189 h2 button,.locker189 h2 small{margin-left:auto;color:#ffda80;font-size:13px}
+.clubActions135{padding-bottom:12px}
+.clubActions135>button,.clubActions135 form.rename{width:calc(100% - 24px);margin:10px 12px 0;padding:12px;min-height:51px;border-radius:10px;border:1px solid #635541;background:linear-gradient(115deg,#ffffff0a,#ffffff03)}
+.clubActions135>button:enabled:after{content:'›';font-size:20px;margin-left:auto}
+.show189 h2{gap:12px;flex-wrap:wrap;padding-block:8px}
+.show189 .spirit212{margin-left:auto;font-size:13px;font-weight:500;color:#d7d3ca}
+.spirit212 b{margin-left:4px;color:#ffda80;white-space:nowrap}
+.show189 .manager212{display:flex;align-items:center;gap:7px;font-size:14px;padding:0 10px;border-inline:1px solid #ffffff24;overflow-wrap:anywhere}
+.manager212 .face,.manager212 .face svg{width:36px;height:36px;flex:none}
+.show189 h2 .id34{margin-left:0}
+.room189 .garment .rack191{position:absolute;top:8%;left:-5.2%;width:18%;height:72%;filter:brightness(.82) drop-shadow(0 4px 4px #0009);pointer-events:none}
+.room189 .pairKits>div:last-child .rack191{left:auto;right:-5.2%;transform:scaleX(-1)}
+.tile189>span>span{min-width:0;overflow-wrap:anywhere}
+.tile189 .count195{flex:1;text-align:center;white-space:nowrap;font-size:22px;line-height:1;color:#ffdc76;font-variant-numeric:tabular-nums}
+button.tile189:is(:hover,:focus-visible,:active){
+ background-image:url(/club189.webp)!important;background-size:201% auto!important;
+ background-repeat:no-repeat!important;background-position:left 45.5%!important
+}
+button.tile189+.tile189:is(:hover,:focus-visible,:active){background-position:right 45.5%!important}
+.order112:has(.pair211){gap:11px;text-align:center}
+.pair211{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:start}
+.pair211>span{display:grid;justify-items:center;gap:6px;line-height:1.25}
+.pair211>span:nth-child(2){line-height:36px;font-size:20px;color:#ded6c9}
+.pair211 svg.crest{width:34px;height:36px;filter:drop-shadow(0 2px 3px #0006)}
+.pair211 b{max-width:100%;overflow-wrap:anywhere}
+.order112 .pair211+button.plan{width:85%;justify-self:center}
+.fixture button.plan.matchOrder232,.cup34 button.plan.matchOrder232{width:auto}
+body button.plan.matchOrder232[onclick]{
+ display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:37px;height:auto;
+ max-width:100%;padding:7px 6px;border:1px solid #d8af58;border-radius:8px;background:transparent;
+ color:white;box-shadow:none;font-size:13px;font-weight:750;line-height:1.25;white-space:normal
+}
+body button.plan.matchOrder232>svg.icon{width:19px;height:19px;flex:none;margin:0;color:#ffda80}
+body button.plan.matchOrder232 .check118{color:#ffda80}
+
+.show189 .spirit212{display:grid;grid-template-columns:auto auto;align-items:center;gap:5px 6px}
+.spirit212 b{grid-column:2;grid-row:1/3}
+.spiritBar215{display:grid;grid-template-columns:repeat(10,9px);gap:3px;grid-row:2}
+.show189 .spiritBar215 i{display:block;width:9px;min-width:9px;opacity:1;margin:0;height:9px;border-radius:2px;background:linear-gradient(90deg,#ffd477 var(--fill),#48453f var(--fill));box-shadow:inset 0 0 0 1px #ffffff15}
+.kitEdit .garment{max-width:158px}
+.show189 .identity231{display:flex;align-items:center;gap:10px;margin-left:auto;max-width:100%;min-width:0}.identity231 .manager212{min-width:0}.identity231 .id34{flex:none}

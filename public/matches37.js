@@ -94,10 +94,10 @@ async function openMatch38(id){
  const request=++loading38,from=page
  try{
   const response=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'matchReport',id})})
-  const {link,report}=await response.json()
+  const {link,report,preview}=await response.json()
   if(request!==loading38||from!==page)return
   if(!link)return alert(tr('missing29'))
-  report38=prepare38(link,report)
+  report38=prepare38(link,report);report38.preview=preview
   page=85;section=0
   route38('match/'+id)
   render()
@@ -122,6 +122,7 @@ function prepare38(ref,saved){
    view.possession=1-view.possession
    view.timeline?.forEach(z=>z.reverse())
    for(const event of view.log){
+    if(event.shootout){event.shootout.score.reverse();for(const k of event.shootout.kicks)k.side=1-k.side}
     if(event.side!=null)event.side=1-event.side
     event.score?.reverse()
    }
@@ -133,9 +134,10 @@ function prepare38(ref,saved){
  }else{
   const ids=names.map(name=>teams.includes(name)?teams.indexOf(name):129+nationalSeeds().findIndex(c=>c.name===name))
   const sides=initial=ids.map(i=>rivalSheet(i))
+  sides[0].awayKit=false;sides[1].awayKit=true;sides[0].neutral=ref.kind==="cup"&&ref.stage===1
   MatchEngine.setWeather(sides,started,MatchEngine.weatherAt(started,ids[0]))
   crew=Officials.assignment('GB',1,8,started>>>0)
-  let log=MatchEngine.simulate(sides,started+7200000+(ref.kind==="league"?data.schedule.group||0:0),crew,{noInjuries:ref.kind==="friendly"})
+  let log=MatchEngine.simulate(sides,started+7200000+(ref.kind==="league"?data.schedule.group||0:0),crew,{noInjuries:ref.kind==="friendly",cup:ref.kind==="cup"})
   // Historical seed fixtures predate snapshots. Keep the published score authoritative.
   sample=!ref.kickoff||ids.includes(0)
   if(sample||log.at(-1).score.some((n,i)=>n!==score[i])&&ref.kind!=='cup'){
@@ -180,6 +182,7 @@ function matchPage38(){
  const header=`<h2>${icon(15)}${title}${backButton38(0,15)}</h2><div class="stamp38">${time}${sample?'<strong>'+tr('sample38')+'</strong>':''}</div>`
  if(!view){
   const buttons=fixtureTools48(ref)
+  if(ref.kickoff>Date.now()+clockDelta22&&report38.preview)return preview235(ref,report38.preview,header,buttons)
   const active=liveList34().findIndex(g=>data.schedule.matchIds[g.key]===ref.id&&g.at<=Date.now()+clockDelta22)
   const demo=currentDemo()
   const running=demo?.publicId===ref.id&&!finished47(demo)

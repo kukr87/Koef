@@ -63,19 +63,59 @@ function renameClub(button,field){
     if(input.value.trim())api('club',{field,value:input.value.trim()})
   }
 }
-function clubPage(){
-  const [worldRank,countryRank]=clubRanks170(data.user)
-  return `<article class="clubHome"><div class="clubGrid">
-    <div class="clubIdentity"><div class="crestEdit">${badge(0)}</div><strong>${esc(data.club.title||'Northbridge FC')}</strong>${copyId34(data.marketplace.clubId)}<small>${flag} ${t(27)} · ${division(data.office.sponsor.division)}</small></div>
-    <div class="clubInfo">
-      <button class="clubLine" onclick="go(0,10)">${avatar('home')}<div><small>${t(10)}</small><strong>${esc(data.user)}</strong></div><em>›</em></button>
-      ${clubField('fans')}${clubField('stadium')}
-    </div></div>
-    <div class="clubStats">
-      <div>${tr('spirit')}<b>${data.coach.spirit.toLocaleString(locale(),{maximumFractionDigits:2})} / 10</b></div>
-      <div>${tr('worldRank')}<b>${worldRank}</b></div>
-      <div>${tr('countryRank')}<b>${countryRank}</b></div>
-    </div></article>`
+function clubPage(visitor=null){
+ const o=visitor?data.office.visitor:data.office
+ const ranks=visitor?[]:clubRanks170(data.user,true)
+ function rankTile251([place,total],i){
+  const label=i?t(2):['Страна','Country','Pays','País','Land','País'][lang]
+  const value=place?10-9*(place-1)/Math.max(1,total-1):0
+  return `<span class="spirit212" title="${tr(i?'worldRank':'countryRank')} · ${place?place+' / '+total:'—'}"><span>${label}</span>${scale252(value)}<b>${place||'—'}</b></span>`
+ }
+ function scale252(value){
+  return `<span class="spiritBar215" aria-hidden="true">${Array.from({length:10},(_,i)=>`<i style="--fill:${Math.max(0,Math.min(1,value-i))*100}%"></i>`).join('')}</span>`
+ }
+ const title=(visitor?o:data.club).title||'Northbridge FC'
+ const fanName=visitor?esc(o.fans||'Blue Lions'):clubName('fans')
+ const stadium=visitor?esc(o.stadium||title+' Arena'):clubName('stadium')
+ const crest=badge(0,visitor?o:undefined)
+ const uniforms=visitor?kits(o.colors||[o.kit||'#113675','#113675','#f6f9ff','#135fee'],false,o.patterns||[0,0],o,true):kits(undefined,false,undefined,undefined,true)
+ const scarf=`<svg class="scarf189" viewBox="0 0 627 378" aria-hidden="true">
+  <defs><path id="fanName189" d="M124 130 Q315 113 503 130"/></defs>
+  <text text-anchor="middle" fill="#fff6e2"><textPath href="#fanName189" startOffset="50%">${fanName}</textPath></text>
+ </svg>`
+ const count=o.count
+ function tile(page,label,name,art,amount){
+  const staticTile=visitor&&page===18
+  const tag=staticTile?'div':'button'
+  const action=visitor?'switchVisitor170(16)':`go(0,${page})`
+  return `<${tag} class="tile189" ${staticTile?'':'onclick="'+action+'"'}>${art}
+   <span>${icon(page)}<span><b>${label}</b><small>${name}</small></span><strong class="count195">${money(amount)}</strong>${staticTile?'':'<em>›</em>'}</span>
+  </${tag}>`
+ }
+ return `<article class="show189"><h2>${icon(0)}${t(0)}
+    ${visitor?'':`<span class="ranks235">${ranks.map(rankTile251).join('')}</span><span class="spirit212"><span>${tr('spirit')}</span>${scale252(data.coach.spirit)} <b>${data.coach.spirit.toLocaleString(locale(),{maximumFractionDigits:2})} / 10</b></span>`}
+    <span class="identity231">
+     <button class="manager212" onclick="${visitor?'switchVisitor170(10)':'go(0,10)'}">
+      ${visitor?`<span class="face">${portrait(1,0,true,visitor.look||looks18[0],'visitor231')}</span>`:avatar('home')}
+      <span>${esc(visitor?visitor.name:data.user)}</span>
+     </button>
+     ${copyId34(visitor?visitor.clubId:data.marketplace.clubId)}
+    </span></h2>
+  <div class="flag189">${crest}<div><strong>${esc(title)}</strong><small>FOOTBALL CLUB</small></div></div>
+  <div class="tiles189">
+   ${tile(16,t(16),stadium,'',o.capacity)}
+   ${tile(18,tr('fans'),fanName,scarf,count)}
+  </div></article>
+  <article class="locker189"><h2>${icon(11)}${tr('uniform')}${visitor?'':data.club.premium?
+    '<button onclick="editKit()">'+tr('chooseKit')+' ›</button>':'<small>'+tr('locked')+'</small>'}</h2>
+    <div class="room189">${crest}${uniforms}</div>
+  </article>`
+}
+function fitScarf189(){
+ const text=document.querySelector('.scarf189 text')
+ if(!text)return
+ const width=text.getComputedTextLength()
+ if(width>365)text.style.fontSize=44*365/width+'px'
 }
 const options=[
  ['skin',7],['hair',6],['cut',7],['eyes',4],['brow',3],null,
@@ -109,10 +149,11 @@ function managerPage(){
 function clubActions135(){
  const fans=['Изменить имя фан-клуба','Rename fan club','Renommer le fan-club','Renombrar la peña','Fanclub umbenennen','Renomear fã-clube'][lang]
  const stadium=['Изменить имя стадиона','Rename stadium','Renommer le stade','Renombrar estadio','Stadion umbenennen','Renomear estádio'][lang]
- return `<article class="clubActions135">${renameLink131()}
- <button onclick="editCrest()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 5v6q0 7 9 11 9-4 9-11V5Z"/><path d="m12 6 1.5 3 3.5.5-2.5 2.5.6 3.5-3.1-1.7-3.1 1.7.6-3.5L7 9.5l3.5-.5Z"/></svg>${tr('crest')}</button>
+ const heading=['Управление клубом','Club management','Gestion du club','Gestión del club','Vereinsverwaltung','Gestão do clube'][lang]
+ return `<article class="clubActions135"><h2>${icon(0)}${heading}</h2>${renameLink131()}
+ <button onclick="renameClub(this,'stadium')">${icon(16)}${stadium}</button>
  <button onclick="renameClub(this,'fans')">${icon(18)}${fans}</button>
- <button onclick="renameClub(this,'stadium')">${icon(16)}${stadium}</button></article>`
+ <button onclick="editCrest()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 5v6q0 7 9 11 9-4 9-11V5Z"/><path d="m12 6 1.5 3 3.5.5-2.5 2.5.6 3.5-3.1-1.7-3.1 1.7.6-3.5L7 9.5l3.5-.5Z"/></svg>${tr('crest')}</button></article>`
 }
 function renameLink131(){
  const gate=data.club.rename

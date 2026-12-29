@@ -58,7 +58,7 @@ function office(db,user,request,now,bot=false,account={net:0,held:0,trades:[]}){
  const contracts=deals.active(db,user,now)
  const grades=deals.levels(contracts).map(n=>n||1)
  const builds=all('SELECT * FROM builds WHERE owner=? ORDER BY started')
- const {levels,capacity,increments,allowed}=require('./stadiumPlan')(builds)
+ const {levels,capacity,increments,allowed,sectorSeats}=require('./stadiumPlan')(builds)
  const costs=levels.map((n,i)=>(i%2?2400000:1500000)+n*300000)
  const missions=all('SELECT * FROM scouting WHERE owner=? ORDER BY started DESC')
  const welcome=db.prepare("SELECT 1 FROM sqlite_master WHERE name='academyLetters'").get()&&get('SELECT 1 FROM academyLetters WHERE owner=?')
@@ -80,7 +80,10 @@ function office(db,user,request,now,bot=false,account={net:0,held:0,trades:[]}){
  }
  const reserve=-history.filter(r=>r.kind==='reserve').reduce((sum,r)=>sum+r.amount,0)
  if(action==='hire'){
-   const failure=deals.change(db,user,request,now,available,contracts)
+   const job=request.job
+   const options=request.mode==='sign'&&request.candidate!==undefined
+    ?deals.candidates(user,job,profile.country,require('./people').account(db,user).staff?.[job===5?0:job+4]):null
+   const failure=deals.change(db,user,request,now,available,contracts,options)
    return failure||office(db,user,{},now,bot,account)
  }
  if(action==='scout'){
@@ -164,6 +167,6 @@ function office(db,user,request,now,bot=false,account={net:0,held:0,trades:[]}){
  const regions=db.prepare('SELECT country,region,count(*) n FROM offices LEFT JOIN clubControl ON offices.owner=clubControl.owner WHERE guest=0 AND coalesce(bot,0)=0 GROUP BY country,region').all()
  const activity=db.prepare(`SELECT country,division,count(*) n FROM offices JOIN users ON owner=name
  LEFT JOIN clubControl USING(owner) WHERE guest=0 AND coalesce(bot,0)=0 AND seen>? GROUP BY country,division ORDER BY n DESC,country LIMIT 10`).all(now-45000)
- return {reserve,canWithdraw:!released,history,roof,roofAt,roofCost,demolition,trial,account,available,activity,grades,missions,scoutFees,country:profile.country,region:profile.region,joined:profile.joined,guest:!!profile.guest,regions,sponsor:contract(profile),next,grants,builds,levels,capacity,increments,allowed,costs,adjustment:adjustment(),fans,count,contracts,members:contracts.filter(c=>c.job!==5).map(c=>c.job),bids:all('SELECT id,amount FROM bids WHERE owner=?')}
+ return {reserve,canWithdraw:!released,history,roof,roofAt,roofCost,demolition,trial,account,available,activity,grades,missions,scoutFees,country:profile.country,region:profile.region,joined:profile.joined,guest:!!profile.guest,regions,sponsor:contract(profile),next,grants,builds,levels,capacity,increments,allowed,sectorSeats,costs,adjustment:adjustment(),fans,count,contracts,members:contracts.filter(c=>c.job!==5).map(c=>c.job),bids:all('SELECT id,amount FROM bids WHERE owner=?')}
 }
 module.exports={setup,office,contract,week,staffLevels}

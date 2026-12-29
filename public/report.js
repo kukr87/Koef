@@ -48,9 +48,9 @@ function sharedPitch(sides,stats=null,slot='live',stadium=null,highlight=''){
      const row=line===0?1:(line===3?2:3)+(side?-s.x:s.x)
      const style=`style="grid-row:${row}"`
      const p=team.players[team.lineup[i]]
-     if(team.dismissed?.includes(p.id))return `<div class="groundPlayer off27" ${style}><i class="red27"></i></div>`
-     const arrow=team.moves[i]
-     return `<div class="groundPlayer" ${style} title="${p.name} · ${position(p)}"><div>${miniPlayer(p,slot+side)}${team.bookings?.[p.id]?'<i class="yellow27"></i>':''}${trait34(p)}<b>${p.num}</b>${arrow?'<em>'+['',side?'←':'→',side?'→':'←',side?'↓':'↑',side?'↑':'↓'][arrow]+'</em>':''}</div><span>${p.name.split(' ').at(-1)}</span>${stats?`<small>★ ${stats[side].stars[i].toFixed(1)}</small>`:''}</div>`
+     const sentOff=team.dismissed?.includes(p.id)
+     const arrow=!sentOff&&team.moves[i]
+     return `<div class="groundPlayer${sentOff?' sent228':''}" ${style} title="${p.name} · ${position(p)}"><div>${pitchPortrait228(p,team,line,side===1?!sides[0].awayKit:sides[1].awayKit===false,slot+side)}${arrow?'<em>'+['',side?'←':'→',side?'→':'←',side?'↓':'↑',side?'↑':'↓'][arrow]+'</em>':''}</div><span>${p.name.split(' ').at(-1)}</span>${stats?`<small>★ ${stats[side].stars[i].toFixed(1)}</small>`:''}</div>`
    }).join('')}</div>`).join('')}</div>`
  }).join('')}</div></div>`
 }

@@ -23,31 +23,44 @@ if(typeof dictionary!=='undefined')Object.assign(dictionary,{
 })
 function person113(job){
  const main=job===5,head=headCoach45(teams[0]),c=data.office.contracts.find(a=>a.job===job)
- const name=main?head.name:staff18[job],role=main?tr('head45'):job===4?tr('accountant34'):terms('jobs18')[job]
- return {main,name,role,c,face:face18(main?head.id:(data.club.staff?.[job+4].id||job+8),main?head.look:looks18[job],'job'+job)}
+ const role=main?tr('head45'):job===4?tr('accountant34'):terms('jobs18')[job]
+ if(!c)return {main,role}
+ const p=c.person||(main?head:{name:staff18[job],id:data.club.staff?.[job+4].id||job+8,look:looks18[job]})
+ return {main,name:p.name,role,c,face:face18(p.id,p.look,'job'+job)}
 }
 function staffPage(){
  const o=data.office
  const stat=(label,value)=>`<span>${label} <b>${value}</b></span>`
  function slot(job){
   const {main,name,role,c,face}=person113(job)
-  const years=c?Math.round((c.ends-c.starts)/staffTerm109):1
-  const level=c?.level||1,leader=c?.leader||1
+  if(!c)return `<section class="staff113 vacant220" data-job="${job}"><strong>${role}</strong>
+   ${main||o.members.length<3?`<button type="button" onclick="choose220(${job})">${tr('sign109')}</button>`:''}</section>`
+  const years=Math.round((c.ends-c.starts)/staffTerm109)
+  const {level,leader}=c
   return `<section class="staff113 ${main?'chief113':''}" data-job="${job}">
    ${face}<div class="bio113"><small>${role}</small><strong>${name}</strong>
    <div class="stats113">${stat(tr('coachLvl'),level+'/5')}${main?stat(tr('leader'),leader+'/10'):''}${stat(tr('duration109'),years)}</div>
-   <div class="status113">${c?'✓ '+tr('until109')+' '+date26(c.ends)+(main?' · '+terms('temperaments')[c.temper]:''):tr('vacant113')+' · '+money(price109(job,level,leader))}</div></div>
-   ${c?`<button type="button" onclick="dismiss133(${job})" title="${tr('fee109')}">${tr('release109')}</button>`:
-    main||o.members.length<3?`<button type="button" onclick="edit113(${job})">${tr('sign109')}</button>`:''}</section>`
+   <div class="status113"> ${'✓ '+tr('until109')+' '+date26(c.ends)+(main?' · '+terms('temperaments')[c.temper]:'')}</div></div>
+   <button type="button" onclick="dismiss133(${job})" title="${tr('fee109')}">${tr('release109')}</button></section>`
  }
- return `<div class="list113">${slot(5)}<div class="limit113">${tr('staffLimit')}<b>${o.members.length}/3</b></div>${staff18.map((_,i)=>slot(i)).join('')}</div>`
+ const hired=new Set(o.contracts.map(c=>c.job))
+ const jobs=staff18.map((_,i)=>i).sort((a,b)=>Number(hired.has(b))-Number(hired.has(a)))
+ return `<div class="list113">${hired.has(5)?slot(5):''}<div class="limit113">${tr('staffLimit')}<b>${o.members.length}/3</b></div>${jobs.map(slot).join('')}${hired.has(5)?'':slot(5)}</div>`
 }
-function edit113(job){
- const {main,c,name,role}=person113(job)
+function choose220(job){
+ const {main,c,role}=person113(job)
+ const options=data.office.staffOptions?.[job]
+ if(c||!options||(!main&&data.office.members.length>=3))return
+ popup(role,`<div class="candidates220">${options.map((p,i)=>`<button type="button" onclick="this.closest('dialog').close();edit113(${job},${i})">
+ ${portrait(p.id,0,false,p.look,'candidate'+job+'_'+i)}<strong>${esc(p.name)}</strong></button>`).join('')}</div>`)
+}
+function edit113(job,candidate){
+ const {main,c,role}=person113(job)
+ const selected=data.office.staffOptions[job][candidate]
  if(c||!main&&data.office.members.length>=3)return
  const pick=(key,label,max)=>`<label>${label}<select name="${key}">${Array.from({length:max},(_,i)=>option16(i+1,i+1,1)).join('')}</select></label>`
- popup(role,`<form class="terms109 edit113" data-job="${job}" oninput="quote109(this)" onsubmit="event.preventDefault();hire109(this)">
- <strong>${name}</strong>
+ popup(role,`<form class="terms109 edit113" data-candidate="${candidate}" data-job="${job}" oninput="quote109(this)" onsubmit="event.preventDefault();hire109(this)">
+ <strong>${esc(selected.name)}</strong>
  ${pick('level',tr('coachLvl'),5)+(main?pick('leader',tr('leader'),10):'')}
  <small data-effect>${main?tr('temper')+' · '+tr('hidden109'):staffEffect21(job,1)}</small>
  ${pick('years',tr('duration109'),3)}
@@ -63,7 +76,8 @@ function quote109(form){
 }
 function hire109(form){
  const {job,level,leader,years,amount}=quote109(form)
- if(confirm(tr('sign109')+' · '+person113(job).name+' · '+money(amount)+'?'))api('hire',{mode:'sign',job,level,leader,years})
+ const candidate=Number(form.dataset.candidate)
+ if(confirm(tr('sign109')+' · '+data.office.staffOptions[job][candidate].name+' · '+money(amount)+'?'))api('hire',{mode:'sign',job,level,leader,years,candidate})
 }
 function dismiss133(job){
  const {c,name}=person113(job)
@@ -91,22 +105,31 @@ if(typeof dictionary!=='undefined')Object.assign(dictionary,{
 function needTours112(p){
  return [0,10].includes(p)&&Object.keys(data.schedule?.orderable||{}).some(k=>k.startsWith('private-'))
 }
+function fixtureClub211(id,name){
+ const crest=Number.isInteger(id)?badge(id):botMark48()
+ return `<span>${crest}<b>${esc(name)}</b></span>`
+}
 function orders112(){
  const games=allGames34().filter(g=>(g.round||g.cup)&&Object.hasOwn(data.schedule.orderable||{},g.fixture)).slice(0,3)
  if(!games.length)return ''
  const rounds=leagueData(8).rounds
  const draw=games.some(g=>g.cup)?cupRounds29(nationalSeeds().map((c,i)=>({...c,seed:i+1,mine:c.id===0})),false):[]
  const rows=games.map(g=>{
-   let home,away
+   let home,away,homeId,awayId
    if(g.round){
      const m=rounds[g.round-1][0]
+     homeId=m.home;awayId=m.away
      home=team127(m.home);away=team127(m.away)
    }else{
      const m=draw.find(r=>r.length===g.cup)?.find(m=>m.a?.mine||m.b?.mine)
      if(!m?.a?.name||!m.b?.name||m.a.pending||m.b.pending)return ''
+     homeId=m.a.mine?0:m.a.id;awayId=m.b.mine?0:m.b.id
      home=cupName127(m.a);away=cupName127(m.b)
    }
-   return `<div class="order112"><small>${t(g.cup?13:12)} · ${date26(g.at)} · ${time34(g.at)}</small><strong>${esc(home)} – ${esc(away)}</strong>${planButton(!!g.cup,true,g.fixture)}</div>`
+   const pair=page===0
+     ?`<div class="pair211">${fixtureClub211(homeId,home)}<span>–</span>${fixtureClub211(awayId,away)}</div>`
+     :`<strong>${esc(home)} – ${esc(away)}</strong>`
+   return `<div class="order112"><small>${t(g.cup?13:12)} · ${date26(g.at)} · ${time34(g.at)}</small>${pair}${planButton(!!g.cup,true,g.fixture)}</div>`
  }).join('')
  return rows?card('<span aria-hidden="true">⚽</span> '+tr('next112'),rows):''
 }
