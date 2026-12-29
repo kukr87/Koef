@@ -4,13 +4,6 @@
 .nom255 .portrait{width:60px;height:60px;background:#ffffff0b;border-radius:50%}
 .nom255 small{display:block;color:#b9b8b6}
 .winner255{background:linear-gradient(95deg,#efb4402a,transparent)}
-.picker255{text-align:center;width:min(410px,80vw);padding:8px}
-.picker255 .portrait{width:min(190px,21vh);height:min(240px,25vh)}
-.picker255 section{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:12px 0}
-.picker255 button,.picker255 select{background:#242222;color:#ffdd8a;border:1px solid #655139;border-radius:9px;padding:6px;width:100%}
-.picker255 section svg{width:23px}
-.picker255 .picked255,.picker255>button:last-child{background:#ecc258;color:#211a14}
-.picker255 button:disabled{opacity:.5}
 dialog.sign255{inset:0;margin:auto;padding:0;width:100vw;height:100dvh;max-width:none;max-height:none;overflow:hidden;border:0;background:#100e0e;color:#ffe4a0}
 .sign255 button{position:absolute;bottom:5%;right:5%;padding:12px 22px;background:#161414cf;border:1px solid #dfb864;border-radius:24px;color:inherit}
 .room255{position:absolute;left:50%;top:50%;width:100em;height:64em;font-size:min(1vw,1.56vh);transform:translate(-50%,-50%);background:radial-gradient(ellipse at 50% 20%,#ddaf6655,transparent 65%),repeating-linear-gradient(90deg,#181618,#292023 8em,#100d0d 8.2em);box-shadow:inset 0 0 12em #000;animation:camera255 4s both}
@@ -69,3 +62,23 @@ dialog.sign255{inset:0;margin:auto;padding:0;width:100vw;height:100dvh;max-width
 @keyframes files258{0%,45%{transform:translateY(25px) scale(1,.65)}100%{transform:translateY(10px) scale(1,.95)}}
 @keyframes desk261{0%,54%{transform:none}55%,100%{transform:translateY(-25%)}}
 .nation261{display:inline!important;white-space:nowrap;margin-inline:3px}.nation261 .flag19{width:17px;height:12px;vertical-align:middle}
+dialog.customDialog.studio265{width:min(94vw,810px)}
+.studio265 .dialogContent{max-height:82dvh}
+.atelier265{padding:16px}
+.arms265,.parts265,.grid265{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.atelier265 button{border:1px solid #554b37;border-radius:9px;background:#242422;color:#ddd;padding:9px 5px;font-weight:600;justify-content:center;cursor:pointer}
+.atelier265 button:hover,.atelier265 [aria-pressed=true]{color:#ffdc81;background:#403522;border-color:#e4b54e}
+.body265{display:flex;align-items:center;gap:14px;margin:15px 0}
+.model265{display:flex;justify-content:center;position:relative;flex:1;background:radial-gradient(ellipse,#443b2d,#111113 72%);border-radius:14px}
+.model265 .portrait{width:100%;height:min(45vh,380px)}
+.model265 .zoom265{position:absolute;top:6px;right:6px;width:95px;height:95px;border:2px solid #cfa951;background:#1a1b20;border-radius:50%;overflow:hidden}
+.design265{width:56%}
+.grid265{margin:10px 0;grid-template-columns:repeat(4,1fr)}
+.grid265 button{display:flex;flex-direction:column;align-items:center;font-size:12px;gap:5px}
+.grid265 svg{width:clamp(28px,5vh,44px);height:auto;color:#dfc795}
+.atelier265 .actionGlyph{display:none}
+.summary265{text-align:center;color:#e3c88a;font-size:14px}
+.atelier265 footer{display:flex;align-items:center;gap:20px;justify-content:space-between;font-size:13px;color:#beb9ae}
+.atelier265 footer button{background:linear-gradient(110deg,#c29435,#ffe29b);padding:11px 20px;color:#211908;white-space:nowrap}
+.atelier265 button:disabled{opacity:.55}
+@media(max-width:680px){.body265,.atelier265 footer{flex-direction:column}.design265,.model265{width:100%}.model265 .portrait{height:215px}.model265 .zoom265{height:96px;width:96px}}

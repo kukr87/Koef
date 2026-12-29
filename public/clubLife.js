@@ -14,30 +14,12 @@ function nominees255(){
 const tattoos255=['M0 0L6 6 12 0M0 6L6 12 12 6','M0 0Q6 16 12 0M0 6Q6 22 12 6','M6 0L8 4 12 5 9 8 10 12 6 9 2 12 3 8 0 5 4 4Z','M0 6Q0 0 6 0T12 6 6 12 0 6Q0 2 6 3T7 8 5 6','M9 0L2 7H7L3 12 11 5H6Z','M0 7Q5 1 9 5T12 7M0 11Q5 5 9 9T12 11','M0 0L12 12M12 0L0 12M0 6H12','M6 0V12M0 6H12M2 2L10 10M10 2L2 10']
 function ink255(n,key){
  if(!n)return ''
+ if(n>=18)return sleeveInk265(n)
  return `<defs><pattern id="ink${key}" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#121929" opacity=".34"/><path d="${tattoos255[n-1]}" fill="none" stroke="#131926" stroke-width="1.8"/></pattern></defs><path fill="url(#ink${key})" opacity=".9" d="M77 243Q76 258 72 266L47 281L55 309Q82 300 99 285C108 277 110 263 113 241Z"/>`
 }
 function styleButton255(p){
  if(!data.club.premium||!p.publicId)return ''
  return `<button ${data.club.styleUsed?'disabled':''} onclick="stylePicker255(${p.id})">${icon(11)} ${data.club.styleUsed?'Стиль клуба уже выбран на этот сезон':'Стиль игрока · Premium'}</button>`
-}
-function stylePicker255(id){
- const p=roster().find(p=>p.id===id)
- const d=popup('Стиль · '+esc(p.name),`<div class="picker255"><div></div><select><option>Левая рука</option><option>Правая рука</option></select><section>${tattoos255.map((path,i)=>`<button title="${['Стрелы','Чешуя','Звёзды','Розы','Молнии','Волны','Решётка','Солнце'][i]}"><svg viewBox="-2 -2 16 16"><path d="${path}" fill="none" stroke="currentColor"/></svg></button>`).join('')}</section><button>Белая повязка</button><p>Одно изменение на весь клуб за сезон. Выбор сохраняется у игрока.</p><button>Подтвердить выбор</button></div>`)
- const box=d.querySelector('.picker255'),select=box.querySelector('select'),save=box.lastElementChild
- let choice=1
- function show(i){
-  choice=i===17?17:i+8*select.selectedIndex
-  const side=i===17?'band':select.selectedIndex?'right':'left'
-  const value=i===17?true:i
-  save.disabled=p.style255?.[side]===value
-  box.firstElementChild.innerHTML=portrait(p.face||p.id,p.num,false,null,'roster',shirt45({name:teams[0]},p.role),{...p,style255:{...p.style255,[side]:value}})
-  box.querySelectorAll('section button').forEach((b,j)=>b.classList.toggle('picked255',j+1===i))
- }
- box.querySelectorAll('section button').forEach((b,j)=>b.onclick=()=>show(j+1))
- box.querySelector('section + button').onclick=()=>show(17)
- select.onchange=()=>show((choice-1)%8+1)
- save.onclick=async()=>{await api('style255',{player:p.publicId,choice});if(data.club.styleUsed)d.close()}
- show(1)
 }
 function sign255(){
  go(0,0)

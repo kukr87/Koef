@@ -56,3 +56,21 @@ test('head to head reverses scores and excludes unfinished matches',()=>{
  INSERT INTO leagueGames VALUES(8500000,'[3,1]','{"clubs":["A","B"]}')`)
  assert.deepEqual(life.history(db,{kind:'friendly',home:'A',away:'B',kickoff:now+1},now).map(g=>g.score),[[3,1],[1,2]])
 })
+test('Sleeves validate all combinations and persist alongside legacy accessories',()=>{
+ const codec=require('../public/sleeveCode')
+ const db=database(),a=require('../auction'),old=a.readTeam
+ for(const side of ['left','right'])for(let top=0;top<12;top++)for(let join=0;join<4;join++)for(let bottom=0;bottom<=12;bottom++)
+  assert.deepEqual(codec.decode(codec.encode(side,top,join,bottom)),{side,top,join,bottom})
+ const save=(season,choice)=>life.style(db,'A',true,season,{player:12,choice})
+ a.readTeam=()=>new Map([[1,{}]])
+ try{
+  for(const n of [0,1266,18.1,null,'18'])assert.equal(save(8,n),false)
+  const code=codec.encode('right',3,2,5)
+  assert.ok(save(8,3)&&save(9,17)&&save(10,code))
+  assert.equal(save(10,18),false)
+  assert.equal(save(11,code),false)
+  assert.deepEqual(life.styles(db,'A')[1],{left:3,right:code,band:true})
+  assert.ok(save(11,18))
+  assert.deepEqual(life.styles(db,'A')[1],{left:18,right:code,band:true})
+ }finally{a.readTeam=old;db.close()}
+})

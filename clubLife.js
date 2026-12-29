@@ -1,3 +1,4 @@
+const sleeveCode=require('./public/sleeveCode')
 const {duration}=require('./fixtures')
 function setup(db){
  db.exec(`CREATE TABLE IF NOT EXISTS seasonStyle(owner TEXT,season INTEGER,player INTEGER,choice INTEGER,PRIMARY KEY(owner,season));
@@ -6,18 +7,21 @@ function setup(db){
  CREATE INDEX IF NOT EXISTS opponents255 ON matchRef(manager,home,away,kickoff)`)
 }
 function style(db,user,premium,season,r){
- if(!premium||!Number.isSafeInteger(r.player)||!Number.isInteger(r.choice)||r.choice<1||r.choice>17)return false
+ const sleeve=sleeveCode.decode(r.choice)
+ if(!premium||!Number.isSafeInteger(r.player)||!Number.isInteger(r.choice)||r.choice<1||(!sleeve&&r.choice>17))return false
  const p=db.prepare('SELECT local FROM playerRef WHERE id=? AND owner=?').get(r.player,user)
  if(!p||!require('./auction').readTeam(db,user,Date.now()).has(p.local))return false
  const current=styles(db,user)[p.local]
- if(current&&(r.choice===17?current.band:current[r.choice<=8?'left':'right']===(r.choice-1)%8+1))return false
+ if(sleeve?current?.[sleeve.side]===r.choice:current&&(r.choice===17?current.band:current[r.choice<=8?'left':'right']===(r.choice-1)%8+1))return false
  return !!db.prepare('INSERT OR IGNORE INTO seasonStyle VALUES(?,?,?,?)').run(user,season,r.player,r.choice).changes
 }
 function styles(db,user){
  const map={}
- for(const r of db.prepare('SELECT local,choice FROM playerRef JOIN seasonStyle ON playerRef.id=seasonStyle.player WHERE playerRef.owner=? ORDER BY season').iterate(user)){
+ for(const r of db.prepare('SELECT local,choice FROM playerRef JOIN seasonStyle ON playerRef.id=seasonStyle.player WHERE playerRef.owner=? ORDER BY season,seasonStyle.rowid').iterate(user)){
   const s=map[r.local]??={}
-  if(r.choice===17)s.band=true
+  const sleeve=sleeveCode.decode(r.choice)
+  if(sleeve)s[sleeve.side]=r.choice
+  else if(r.choice===17)s.band=true
   else s[r.choice<=8?'left':'right']=(r.choice-1)%8+1
  }
  return map
