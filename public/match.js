@@ -54,6 +54,7 @@ function displayShirt190(color,pattern,style,rack=false,player=null){
  <g style="filter:drop-shadow(0 1px 1px #0005)">
  <g transform="translate(88 36) scale(.28)">${shieldArt(player?.club??0,style)}</g>
  <text x="54" y="52" text-anchor="middle" fill="${ink==='#ffffff'?'#ffda80':ink}" font-family="Arial" font-weight="900" font-size="17">${player?Number(player.num)||"":10}</text>
+
  ${sponsorMark(76,84,59,ink,player?.sponsor||style?.brand)}
  </g></svg>${rack?`<svg class="rack191" viewBox="0 0 1024 1536" aria-hidden="true">
  <image href="/rack191.webp" width="1024" height="1536" filter="url(#${id})"/>

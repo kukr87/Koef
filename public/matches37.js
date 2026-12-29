@@ -94,10 +94,10 @@ async function openMatch38(id){
  const request=++loading38,from=page
  try{
   const response=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'matchReport',id})})
-  const {link,report,preview}=await response.json()
+  const {link,report,preview,history}=await response.json()
   if(request!==loading38||from!==page)return
   if(!link)return alert(tr('missing29'))
-  report38=prepare38(link,report);report38.preview=preview
+  report38=prepare38(link,report);report38.preview=preview;report38.history=history
   page=85;section=0
   route38('match/'+id)
   render()
@@ -195,7 +195,7 @@ function matchPage38(){
 function matchAside38(){
  const {ref,view,game}=report38
  const info=matchFacts44(game,ref)
- if(!view)return info
+ if(!view)return info+(report38.preview?history255(report38):"")
 
  return info+card(tr('rating7'),view.sides.map((s,i)=>row(s.name,view.stats[i].total.toFixed(1))).join(''),12)+reportAside(game,view)+crew27(game,view.log)
 }

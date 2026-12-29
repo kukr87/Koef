@@ -1,0 +1,179 @@
+function history255({preview,history=[]}){
+ return card('История встреч',`<div class="history255"><strong>${preview.map(c=>esc(c.title)).join(' — ')}</strong>${history.map(g=>row(date18(g.at)+' · '+({league:'Лига',cup:'Кубок',friendly:'Тов.'}[g.kind]),g.score.join(' : '))).join('')||'<p>Команды ещё не встречались</p>'}</div>`,15)
+}
+function nominees255(){
+ const x=data.office.nominees
+ if(!x)return card(t(92),'…',13)
+ const titles=['Вратарь','Защитник','Полузащитник','Нападающий','Бомбардир','Тренер']
+ function list(groups,closed,archive){
+  return groups.map((group,k)=>card(titles[k]+' · '+['сейвы','звёзды','звёзды','звёзды','голы','очки за матч'][k],
+   group.slice(0,archive?1:5).map((p,i)=>`<div class="nom255 ${closed&&!i?'winner255':''}"><b>${closed&&!i?icon(13):i+1}</b>${portrait(p.face||1,0,true,p.look,'award'+archive+k+i)}<div>${esc(p.name)}<small>${esc(p.title)} · игр ${p.games}</small></div><strong>${+p.value.toFixed(2)}</strong></div>`).join('')||row('Пока нет результатов'),13)).join('')
+ }
+ return card(t(92),`<div class="history255"><b>Сезоны ${season48(x.first)}–${season48(x.last)} · ${x.closed?'Победители':'Объявление победителей '+date18(x.end)}</b><p>До пяти номинантов в каждой категории. Учитываем официальные матчи за три сезона. Звёзды суммируются за игры от 65 минут. У тренеров при равенстве средних очков выше тот, у кого больше побед.</p></div>`,13)+list(x.groups,x.closed,false)+(x.previous?card('Победители · сезоны '+season48(x.first-3)+'–'+season48(x.last-3),'',13)+list(x.previous,true,true):'')
+}
+const tattoos255=['M0 0L6 6 12 0M0 6L6 12 12 6','M0 0Q6 16 12 0M0 6Q6 22 12 6','M6 0L8 4 12 5 9 8 10 12 6 9 2 12 3 8 0 5 4 4Z','M0 6Q0 0 6 0T12 6 6 12 0 6Q0 2 6 3T7 8 5 6','M9 0L2 7H7L3 12 11 5H6Z','M0 7Q5 1 9 5T12 7M0 11Q5 5 9 9T12 11','M0 0L12 12M12 0L0 12M0 6H12','M6 0V12M0 6H12M2 2L10 10M10 2L2 10']
+function ink255(n,key){
+ if(!n)return ''
+ return `<defs><pattern id="ink${key}" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#121929" opacity=".34"/><path d="${tattoos255[n-1]}" fill="none" stroke="#131926" stroke-width="1.8"/></pattern></defs><path fill="url(#ink${key})" opacity=".9" d="M77 243Q76 258 72 266L47 281L55 309Q82 300 99 285C108 277 110 263 113 241Z"/>`
+}
+function styleButton255(p){
+ if(!data.club.premium||!p.publicId)return ''
+ return `<button ${data.club.styleUsed?'disabled':''} onclick="stylePicker255(${p.id})">${icon(11)} ${data.club.styleUsed?'Стиль клуба уже выбран на этот сезон':'Стиль игрока · Premium'}</button>`
+}
+function stylePicker255(id){
+ const p=roster().find(p=>p.id===id)
+ const d=popup('Стиль · '+esc(p.name),`<div class="picker255"><div></div><select><option>Левая рука</option><option>Правая рука</option></select><section>${tattoos255.map((path,i)=>`<button title="${['Стрелы','Чешуя','Звёзды','Розы','Молнии','Волны','Решётка','Солнце'][i]}"><svg viewBox="-2 -2 16 16"><path d="${path}" fill="none" stroke="currentColor"/></svg></button>`).join('')}</section><button>Белая повязка</button><p>Одно изменение на весь клуб за сезон. Выбор сохраняется у игрока.</p><button>Подтвердить выбор</button></div>`)
+ const box=d.querySelector('.picker255'),select=box.querySelector('select'),save=box.lastElementChild
+ let choice=1
+ function show(i){
+  choice=i===17?17:i+8*select.selectedIndex
+  const side=i===17?'band':select.selectedIndex?'right':'left'
+  const value=i===17?true:i
+  save.disabled=p.style255?.[side]===value
+  box.firstElementChild.innerHTML=portrait(p.face||p.id,p.num,false,null,'roster',shirt45({name:teams[0]},p.role),{...p,style255:{...p.style255,[side]:value}})
+  box.querySelectorAll('section button').forEach((b,j)=>b.classList.toggle('picked255',j+1===i))
+ }
+ box.querySelectorAll('section button').forEach((b,j)=>b.onclick=()=>show(j+1))
+ box.querySelector('section + button').onclick=()=>show(17)
+ select.onchange=()=>show((choice-1)%8+1)
+ save.onclick=async()=>{await api('style255',{player:p.publicId,choice});if(data.club.styleUsed)d.close()}
+ show(1)
+}
+function sign255(){
+ go(0,0)
+ const c=data.club,skin=portraitSkin74[c.appearance?.[0]]||portraitSkin74[0]
+ const cloth=managerColor256(c.appearance)
+ const el=document.createElement('dialog')
+ el.className='sign255'
+ el.innerHTML=`<div class="room255"><div class="frame255">${displayShirt190(c.colors?.[0]||kitColor(0),c.patterns?.[0],c)}</div>
+ <div class="mural256"></div>
+ <div class="chair255">${portrait(1,0,false,c.appearance,'sign255')}</div>
+ <div class="desk255"></div>${desk258()}<svg class="pen255" viewBox="0 0 400 90">
+ <defs>
+ <linearGradient id="fabric256" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".16"/><stop offset=".45" stop-opacity="0"/><stop offset="1" stop-opacity=".46"/></linearGradient>
+ <linearGradient id="hand256" x2=".2" y2="1"><stop stop-color="${skin}"/><stop offset=".62" stop-color="${skin}"/><stop offset="1" stop-color="#65332d"/></linearGradient>
+ </defs>
+ <ellipse cx="200" cy="68" rx="163" ry="10" opacity=".19"/>
+ ${[1,-1].map(side=>`<g transform="translate(${side===1?0:400} 0) scale(${side} 1)">
+ <path id="arm256${side}" fill="${cloth}" stroke="#10162a" stroke-width="1.7" d="M56 -3Q48 7 42 39Q37 60 51 65Q77 71 112 69L120 38Q96 29 82 30L80 12"/>
+ <use href="#arm256${side}" fill="url(#fabric256)" style="mix-blend-mode:multiply" opacity=".18"/>
+ <path fill="url(#fabric256)" d="M43 40Q60 18 120 38L112 69Q25 76 43 40"/>
+ <path fill="#0b1223" opacity=".27" d="M81 30L58 35L79 25L75 11ZM67 39L90 32L76 40L93 36Z"/>
+ <path fill="${c.appearance[9]===0?'#edf2ff':cloth}" stroke="#172033" d="M113 36L125 40L117 70L105 69Z"/>
+ <circle cx="97" cy="61" r="2" fill="#d0ae74"/>
+ </g>`).join('')}
+ <g fill="url(#hand256)" stroke="#663736" stroke-width="1.1" stroke-linejoin="round">
+ <path d="M277 43Q260 36 246 43L225 55Q220 60 228 61L235 58L219 70Q216 76 224 75L235 69L227 77Q226 82 233 81L247 73L242 78Q240 84 247 83L261 75Q270 74 283 65Z"/>
+ <path fill="none" d="M235 69L248 58M247 73L257 63M261 75L269 68M235 58L244 53"/>
+ <path d="M124 42Q136 33 148 40L163 49L166 62Q168 68 161 68L158 73L149 74L138 70L118 65Z"/>
+ <path d="M119 8L124 6L163 70L164 79L158 73Z" fill="#141725" stroke="#f4c160"/>
+ <path d="M132 45Q142 37 151 43L164 52Q169 57 164 61Q161 63 155 56L147 53Q156 60 155 65Q154 70 148 67L138 58"/>
+ <path fill="none" d="M129 59L140 69M140 47L147 53M157 57L160 54"/>
+ </g></svg>
+ <div class="paper255"><small>TRIUMPH &nbsp; / &nbsp; 01</small>${badge(0)}<h1>Football manager</h1><b>${esc(c.title)}</b><p>${esc(data.user)}</p>
+ <svg class="autograph255" viewBox="0 0 220 70"><path d="M22 51C80 -30 20 24 46 58L87 7Q48 70 87 40T100 49Q114 25 113 42T141 30Q133 58 147 47T170 30Q148 66 191 38L30 62" fill="none" stroke="#15447b" stroke-width="2.4" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
+ <g visibility="hidden" class="writer261" stroke="#573027" stroke-width="1.1" stroke-linejoin="round">
+ <path fill="${skin}" d="M22 -13Q45 -42 74 -24L111 11L147 43L105 102L65 67Q35 59 28 44L18 26Q14 15 24 11L18 8Q10 1 22 -13Z"/>
+ <path fill="#562b23" opacity=".32" d="M23 15Q37 30 55 31L85 75L45 56Z"/>
+ <path fill="${skin}" d="M38 5Q17 5 21 17L36 31Q25 30 33 42L47 53Q59 59 69 45L61 21Z"/>
+ <path fill="none" d="M36 31L49 39M25 14L43 25"/>
+ <g transform="rotate(-36)">
+ <path d="M0 0L17 -5H157Q165 0 157 5H17Z" fill="#121924" stroke="#735122"/>
+ <path fill="#ebbb60" stroke="none" d="M0 0L17 -5V5ZM22 -5H25V5H22ZM119 -5H123V5H119ZM154 -5H158V5H154Z"/>
+ <path stroke="#fcdf97" stroke-width="2" d="M128 -3H153M26 -3H117"/>
+ </g>
+ <path fill="${skin}" d="M66 2L38 -15Q31 -18 24 -7C16 1 6 -7 12 -16L25 -31Q32 -37 45 -34L80 -23Q94 -17 104 3L136 31L94 78L68 62Q50 49 47 30L23 14Q14 9 18 2Q21 -6 33 -3L58 5"/>
+ <path fill="#fff" opacity=".28" d="M15 -15L22 -23L28 -18L21 -10Q15 -7 15 -15M21 5Q22 -2 31 0L37 4L32 12L24 10Z"/>
+ <path fill="none" opacity=".4" d="M43 -27L38 -21M75 -10L82 -14M52 31L62 26"/>
+ <path fill="#faf7e9" d="M89 77L136 20L156 37L105 94Z"/>
+ <path fill="${cloth}" stroke="#162335" d="M93 89L148 23L360 194L285 277Z"/>
+ </g>
+ <g class="steady261" fill="${skin}" stroke="#623c30" stroke-width="1.1">
+ <path d="M-174 106L-104 21L-94 -50Q-91 -66 -81 -59L-77 -22L-68 -79Q-62 -90 -55 -78L-56 -27L-44 -87Q-38 -99 -31 -87L-36 -23L-21 -69Q-13 -79 -8 -68L-22 -8L-26 13L-6 -5Q8 -13 11 -3Q13 4 3 12L-17 42Q-28 58 -57 66L-106 145Z"/>
+ <path fill="#fff" opacity=".32" d="M-19 -66Q-14 -73 -11 -66L-14 -56L-21 -57ZM-42 -84Q-37 -92 -34 -84L-35 -75H-43ZM-4 -1Q7 -9 8 -1L1 7Z"/>
+ <path fill="none" opacity=".35" d="M-40 20L-26 13M-42 -46L-34 -45M-27 -34L-19 -32"/>
+ <path fill="${cloth}" stroke="#172133" d="M-123 33L-49 90L-196 268L-288 192Z"/>
+ </g></svg></div></div><button>Пропустить →</button>`
+ document.body.append(el)
+ el.showModal()
+ const path=el.querySelector('.autograph255 path'),hand=path.nextElementSibling,len=path.getTotalLength()
+ el.querySelector('button').onclick=()=>el.close()
+ el.onclose=()=>el.remove()
+ const start=performance.now(),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ function tick(now){
+  if(!el.open)return
+  const t=now-start
+  if(t>8500||reduced&&t>2000)return el.close()
+  const clamp=x=>Math.max(0,Math.min(1,x))
+  const smooth=x=>clamp(x)**2*(3-2*clamp(x))
+  const down=smooth((t-3020)/950),lift=smooth((t-6750)/980)
+  const u=clamp((t-3970)/2780)
+  const f=reduced?1:u+.019*Math.sin(u*8*Math.PI)
+  const p=path.getPointAtLength(f*len)
+  path.setAttribute('stroke-dashoffset',1-f)
+  hand.setAttribute('visibility',!reduced&&down>0&&lift<1?'visible':'hidden')
+  const x=p.x+(1-down)*340+lift*430,y=p.y+(1-down)*92+lift*(100*lift-88)
+  hand.setAttribute('transform',`translate(${x} ${y}) rotate(${(100-p.x)*.055+lift*14+Math.sin(u*22)*2})`)
+  hand.nextElementSibling.setAttribute('transform',`translate(${-14-170*(1-smooth((t-2630)/930))} -22)`)
+  requestAnimationFrame(tick)
+ }
+ requestAnimationFrame(tick)
+}
+let medalId257=0
+function medal257(p){
+ const wins=data.club.playerAwards?.[p.publicId]
+ if(!wins)return ''
+ return [false,true].map(keeper=>{
+  const list=wins.filter(w=>w.keeper===keeper)
+  if(!list.length)return ''
+  const id='gold257'+(++medalId257)
+  const title=keeper?'Золотые перчатки':'Золотая бутса'
+  const details=list.map(w=>['Лучший вратарь','Лучший защитник','Лучший полузащитник','Лучший нападающий','Лучший бомбардир'][w.category]+' · '+['Сейвы','Звёзды','Звёзды','Звёзды','Голы'][w.category]+' '+(+w.value.toFixed(2))+' · сезоны '+season48(w.last-2)+'–'+season48(w.last)).join('<br>')
+  const glove='<path d="M5 27L4 21 0 14Q0 11 3 12L6 15V5Q7 2 9 5V11 2Q11 -1 12 2V11 3Q14 1 15 4V12 6Q18 4 18 7V17L15 23V27Z"/><path d="M4 21L15 22M6 17L11 19 16 15" fill="none"/>'
+  return `<span class="medal257" tabindex="0" aria-label="${title}"><svg viewBox="0 0 42 32" aria-hidden="true"><defs><linearGradient id="${id}" x2=".3" y2="1"><stop stop-color="#fffad5"/><stop offset=".45" stop-color="#ffdc60"/><stop offset=".8" stop-color="#c78016"/><stop offset="1" stop-color="#ffeb90"/></linearGradient></defs>
+  <g fill="url(#${id})" stroke="#925609" stroke-width="1.1" stroke-linejoin="round">${keeper?`<g transform="translate(0 2)">${glove}</g><g transform="translate(42 2) scale(-1 1)">${glove}</g>`:`<path d="M3 5Q10 13 16 4L28 14Q41 15 41 22Q39 26 25 25L8 22Q0 22 2 14Z"/><path d="M5 22V26H9L10 22M14 23V27H18L19 24M27 25V29H31V25M35 25V28H38V24"/><path fill="none" d="M2 18L25 22H40M19 7L14 12M22 10L17 15M25 12L21 17M6 10L6 18"/> `}</g></svg><span role="tooltip"><strong>${title}</strong>${details}</span></span>`
+ }).join('')
+}
+
+function desk258(){
+ return `<svg class="items258" viewBox="0 0 1000 260" aria-hidden="true">
+ <defs>
+ <linearGradient id="china258"><stop stop-color="#857566"/><stop offset=".18" stop-color="#f0e2cc"/><stop offset=".45" stop-color="#fffcf4"/><stop offset=".88" stop-color="#cabba8"/><stop offset="1" stop-color="#83786b"/></linearGradient>
+ <radialGradient id="tea258"><stop stop-color="#b35b14"/><stop offset="1" stop-color="#451b09"/></radialGradient>
+ <linearGradient id="stamp258"><stop stop-color="#0b121f"/><stop offset=".32" stop-color="#58647a"/><stop offset=".55" stop-color="#263147"/><stop offset="1" stop-color="#080c12"/></linearGradient>
+ <g id="file258">
+ <rect width="175" height="196" rx="2" fill="#faf6e9" stroke="#ad9d83"/>
+ <path stroke="#203851" stroke-width="6" d="M16 21H83M122 21H159"/>
+ <path stroke="#96846b" d="M16 33H159M16 154H159"/>
+ ${Array.from({length:11},(_,i)=>`<path stroke="#94989c" stroke-width="2" d="M16 ${47+i*9}h${[96,140,130,110][i%4]}"/>`).join('')}
+ <g transform="translate(130 156) rotate(-23)" stroke="#30548f" fill="none" opacity=".8"><circle r="23" stroke-width="2"/><circle r="18"/><path d="M-12 -4H12M-12 5H12M-9 0H9" stroke-width="2"/><circle r="20" stroke-dasharray="2 3"/></g>
+ <path d="M17 178Q60 139 33 178T67 163L46 180 89 169" stroke="#163168" fill="none"/>
+ </g></defs>
+ <g class="files258">
+ <rect x="83" y="52" width="216" height="215" rx="6" fill="#152436" transform="rotate(-9 180 150)"/>
+ <use href="#file258" transform="translate(100 47) rotate(-8)"/>
+ <use href="#file258" transform="translate(159 28) rotate(9)"/>
+ <use href="#file258" transform="translate(81 42) rotate(-4)"/>
+ <path fill="none" stroke="#858686" stroke-width="3" d="M104 39v29q7 9 11 0V35q-8 -13 -15 0v27"/>
+ </g>
+ <g transform="translate(321 134)">
+ <ellipse cy="9" rx="36" ry="15" opacity=".3"/>
+ <rect x="-28" y="-14" width="56" height="20" rx="5" fill="#181829"/>
+ <ellipse cy="3" rx="28" ry="9" fill="#171721"/>
+ <path fill="url(#stamp258)" d="M-28 0V-17Q-28 -29 -9 -30V-48C-9 -56 -26 -69 -14 -79Q0 -88 14 -79C26 -69 9 -56 9 -48V-30Q28 -29 28 -17V0Q0 14 -28 0"/>
+ <path stroke="#c99956" stroke-width="4" fill="none" d="M-27 -12Q0 -2 27 -12M-10 -37H10"/>
+ </g>
+ <g transform="translate(751 90) scale(.65)">
+ <ellipse cy="13" rx="88" ry="32" opacity=".32"/>
+ <ellipse rx="80" ry="29" fill="url(#china258)" stroke="#c3a676" stroke-width="3"/>
+ <ellipse rx="62" ry="21" fill="#9d8b7b"/>
+ <path d="M44 -54C93 -80 85 -18 36 -20" stroke="url(#china258)" stroke-width="12" fill="none"/>
+ <path fill="url(#china258)" d="M-52 -66Q-49 -7 -28 0Q0 12 28 0Q49 -7 52 -66Z"/>
+ <ellipse cy="-66" rx="52" ry="17" fill="#ae9a83" stroke="#fff5df" stroke-width="4"/>
+ <ellipse cy="-63" rx="48" ry="13" fill="url(#tea258)"/>
+ <path d="M-37 -65Q-25 -72 -10 -71" fill="none" stroke="#f8ce81" stroke-width="2"/>
+ <path d="M8 -63Q27 -49 29 -53T34 -24" stroke="#fffdea" stroke-width="1.7" fill="none"/>
+ <path fill="#376448" stroke="#e9be68" stroke-width="2" d="M26 -22L34 -28 42 -24 45 -7 29 -4Z"/>
+ <path fill="#ffdd93" d="M35 -10Q27 -17 39 -22Q42 -14 35 -10"/>
+ </g></svg>`
+}

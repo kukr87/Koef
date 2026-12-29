@@ -157,10 +157,11 @@ function view(db,user,manager,now){
  if(typeof manager==='string'&&manager){
    const name=db.prepare('SELECT name FROM users WHERE name=?').get(manager)?.name
    if(name){
+     const styles=db.prepare("SELECT 1 FROM sqlite_master WHERE name='seasonStyle'").get()?require("./clubLife").styles(db,name):{}
      const players=[...team(name).values()].map(p=>{
        const lot=lots.find(l=>l.seller===name&&l.player.id===p.id)
        const {name:fullName,num,age,days,xp,fitness,stamina,role,face,specialty,temper,pay,total}=p
-       return {lot:lot?.id,publicId:p.publicId,name:fullName,num,age,days,xp,fitness,stamina,role,face,specialty,temper,pay,total}
+       return {style255:styles[p.id],lot:lot?.id,publicId:p.publicId,name:fullName,num,age,days,xp,fitness,stamina,role,face,specialty,temper,pay,total}
      })
      visitor={clubId:directory.club(db,name),name,players,look:JSON.parse(db.prepare('SELECT appearance FROM clubs WHERE owner=?').get(name)?.appearance||'null')}
    }

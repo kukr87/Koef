@@ -46,17 +46,20 @@ const directory=require('./directory')
 const matchDay=require('./matchDay');matchDay.setup(db)
 const matchDirectory=require('./matchDirectory')
 matchDirectory.setup(db)
+const life=require('./clubLife');life.setup(db)
 const world89=require('./world')
 world89.setup(db)
 const network=require('./social')
 network.setup(db)
 const auction=require('./auction')
 auction.setup(db)
+const nationality=require('./nationality');nationality.setup(db)
 function validTitle(title,owner){
  return typeof title==='string'&&/^[A-Za-z0-9 .'-]{2,28}$/.test(title)&&/[A-Za-z]/.test(title)&&!get('SELECT 1 FROM clubPeople WHERE title=? AND owner<>?',title,owner)
 }
 const people=require('./people')
 people.setup(db)
+require('./nominations').setup(db)
 giftMailbox.setup(db)
 require('./paper').setup(db)
 const clubRename=require('./clubRename')
@@ -215,7 +218,7 @@ if(['matchReport','interview235'].includes(action)&&Number.isSafeInteger(request
  if(action==='interview235'&&(typeof request.message!=='string'||admin.restriction(db,user,'publish','')))return send({error:1})
  const preview=matchDay.preview(db,link,user,now,action==='interview235'?request.message:undefined)
  if(action==='interview235')return send(preview?{preview}:{error:1})
- return send({link,preview,report:require('./reports').read(db,request.id)})
+ return send({link,preview,history:preview?life.history(db,link,now):[],report:require('./reports').read(db,request.id)})
 }
 if(action==='reference')return send({link:directory.resolve(db,request.kind,request.id)||null})
 if(action==='profileCity'){
@@ -458,6 +461,11 @@ const cupWinsFor=owner=>all(`SELECT season,home,away,result FROM matchRef WHERE 
  AND kickoff<=? AND result IS NOT NULL AND (home='Northbridge' OR away='Northbridge')`,owner,now-7200000)
  .filter(g=>{const [a,b]=g.result.split(':').map(Number);return g.home==='Northbridge'?a>b:b>a}).map(g=>g.season)
 office.cupWins=cupWinsFor(user)
+if(action==='style255'&&!life.style(db,user,premium,schedule.number,request))return send({denied:'Оформление недоступно или уже выбрано в этом сезоне'})
+club.styleUsed=!!get('SELECT 1 FROM seasonStyle WHERE owner=? AND season=?',user,schedule.number)
+club.styles=life.styles(db,user)
+club.playerAwards=require('./nominations').awards(db,schedule,now)
+if(request.nominees255)office.nominees=require('./nominations').read(db,schedule,now)
 world89.snapshot(db,schedule,now)
 Object.assign(office.world,world89.summary(db,user))
 if(request.worldPage)office.world.leaders=world89.playerLeaders(db,now)
@@ -471,10 +479,13 @@ if(action!=='check'||request.profilePage){
 }
 if(office.visitor){
  const v=office.visitor
+ v.styles=life.styles(db,v.owner)
  v.cupWins=cupWinsFor(v.owner)
  v.city=get('SELECT city FROM clubCity WHERE owner=? AND country=?',v.owner,v.country)?.city
  v.medals=career.awards(career.progress(db,v.owner,{...v,builds:all('SELECT finish FROM builds WHERE owner=?',v.owner)},now),false)
 }
-send({tour,refMoves,refBans,refereeStats,schedule,marketplace:auction.view(db,user,office.visitor?.owner,now),social,user,club,coach,office,perks,...mailbox,...community,squad:squad(),online:get('SELECT count(*) n FROM users WHERE seen>?',now-45000).n,refs,redeemed:all('SELECT days FROM referrals WHERE owner=?',user).map(x=>x.days),friends,posts})
+const marketplace=auction.view(db,user,office.visitor?.owner,now)
+nationality.attach(db,marketplace)
+send({tour,refMoves,refBans,refereeStats,schedule,marketplace,social,user,club,coach,office,perks,...mailbox,...community,squad:squad(),online:get('SELECT count(*) n FROM users WHERE seen>?',now-45000).n,refs,redeemed:all('SELECT days FROM referrals WHERE owner=?',user).map(x=>x.days),friends,posts})
 }catch{res.writeHead(400).end()}
 }).listen(process.env.PORT||3000,'0.0.0.0')

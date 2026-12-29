@@ -26,11 +26,13 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
  state.level??=1
  state.leadership??=1
  const hasDeals=db.prepare("SELECT 1 FROM sqlite_master WHERE name='staffDeals'").get()
+ let trainer255
  function staffing(at){
    if(!hasDeals)return
    const contracts=require('./contracts')
    const roster=contracts.active(db,user,at)
    const head=roster.find(c=>c.job===5)
+   trainer255=head?.person?JSON.parse(head.person):null
    state.level=head?.level||1
    state.leadership=head?.leader||1
    state.temper=head?.temper??null
@@ -182,6 +184,11 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
    }
    if(publicView)require("./reports").save(db,JSON.stringify([user,key]),crew,publicView,attendanceInfo)
    const game={at,formation,zones:order?.zones,lineup,changes,score,index,crew,opponent,...summary}
+   if(publicView&&db.prepare("SELECT 1 FROM sqlite_master WHERE name='awardGames'").get()){
+    const trainer=trainer255||JSON.parse(get('SELECT staff FROM clubPeople WHERE owner=?')?.staff||'[]')[0]
+    const ids=Object.fromEntries(all('SELECT id,local FROM playerRef WHERE owner=?').map(p=>[p.local,p.id]))
+    require('./nominations').record(db,user,key,game,publicView,trainer,ids)
+   }
    for(const [id,minutes] of trainingMinutes([game],6))state.xp[id]=Math.min(25,(state.xp[id]??resolve(id).xp??0)+engine.experienceGain(index?"cup":"league"))
    require('./achievements').record(db,user,key,game,publicView)
    state.appearances[key]=game

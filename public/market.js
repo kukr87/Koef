@@ -49,7 +49,7 @@ function updateTimers22(){
 setInterval(updateTimers22,500)
 function auctionRow22(l,compact){
  const p=l.player
- return `<button class="rank18 lot22" onclick="showLot22(${l.id})">${miniPlayer(p,'lot'+l.id+(compact?'side':'main'))}<span>${p.name}<small>${compact?position(p):esc(l.seller)+' · '+ageText(p.age)}</small></span>
+ return `<button class="rank18 lot22" onclick="showLot22(${l.id})">${miniPlayer(p,'lot'+l.id+(compact?'side':'main'))}<span>${nation261(p)}${p.name}<small>${compact?position(p):esc(l.seller)+' · '+ageText(p.age)}</small></span>
  <b>${money(l.price)}${clock22(l.ends)}</b>${compact?'':icon(19)}</button>`
 }
 function showLot22(id){
@@ -133,5 +133,5 @@ function viewPrivate22(i){
  openProfile38('player-id',p.publicId)
 }
 function privateBody38(p){
- return copyId34(p.publicId)+`<div class="visitorTraits170">№ ${p.num} · ${position(p)} ${specialtyBadge(p)} ${tr("rating63")} <b title="${tr("total")}">${p.total}</b></div><div class="private22">${portrait(p.face,p.num,false,null,'visit'+p.publicId,null,{...p,visitorKit:data.office.visitor})}<div>${row(tr('age'),ageText(p.age)+' · '+p.days+' '+tr('days'))}${row(tr('pay'),money(p.pay))}${row(tr('temper'),terms('temperaments')[p.temper]||'—')}${row(tr('xp34'),Math.floor(p.xp)+'/25')}${row(tr('fitness'),p.fitness+'/25')}${row(tr('stamina'),p.stamina+'/25')}</div></div><p class="notice22">${tr('restricted22')}</p>`
+ return nation261(p,true)+medal257(p)+copyId34(p.publicId)+`<div class="visitorTraits170">№ ${p.num} · ${position(p)} ${specialtyBadge(p)} ${tr("rating63")} <b title="${tr("total")}">${p.total}</b></div><div class="private22">${portrait(p.face,p.num,false,null,'visit'+p.publicId,null,{...p,visitorKit:data.office.visitor})}<div>${row(tr('age'),ageText(p.age)+' · '+p.days+' '+tr('days'))}${row(tr('pay'),money(p.pay))}${row(tr('temper'),terms('temperaments')[p.temper]||'—')}${row(tr('xp34'),Math.floor(p.xp)+'/25')}${row(tr('fitness'),p.fitness+'/25')}${row(tr('stamina'),p.stamina+'/25')}</div></div><p class="notice22">${tr('restricted22')}</p>`
 }

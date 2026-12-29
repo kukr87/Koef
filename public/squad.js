@@ -60,7 +60,7 @@ function roster(){
     const skills=p.skills.map((v,i)=>v-(data.coach.loss[p.id+"-"+i]||0))
     const gained=data.perks.boosts.filter(upgrade=>upgrade.id===p.id)
     for(const upgrade of gained)skills[upgrade.skill]++
-    return {...p,xp:data.coach.xp[p.id]??p.xp??0,publicId:data.marketplace.ids[p.id],gains:(p.gains||0)+gained.length,...data.coach.ages[p.id],fitness:Math.min(25,p.fitness+(data.coach.form[p.id]||0)),stamina:Math.round(data.coach.stamina[p.id]??p.stamina),...data.squad?.find(r=>r.id===p.id),skills,total:skills.reduce((a,b)=>a+b,0)}
+    return {...p,nationality:data.marketplace.nations?.[p.id],style255:data.club.styles?.[p.id],xp:data.coach.xp[p.id]??p.xp??0,publicId:data.marketplace.ids[p.id],gains:(p.gains||0)+gained.length,...data.coach.ages[p.id],fitness:Math.min(25,p.fitness+(data.coach.form[p.id]||0)),stamina:Math.round(data.coach.stamina[p.id]??p.stamina),...data.squad?.find(r=>r.id===p.id),skills,total:skills.reduce((a,b)=>a+b,0)}
   }).filter(p=>!p.removed)
 }
 let detailId=location.hash==='#roster'?0:null,careerTab=0
@@ -87,7 +87,7 @@ function meter(key,value){
 }
 function playerCard(p){
   return `<div class="profile38">
-    <header><div><h4>${esc(p.name)}</h4><span>${position(p)}</span></div>
+    <header><div><h4>${esc(p.name)} ${medal257(p)}</h4><span>${position(p)} ${nation261(p,true)}</span></div>
       <div class="traits39">${specialtyBadge(p)}<b title="${tr('total')}" aria-label="${tr('total')} ${p.total}">${p.total}</b></div>
     </header>
     <div class="photo">${portrait(p.face||p.id,p.num,false,null,'roster',shirt45({name:p.bot?'BOT':teams[0]},p.role),p)}</div>
@@ -140,7 +140,7 @@ function squadView(visitors=null){
     const ranked=rankedSquad74(team,squadSort74)
     return picker+`<section class="teamList38 ranked74"><div><span>${tr('players')} <b>${team.length}</b></span><span>${tr(squadSort74)} ↓</span></div>
     ${ranked.map(({p,value})=>`<button onclick="${open}(${p.id})">
-      <span><strong>${p.num}</strong>${miniPlayer(p,'squad38')}<span>${esc(p.name)}<small>${position(p)} · ${ageText(p.age)}${p.listed?' · '+tr('listed'):''}</small></span></span>
+      <span><strong>${p.num}</strong>${miniPlayer(p,'squad38')}<span>${nation261(p)}${esc(p.name)}<small>${position(p)} · ${ageText(p.age)}${p.listed?' · '+tr('listed'):''}</small></span></span>
       <b>${Number(value.toFixed(2))}</b></button>`).join('')}</section>`
   }
   if(!player)return picker+['keepers60','def','mid','atk'].map((key,role)=>{
@@ -148,7 +148,7 @@ function squadView(visitors=null){
     return `<section class="teamList38 line60${visitors?' visitorList175':''}">
       <div><span>${tr(key)} <b>${group.length}</b></span><span>${tr('fitness')}</span><span>${tr('stamina')}</span>${visitors?'<span>'+tr('xp34')+'</span>':''}<span title="${tr('total')}">${tr('rating63')}</span></div>
       ${group.map(p=>`<button onclick="${open}(${p.id})">
-        <span><strong>${p.num}</strong>${miniPlayer(p,'squad38')}<span>${esc(p.name)}<small>${ageText(p.age)}${p.listed?' · '+tr('listed'):''}</small></span></span>
+        <span><strong>${p.num}</strong>${miniPlayer(p,'squad38')}<span>${nation261(p)}${esc(p.name)}<small>${ageText(p.age)}${p.listed?' · '+tr('listed'):''}</small></span></span>
         ${[p.fitness,p.stamina].map(v=>`<span>${Math.round(v)}<i style="--v:${v*4}%"></i></span>`).join('')}
         ${visitors?'<span>'+Math.floor(p.xp)+'</span>':''}<b title="${tr('total')}">${p.total}</b></button>`).join('')}
     </section>`
@@ -158,7 +158,7 @@ function squadView(visitors=null){
   const controls=`<div class="playerNav">
     <button onclick="showPlayer(0)">← ${tr('back')}</button>
     <button onclick="showPlayer(${next.id})">${tr('nextPlayer')} →</button></div>`
-  return controls+playerCard(player)+actions(player)+career(player)
+  return controls+playerCard(player)+actions(player)+styleButton255(player)+career(player)
 }
 function squadPanel(){
   const team=roster()
@@ -302,4 +302,10 @@ Object.assign(dictionary,{
 function specialtyBadge(p){
   if(!Number.isInteger(p.specialty)||!specialtyIcons[p.specialty])return '<span></span>'
   return `<strong class="specialty" title="${tr('specialty')}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${specialtyIcons[p.specialty]}"/></svg>${terms('specialties')[p.specialty]}</strong>`
+}
+
+function nation261(p,full=false){
+ const code=p.nationality
+ if(!Object.hasOwn(countries,code))return ''
+ return '<span class="nation261" title="'+esc(nationName(code))+'">'+nationFlag(code)+(full?' '+esc(nationName(code)):'')+'</span> '
 }

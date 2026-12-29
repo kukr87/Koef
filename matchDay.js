@@ -92,4 +92,4 @@ function preview(db,ref,user,now,message){
    message:db.prepare('SELECT message FROM interviews235 WHERE game=? AND owner=?').get(key,owner)?.message}
  })
 }
-module.exports={setup,news,venueInfo,preview}
+module.exports={resolveOwners,setup,news,venueInfo,preview}
