@@ -103,6 +103,10 @@ function header235(){
  if(beacon.dataset.content!==html){beacon.innerHTML=html;beacon.dataset.content=html}
  beacon.closest('.top')?.classList.toggle('onAir235',!!html)
 }
+// Keep the broadcast schedule fixed, even when the 3D model loads late.
+function flightAngle263(elapsed){
+ return Math.PI/6+2*Math.PI*Math.min(flightMs248,Math.max(0,elapsed))/24000
+}
 async function mountFlight235(){
  const root=document.querySelector('#demo16 .flight235')
  if(!root||root.dataset.busy)return
@@ -121,12 +125,12 @@ async function mountFlight235(){
   const mod=await load
   if(!root.isConnected)return
   model=mod.mount(root,office);root.prepend(model.canvas)
-  const start=performance.now(),duration=Math.max(500,flightMs248-entrance41(game)?.elapsed-100)
+  const start=performance.now()-(entrance41(game)?.elapsed??0)
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
   function frame(now){
    if(!root.isConnected){model.dispose();return}
-   const f=reduced?1:Math.min(1,(now-start)/duration)
-   model.draw(Math.PI/6+Math.PI*2*f,.5,.92-.08*Math.sin(Math.PI*f))
+   const f=reduced?1:Math.min(1,Math.max(0,(now-start)/flightMs248))
+   model.draw(flightAngle263(f*flightMs248),.5,.92-.08*Math.sin(Math.PI*f))
    if(f<1)requestAnimationFrame(frame)
    else setTimeout(()=>{if(!root.isConnected)model.dispose();else requestAnimationFrame(frame)},300)
   }

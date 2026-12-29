@@ -1,5 +1,5 @@
 // Use the broadcast clock so reopening a match resumes the current line.
-const flightMs248=8000, welcomeMs41=6000, lineMs41=4000, entranceMs41=flightMs248+welcomeMs41+10*lineMs41
+const flightMs248=10000, welcomeMs41=4000, lineMs41=4000, entranceMs41=flightMs248+welcomeMs41+10*lineMs41
 function entrance41(game,now=Date.now()){
  const whistle=game.started+(game.key?entranceMs41:0)
  const remaining=whistle-now
