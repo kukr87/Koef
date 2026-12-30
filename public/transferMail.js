@@ -30,6 +30,9 @@ function readPurchase266(box,id){
   box.querySelector('summary i')?.remove()
   r.opened=1
   if(data.social.transfers?.includes(r)){
+   data.social.officeUnread=Math.max(0,(data.social.officeUnread||0)-1)
+   const count=document.querySelector('[data-office295] .alert19')
+   if(count){if(data.social.officeUnread)count.textContent=data.social.officeUnread;else count.remove()}
    data.social.unread=Math.max(0,data.social.unread-1)
    document.querySelectorAll('nav [data-section="9"] .alert19').forEach(el=>{if(data.social.unread)el.textContent=data.social.unread;else el.remove()})
   }

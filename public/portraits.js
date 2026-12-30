@@ -103,7 +103,7 @@ function portrait(id,num,mini=false,look=null,slot="",entrance=null,person=null)
   <path fill="${hair}" stroke="#201727" stroke-width="2.5" d="${hat?'M-45 76L-48 43H48L45 76L38 52H-38Z':cut}"/>
   <path fill="#fff4cb" opacity="${hat?0:.16}" d="${look&&cutIndex>=7?highlights276[cutIndex-7]:crest?'M-15 25L-6 34 -9 19 0 31 2 16 6 35 15 22 10 38 1 43 -11 37Z':'M-38 33Q-20 15 12 20L-13 26 1 27 -27 36 -22 29Z'}"/>
   </g>
-  ${hat?headwear281(look[11],look[12]||data.club):''}
+  ${hat?headwear281(look[11],look[13]||data.club,look[12]):''}
   ${String(slot).startsWith("terrace")?supporterCap40(slot):""}</svg>`
 }
 
@@ -162,8 +162,11 @@ function rosterKit216(kit,num,skin,style,key){
  <path fill="#562123" opacity=".38" d="M-26 116L-27 141L6 156L27 139L26 116Z"/>`
 }
 
-function headwear281(kind,club){
- const color=club.colors?.[0]||club.kit||'#135fee',ink=kitInk(color)
+function hatColor288(club,index){
+ return [null,'#22252c','#f4f6fa','#cf253b','#245adc','#128451'][index]||club.colors?.[0]||club.kit||'#135fee'
+}
+function headwear281(kind,club,index){
+ const color=hatColor288(club,index),ink=kitInk(color)
  const cap=kind===1
  return `<g stroke="#141928" stroke-width="2" stroke-linejoin="round" fill="${color}">
  ${cap?`<ellipse cx="0" cy="7" rx="6" ry="4"/>

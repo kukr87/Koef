@@ -24,7 +24,7 @@ function style(db,user,premium,season,r){
  const extra=accessory266(r.choice)
  if(!premium||!Number.isSafeInteger(r.player)||!Number.isInteger(r.choice)||r.choice<1||(!sleeve&&!extra&&r.choice>16))return false
  const p=db.prepare('SELECT local FROM playerRef WHERE id=? AND owner=?').get(r.player,user)
- if(!p||!require('./auction').readTeam(db,user,Date.now()).has(p.local))return false
+ if(!p||!require('./auction').readTeam(db,user,require('./gameClock').now()).has(p.local))return false
  const current=styles(db,user)[p.local]
  if(extra?current?.[extra.key]===extra.value:sleeve?current?.[sleeve.side]===r.choice:current&&(current[r.choice<=8?'left':'right']===(r.choice-1)%8+1))return false
  return !!db.prepare('INSERT OR IGNORE INTO seasonStyle VALUES(?,?,?,?)').run(user,season,r.player,r.choice).changes
@@ -52,13 +52,13 @@ function honours(db,user,cal,scores,tier){
   const first=JSON.parse(r.standings)[0]
   if(first?.id===0&&first.tier)counts[first.tier]=(counts[first.tier]||0)+1
  }
- if(cal&&cal.rounds.at(-1).at+7200000<=Date.now()&&require('./public/competition').leagueData(8,cal,scores).table[0].id===0)
+ if(cal&&cal.rounds.at(-1).at+7200000<=require('./gameClock').now()&&require('./public/competition').leagueData(8,cal,scores).table[0].id===0)
   counts[tier]=(counts[tier]||0)+1
  const cups=db.prepare(`SELECT count(*) n FROM (
  SELECT season FROM awardGames WHERE owner=? AND cup=1
  UNION SELECT season FROM matchRef WHERE manager=? AND kind='cup' AND stage=1 AND kickoff<=? AND
  ((home='Northbridge' AND CAST(result AS INT)>CAST(substr(result,instr(result,':')+1) AS INT)) OR
- (away='Northbridge' AND CAST(result AS INT)<CAST(substr(result,instr(result,':')+1) AS INT))))`).get(user,user,Date.now()-duration).n
+ (away='Northbridge' AND CAST(result AS INT)<CAST(substr(result,instr(result,':')+1) AS INT))))`).get(user,user,require('./gameClock').now()-duration).n
  if(cups)counts[0]=cups
  return {counts}
 }

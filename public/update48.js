@@ -7,11 +7,11 @@ dictionary.special48=[
  'Arranque!,Potência!,Drible!,Surpresa!,Cruzamento e cabeceio!'
 ]
 dictionary.blunder48=['Неточный пас! Перехват у ворот.','Bad pass! Interception.','Passe ratée !','¡Pase fallido!','Fehlpass!','Passe errado!']
-dictionary.euro48=['Еврокубки','European cups','Coupes européennes','Copas europeas','Europapokale','Copas europeias']
+dictionary.euro48=['Триумф чемпионов','Triumph of Champions','Triomphe des champions','Triunfo de Campeones','Triumph der Champions','Triunfo dos Campeões']
 function review48(game,e){
  const check=Justice.reviewTime(e)
  if(!check)return ''
- const time=Date.now()-game.started-time32(game,e.minute)
+ const time=gameNow293()-game.started-time32(game,e.minute)
  const start=['line','net'].includes(e.decision.kind)?3900:1750
  const end=check-(e.decision.kind==='box'&&e.type==='shot'?2400:0)
  if(time<start||time>=end)return ''
@@ -92,8 +92,41 @@ function robot48(mini,kit,coachLook=null){
  <path stroke="#899fad" d="M-9 111H9M-7 116H7"/>
  ${half}</g></svg>`
 }
+let round295=0,offset295=0
 function europe48(){
- return card(tr('euro48'),row(tr('xp34'),'+0.20')+data.office.seats.filter(r=>r.slot<4&&countries[r.country].continent===0).map(r=>row(nationFlag(r.country)+' '+teams[r.slot],esc(r.owner))).join(''),13)
+ const c=data.office.champions
+ if(!c)return card(t(89),'…',13)
+ const mine=c.clubs.findIndex(p=>p.owner===data.user)
+ const club=id=>{
+  const p=c.clubs[id],seat=data.office.seats.find(s=>s.owner===p.owner)
+  return `<span class="name295" title="${esc(nationName(p.country)+' · '+p.owner)}">${crest284(seat,p.title)} ${esc(p.title)}</span>`
+ }
+ const games=c.games
+ const count=games.filter(g=>!g.stage&&(g.home===0||g.away===0)).length
+ const summary=card(t(89),`<div class="intro295"><b>Сезон ${season48(c.number)} · Клубов ${c.clubs.length}</b>
+ <p>В следующем сезоне сыграют чемпионы премьер-лиг и обладатели национальных кубков всех стран. Дубль даёт одну путёвку.</p>
+ ${c.winner!=null?`<strong>🏆 Победитель · ${esc(c.clubs[c.winner].title)}</strong>`:c.cut?`<strong>${count?'Матчей на клуб в общей таблице · '+count+' &nbsp; / &nbsp; Плей-офф · '+c.cut:'Прямой финал'}</strong>`:'<strong>Для розыгрыша нужны хотя бы два победителя прошлого сезона.</strong>'}
+ ${mine>=0?'<p>Ваш клуб квалифицировался · '+c.clubs[mine].titles.map(k=>k==='league'?'Премьер-лига':'Кубок страны').join(' и ')+'</p>':''}</div>`,13)
+ if(!c.clubs.length)return summary
+ const start=Math.min(offset295,Math.floor((c.clubs.length-1)/20)*20)
+ const rows=c.table.slice(start,start+20).map((r,i)=>{
+  const p=c.clubs[r.id],pos=start+i+1
+  return `<div class="line295 ${pos<=c.cut?'pass295':''} ${mine===r.id?'mine295':''}"><b>${pos}</b><span>${club(r.id)}<small>${nationFlag(p.country)} ${p.titles.map(k=>k==='league'?'Лига':'Кубок').join(' + ')}</small></span><span>${p.rating}</span><span>${r.games}</span><span>${r.wins}</span><span>${r.gf}–${r.ga}</span><b>${r.points}</b></div>`
+ }).join('')
+ const standings=card('Общая таблица',`<div class="table295"><div class="line295"><b>№</b><b>Клуб</b><b>Рейтинг</b><b>И</b><b>В</b><b>Мячи</b><b>О</b></div>${rows}</div>
+ ${c.table.length>20?`<div class="pages34"><button onclick="offset295=${start-20};render()" ${start?'':'disabled'}>←</button>${start+1}–${Math.min(c.table.length,start+20)} из ${c.table.length}<button onclick="offset295=${start+20};render()" ${start+20>=c.table.length?'disabled':''}>→</button></div>`:''}
+ <div class="intro295">Рейтинг — сумма оценок 11 сильнейших на момент отбора. За победу дают 3 очка, за ничью — 1. При равенстве сравниваются разница мячей, забитые голы, победы и посев. В плей-офф один матч, при ничьей — пенальти.</div>`,12)
+ if(!games.length)return summary+standings
+ const selected=games.find(g=>g.round===round295)||games.find(g=>!g.score)||games.at(-1)
+ const stage=g=>g.stage===2?'Финал':g.stage?'1/'+g.stage/2+' финала':'Тур '+g.round
+ const match=g=>{
+  const score=g.score?g.score.join(' : ')+(g.penalties?' (пен. '+g.penalties.join(' : ')+')':'')+(g.forfeit?' тех.':''):g.at<=data.marketplace.now?'В игре':'–'
+  return `<div class="pair295">${club(g.home)}<b>${score}</b>${club(g.away)}${planButton(false,true,g.fixture)}</div>`
+ }
+ const own=games.filter(g=>!g.score&&(g.home===mine||g.away===mine)).slice(0,3)
+ const next=own.length?card('Матчи клуба',own.map(g=>row(stage(g),date26(g.at)+' · '+time34(g.at))+match(g)).join(''),15):''
+ const menu=games.filter((g,i)=>g.round!==games[i-1]?.round).map(g=>option16(g.round,stage(g),selected.round)).join('')
+ return summary+next+standings+card('Календарь',`<div class="tools"><select aria-label="Стадия" onchange="round295=+this.value;render()">${menu}</select><b>${date26(selected.at)} · ${time34(selected.at)}</b></div>`+games.filter(g=>g.round===selected.round).map(match).join(''),15)
 }
 function allTV48(r){
  const list=watched34(),prefix=data.schedule.rounds[r-1].fixture+'-'

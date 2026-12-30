@@ -25,7 +25,7 @@ function starter27(){
    return `<div><button onclick="inspect27(${id})">${portrait(id,'',false,null,'starter')}<b>${p.name}</b><small>${position(p)} · ${ageText(p.age)}</small></button>
    <strong>Σ ${p.total}</strong>${skillKeys.map((key,i)=>meter(key,p.skills[i])).join('')}
    <button class="action18" onclick="signYouth(${id})">${tr('sign19')}</button></div>`
- }).join('')}</div></section>`
+ }).join('')}</div>${declinePair295(0)}</section>`
 }
 function inspect27(id){
  openProfile38('youth',id)

@@ -113,7 +113,7 @@ function ledger(period=1){
  ...o.grants.map(g=>({time:g.paid,amount:g.amount,label:tr('sponsor18')+' · '+esc(g.brand)})),
  ...o.builds.map(b=>({time:b.started,amount:-b.cost,label:tr('sector34')+' '+'ABCD'[b.stand]})),
  ...data.perks.purchases.map(p=>({time:o.receipts.find(r=>r.id===p.id)?.paid||o.joined,amount:-p.price,label:t(3)+' · '+purchasedPlayer(p).name}))]
- const start=period===0?Date.now()-604800000:period===1?data.schedule.start:0
+ const start=period===0?gameNow293()-604800000:period===1?data.schedule.start:0
  const rows=entries.filter(e=>e.time>=start).reverse().sort((a,b)=>b.time-a.time)
  const sum=sign=>rows.reduce((n,e)=>n+(!e.opening&&sign*e.amount>0?e.amount:0),0)
  const income=sum(1),expense=sum(-1)
@@ -122,7 +122,8 @@ function ledger(period=1){
 function financePage(){
  return officeArt()+(data.office.reserve?`<button class="more" ${activeGrade(4)&&data.office.canWithdraw?'':'disabled'} onclick="api('withdraw')">${tr("reserve34")} · ${money(data.office.reserve)} →</button>`:"")+`<div class="box18">${row(tr('held22'),money(data.office.account.held))}<div class="metric18">${t(43)}<b class="balance18">${money(data.perks.balance)}</b></div><div class="tools"><b>${tr('history')}</b><select onchange="document.getElementById('ledger18').innerHTML=ledger(+this.value)">${terms('period18').map((label,i)=>option16(i,label,1)).join('')}</select></div><div id="ledger18">${ledger()}</div></div>`
 }
-const nationName=code=>code==='GB'?labels[27][lang]:new Intl.DisplayNames([locale()],{type:'region'}).of(code)
+const englishCountries292=new Intl.DisplayNames(['en'],{type:'region'})
+const nationName=code=>code==='GB'?'England':englishCountries292.of(code)
 const nationFlag=code=>`<img class="flag19" src="/flags/${code}.svg" alt="${nationName(code)}">`
 function nationData(code){
  const divisions=tiers48(code)
@@ -357,8 +358,7 @@ const cityLists89=new Map()
 let cityView89={}
 function cityBlock89(code){
  if(cityView89.code!==code||cityView89.user!==data.user)cityView89={code,user:data.user,page:0,query:'',city:code===data.office.country?data.office.world.city:null}
- if(!cityLists89.has(code))cityLists89.set(code,fetch('/cities-'+code+'.txt').then(r=>r.json()))
- const list=cityLists89.get(code)
+ const list=cities132(code)
  list.then(rows=>showCities89(rows,code)).catch(()=>{
    cityLists89.delete(code)
    const el=document.getElementById('cities89-'+code)
@@ -380,7 +380,7 @@ function showCities89(rows,code){
  const q=v.query.toLocaleLowerCase().trim()
  const matches=q?rows.filter(r=>(r[1]+' '+(r[3]||'')).toLocaleLowerCase().includes(q)):rows
  const start=v.page*8,chosen=rows.find(r=>r[0]===v.city)
- const label=([id,name,region,ru])=>esc(!lang&&ru?ru:name)+(region?' · '+esc(region):'')
+ const label=([id,name,region,ru,,,local])=>esc(!lang&&ru?ru:name)+(region?' · '+esc(!lang&&local?local:region):'')
  box.innerHTML=`<div class="tools"><span>${tr('city89')} · <b>${chosen?label(chosen):'—'}</b></span><b>${tr('real89')}</b></div>
  <div class="cityGrid89">${matches.slice(start,start+8).map(r=>`<button aria-pressed="${r[0]===v.city}" onclick="pageCities89(${v.page},${v.city===r[0]?null:r[0]})"><span>${label(r)}</span><b>${counts.get(r[0])||0}</b></button>`).join('')}</div>
  <div class="tools"><button ${start?'':'disabled'} onclick="pageCities89(${v.page-1})">←</button>${matches.length?start+1:0}–${Math.min(start+8,matches.length)} / ${matches.length}<button ${start+8>=matches.length?'disabled':''} onclick="pageCities89(${v.page+1})">→</button></div>`

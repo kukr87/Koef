@@ -167,18 +167,20 @@ function coachCard(){
  const face=data.club.bot?robot48(true,null,head.look):portrait(head.id,0,true,head.look,'coach')
  return card(tr('coachTitle'),`<div class="coachInfo"><span class="face">${face}</span><b>${head.name}</b></div>${row(tr('temper'),coach.temper==null?tr('hidden109'):terms('temperaments')[coach.temper])}${blocks(tr('coachLvl'),coach.level,5)}${blocks(tr('leader'),coach.leadership,10)}`,10)
 }
-function coachAside(){
+function trainingLetters295(){
  const current=Object.values(data.coach.week||{})
  const reports=[...(current.length?[{rows:current}]:[]),...data.coach.reports]
  const week=['Текущая неделя','This week','Cette semaine','Esta semana','Diese Woche','Esta semana'][lang]
 
  const coach=data.coach
- return coachCard()
- +card(tr('reports'),`<div class="tools">${tr('nextReport')}<b>${date26(coach.next)}</b></div>`+(!reports.length?row(t(52)):'')+reports.map(({date,rows},index)=>`<details class="cupPast" ${!index||current.length&&index===1?'open':''}><summary>${!date?week:new Date(date).toLocaleDateString(locale(),{timeZone:data.schedule.zone})}</summary>${!rows.length?row(t(52)):rows.map((r,i)=>{
+ return card(page===94?'Тренерский штаб · '+tr('reports'):tr('reports'),`<div class="tools">${tr('nextReport')}<b>${date26(coach.next)}</b></div>`+(!reports.length?row(t(52)):'')+reports.map(({date,rows},index)=>`<details class="cupPast" ${!index||current.length&&index===1?'open':''}><summary>${!date?week:new Date(date).toLocaleDateString(locale(),{timeZone:data.schedule.zone})}</summary>${!rows.length?row(t(52)):rows.map((r,i)=>{
   const p=players.find(p=>p.id===r.id)||data.office.incoming[r.id]||(r.id>=2000000?youthPlayer(r.id):r.id>1000000?purchasedPlayer({id:r.id-1000000}):giftPlayer({id:r.id-35}))
   const delta=(from,to)=>`<b class="${to>from?'increase':to<from?'decrease':''}">${from} → ${to}</b>`
   return `<div class="reportLine">${miniPlayer(p,'weekly'+index+'x'+i+'x')}<div>${p.name} · ${minutePair133(r.minutes,r.played)}<small>${tr(skillKeys[r.skill])} ${delta(r.old,r.level)}</small><small>${tr('stamina')} ${delta(r.stamina,r.energy)}</small></div></div>`
  }).join('')}</details>`).join(''),15)
- +calculator26()+card(tr('schemes'),formations.map(f=>blocks(f,coach.experience[f]||0,8)).join('')+`<small class="danger">${tr('warning')}</small>`,12)
+ }
+function coachAside(){
+ const coach=data.coach
+ return coachCard()+trainingLetters295()+calculator26()+card(tr('schemes'),formations.map(f=>blocks(f,coach.experience[f]||0,8)).join('')+`<small class="danger">${tr('warning')}</small>`,12)
 }
 dictionary.red46=['Красная карточка','Red card','Carton rouge','Tarjeta roja','Rote Karte','Cartão vermelho']

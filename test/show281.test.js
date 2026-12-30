@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm')
 const {valid}=require('../decor')
-const ctx={customElements:{define(){}},HTMLElement:class{},teams:['A','B'],data:{club:{title:'AC'}},time32:()=>0}
+const ctx={gameNow293:Date.now,customElements:{define(){}},HTMLElement:class{},teams:['A','B'],data:{club:{title:'AC'}},time32:()=>0}
 for(const file of ['arenaCamera','show281'])vm.runInNewContext(fs.readFileSync(require.resolve('../public/'+file+'.js'),'utf8'),ctx)
 test('Optional tifo and roof settings remain compatible with old saves',()=>{
  const base={seats:0,lights:0,evening:0,lawn:1,statues:0,gate:0,banner:''}

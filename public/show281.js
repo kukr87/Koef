@@ -1,57 +1,6 @@
-// The same artwork is used for the picker and for the cloth carried over the home end.
-function cloth281(id,color){
- const canvas=document.createElement('canvas')
- canvas.width=1260;canvas.height=140
- const c=canvas.getContext('2d')
- c.scale(2,2)
- c.fillStyle=id?color:'#252631';c.fillRect(0,0,630,70)
- c.fillStyle='#05112999';c.fillRect(0,0,630,70)
- c.translate(315,35)
- const gold='#ffd779',white='#fff9eb'
- function shape(d,fill){c.fillStyle=fill;c.fill(new Path2D(d))}
- if(!id){c.fillStyle='#aaa';c.fillRect(-22,-1,44,2);return canvas}
- const paths=['','M-39 -19L-16 -6L0 -27L16 -6L39 -19L29 14H-29ZM-28 17H28V23H-28Z',
- 'M-60 -25L-8 -11L0 -20L12 -18L5 -13L8 -11L60 -25L44 -10L20 -5L44 -6L29 4L14 3L24 11L8 9L14 24L0 17L-14 24L-8 9L-24 11L-14 3L-29 4L-44 -6L-20 -5L-44 -10Z',
- 'M-20 -25H20Q19 3 4 7V16L16 19V24H-16V19L-4 16V7Q-19 3 -20 -25M-21 -21H-32Q-32 -2 -14 1L-17 -4Q-26 -8 -27 -17H-21ZM21 -21H32Q32 -2 14 1L17 -4Q26 -8 27 -17H21Z',
- 'M4 -28H26L3 -5H20L-20 29L-7 5H-24Z',
- 'M-38 23V-20H-32V-14H-24V-20H-18V-5H-12V-26H-5V-19H5V-26H12V-5H18V-20H24V-14H32V-20H38V23H8V12Q0 -2 -8 12V23Z',
- 'M0 -27L7 -9L27 -8L11 5L17 24L0 13L-17 24L-11 5L-27 -8L-7 -9Z','',
- 'M-59 20L-27 -16L-19 -6L0 -28L21 -2L30 -12L60 20L30 4L23 10L0 -9L-10 5L-24 0Z']
- const symbol=id===7?'⚽':null
- for(let j=-2;j<=2;j++){
-  c.save();c.translate(j*126,0)
-  c.fillStyle='#080f20ab';c.fillRect(-60,-35,120,70)
-  for(const side of [-1,1]){
-   c.fillStyle=gold;c.fillRect(-60,side*31,120,1.6)
-   c.save();c.translate(63*side,0);c.rotate(Math.PI/4);c.fillRect(-5,-5,10,10);c.restore()
-  }
-  if(j)c.scale(.74,.74)
-  if(symbol){c.font='50px sans-serif';c.fillStyle=white;c.textAlign='center';c.fillText(symbol,0,17)}
-  else shape(paths[id],j%2?white:gold)
-  c.restore()
- }
- for(let x=-315;x<315;x++){
-  const v=Math.sin(x*.25)+Math.cos(x*.09)
-  c.fillStyle=v>0?'#fff':'#000';c.globalAlpha=Math.abs(v)*.085;c.fillRect(x,-35,1,70)
- }
- return canvas
-}
-function wave281(c,cloth,ms){
- const lift=Math.min(1,ms/900,(10000-ms)/900)
- c.save();c.beginPath();c.rect(0,0,630,68);c.clip()
- for(let x=0;x<630;x+=3){
-  const y=70-67*lift+2*Math.sin(x*.056+ms*.004)+Math.sin(x*.14-ms*.006)
-  c.drawImage(cloth,x*2,0,6,140,x,y,3,61)
-  if(x%27===0){
-   c.fillStyle='#e5ad80';c.fillRect(x,y+59,4,8)
-   c.fillStyle='#281e1c';c.fillRect(x+4,y+61,7,7)
-  }
- }
- c.restore()
-}
 function board281(game,log){
  let next=0,html=''
- const now=Date.now()-game.started
+ const now=gameNow293()-game.started
  for(const e of log){
   if(e.type!=='sub'&&e.type!=='injury')continue
   const players=game.sides[e.side].players

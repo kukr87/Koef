@@ -18,7 +18,7 @@ function currentDemo(){
 const clocks32=new WeakMap()
 function fullTime47(game){return game.events.at(-1).minute}
 function finished47(game){return minute16(game)>=fullTime47(game)}
-function afterWhistle47(game){return Date.now()-game.started-time32(game,fullTime47(game))}
+function afterWhistle47(game){return gameNow293()-game.started-time32(game,fullTime47(game))}
 function clockLabel47(m){return m<90?m:'90+'+(m-89)}
 function time32(game,m){
  if(game.key||game.end)return MatchEngine.scheduledFraction(m,game.end??fullTime47(game))*7200000
@@ -26,7 +26,7 @@ function time32(game,m){
  return clocks32.get(game)[m]
 }
 function minute16(game){
- const elapsed=Date.now()-game.started
+ const elapsed=gameNow293()-game.started
  let minute=0
  while(minute<fullTime47(game)&&time32(game,minute+1)<=elapsed)minute++
  return minute
@@ -37,7 +37,7 @@ function liveLink16(game=currentDemo()){
  const score=game.events.filter(e=>e.minute<=minute).at(pending20(game,minute)?-2:-1).score
  return `<button class="liveLink16" onclick="go(7,22)">${icon(13)}<strong>LIVE · ${clockLabel47(minute)}′</strong> ${game.sides[0].name} <b>${score.join(' : ')}</b> ${game.sides[1].name}</button>`
 }
-function reaction74(game,log,now=Date.now()){
+function reaction74(game,log,now=gameNow293()){
  for(let i=log.length-1;i>=0;i--){
   const e=log[i]
   let kind

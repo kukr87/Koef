@@ -39,7 +39,7 @@ const GoalReplay=(()=>{
    if(isSave(e))return [l[+high]+' '+l[3+side],(saveLines[language]||saveLines[0])[['catch','parry','tip'].indexOf(kind)]]
    return [l[+high]+' '+l[3+side],l[5+['clean','glove','post','bar'].indexOf(kind)]]
  }
- function stage(game,e,now=Date.now()){
+ function stage(game,e,now=gameNow293()){
    if(!eligible(e))return null
    const start=game.started+time32(game,e.minute)+revealDelay45(game,e)
    if(now<start||now>=start+duration)return null
@@ -364,7 +364,7 @@ return function render(t){
        const paint=renderer(canvas,variant(+this.dataset.id),+this.dataset.number)
        const start=+this.dataset.start
        const frame=()=>{
-         const ms=Date.now()-start
+         const ms=gameNow293()-start
          paint(min(3.999,max(0,ms/1000)))
          if(ms<duration)this.frame=requestAnimationFrame(frame)
          else this.remove()

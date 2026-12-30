@@ -177,7 +177,6 @@ function clubSidebar(){
   return card(tr('clubHistory'),seasonRow(seasons[0])+more('fullHistory'),15)
     +card(t(34),standings()+'<button class="more" onclick="go(0,12)">'+t(38)+' →</button>',12)
     +card(tr('deals'),'<div class="recentDeals">'+transferRows(10)+'</div>'+more('allTransfers'),3)
-    +card(tr('awards'),honoursPage(),13)
 
 }
 // A body-level tooltip remains visible beside narrow, clipped sidebars.

@@ -5,11 +5,13 @@ function nominees255(){
  const x=data.office.nominees
  if(!x)return card(t(92),'…',13)
  const titles=['Вратарь','Защитник','Полузащитник','Нападающий','Бомбардир','Тренер']
+ const units=['сейвы','звёзды','звёзды','звёзды','голы','очки за матч']
+ const ceremony=new Date(x.end).toLocaleDateString('ru-RU',{timeZone:'Europe/Moscow',weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · 17:00 МСК'
  function list(groups,closed,archive){
-  return groups.map((group,k)=>card(titles[k]+' · '+['сейвы','звёзды','звёзды','звёзды','голы','очки за матч'][k],
-   group.slice(0,archive?1:5).map((p,i)=>`<div class="nom255 ${closed&&!i?'winner255':''}"><b>${closed&&!i?icon(13):i+1}</b>${portrait(p.face||1,0,true,p.look,'award'+archive+k+i)}<div>${esc(p.name)}<small>${esc(p.title)} · игр ${p.games}</small></div><strong>${+p.value.toFixed(2)}</strong></div>`).join('')||row('Пока нет результатов'),13)).join('')
+  return groups.map((group,k)=>card(titles[k]+(closed?' · '+units[k]:''),
+   group.slice(0,archive?1:5).map((p,i)=>`<div class="nom255 ${closed&&!i?'winner255':''}"><b>${closed?(!i?icon(13):i+1):''}</b>${portrait(p.face||1,0,true,p.look,'award'+archive+k+i)}<div>${esc(p.name)}<small>${esc(p.title)}${closed?' · игр '+p.games:''}</small></div><strong>${closed?+p.value.toFixed(2):''}</strong></div>`).join('')||row('Пока нет результатов'),13)).join('')
  }
- return card(t(92),`<div class="history255"><b>Сезоны ${season48(x.first)}–${season48(x.last)} · ${x.closed?'Победители':'Объявление победителей '+date18(x.end)}</b><p>До пяти номинантов в каждой категории. Учитываем официальные матчи за три сезона. Звёзды суммируются за игры от 65 минут. У тренеров при равенстве средних очков выше тот, у кого больше побед.</p></div>`,13)+list(x.groups,x.closed,false)+(x.previous?card('Победители · сезоны '+season48(x.first-3)+'–'+season48(x.last-3),'',13)+list(x.previous,true,true):'')
+ return card(t(92),`<div class="history255"><b>Сезоны ${season48(x.first)}–${season48(x.last)} · ${x.closed?'Победители':'Объявление победителей · '+ceremony}</b><p>${x.closed?'Победители отмечены кубком.':'Номинанты перечислены по алфавиту. Места и статистика откроются на церемонии.'} Учитываем официальные матчи за три сезона. Звёзды суммируются за игры от 65 минут. У тренеров при равенстве средних очков выше тот, у кого больше побед.</p></div>`,13)+list(x.groups,x.closed,false)+(x.previous?card('Победители · сезоны '+season48(x.first-3)+'–'+season48(x.last-3),'',13)+list(x.previous,true,true):'')
 }
 const tattoos255=['M0 0L6 6 12 0M0 6L6 12 12 6','M0 0Q6 16 12 0M0 6Q6 22 12 6','M6 0L8 4 12 5 9 8 10 12 6 9 2 12 3 8 0 5 4 4Z','M0 6Q0 0 6 0T12 6 6 12 0 6Q0 2 6 3T7 8 5 6','M9 0L2 7H7L3 12 11 5H6Z','M0 7Q5 1 9 5T12 7M0 11Q5 5 9 9T12 11','M0 0L12 12M12 0L0 12M0 6H12','M6 0V12M0 6H12M2 2L10 10M10 2L2 10']
 function ink255(n,key){

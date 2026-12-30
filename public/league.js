@@ -52,7 +52,7 @@ function managerFacts(){
    return `<div class="managerNext" data-match="${data.schedule.matchIds[g.key]}"><small>${label} · ${new Date(g.at).toLocaleDateString(locale(),{day:'2-digit',month:'2-digit',timeZone:data.schedule.zone})}</small><strong>${g.op!=null?badge(g.op):icon(0)}<span>${esc(g.name||team127(g.op))}</span><time>${g.score||time34(g.at)}</time></strong></div>`
  }
  return row(icon(20)+t(43),money(data.perks.balance))+row(icon(12)+tr('place'),circle(place))+row(icon(11)+t(11),circle(roster().length))+
-   tile(matches.findLast(g=>g.score),tr('last29'))+tile(matches.find(g=>!g.score&&g.at+7200000>Date.now()),t(32))
+   tile(matches.findLast(g=>g.score),tr('last29'))+tile(matches.find(g=>!g.score&&g.at+7200000>gameNow293()),t(32))
 }
 function leagueTable(year){
   const archived=year!==8
@@ -73,7 +73,7 @@ function roundPanel(r,calendar=false){
     ${leagueSeason120().rounds[r-1].map((g,i)=>{
      if(viewedLeague119)return `<div class="fixture37"><div class="fixture"><div class="pair38"><span>${team127(g.home,true)}${groupBadge120(g.home)}</span><b>${past?g.a+' : '+g.b:'–'}</b><span>${groupBadge120(g.away)}${team127(g.away,true)}</span></div>${icon(15)}</div></div>`
      const mine=!g.home||!g.away
-     const orders=calendar&&!past&&mine&&date.at>Date.now()?planButton(false,true,date.fixture):''
+     const orders=calendar&&!past&&mine&&date.at>gameNow293()?planButton(false,true,date.fixture):''
      const score=past?g.a+' : '+g.b:'–'
      const id=data.schedule.matchIds[date.fixture+'-'+i]
      const home=team127(g.home)+badge(g.home),away=badge(g.away)+team127(g.away)
@@ -229,7 +229,7 @@ function cupTeams122(){
  // Only the named teams in the national draw can represent bot clubs.
  if(!own&&viewedLeague119.group!==0)return new Set()
  const scores=own?data.coach.scores:{}
- const rounds=leagueSchedule170().tuesdays.filter(g=>g.cup&&g.at+7200000<=Date.now()).length
+ const rounds=leagueSchedule170().tuesdays.filter(g=>g.cup&&g.at+7200000<=gameNow293()).length
  if(rounds===8)return new Set()
  const key=JSON.stringify([own,leagueSchedule170().start,leagueSchedule170().zone,rounds,scores])
  if(cupCache122?.key===key)return cupCache122.ids

@@ -64,8 +64,8 @@ function phase32(game,minute){
  const e=game.events.filter(e=>e.minute<=minute).at(-1)
  if(e?.minute!==minute)return 0
  if(GoalReplay.stage(game,e))return 'replay'
- if(!e.decision)return e.type==='shot'&&Date.now()-game.started-time32(game,minute)>=reveal22?1:0
- const elapsed=Date.now()-game.started-time32(game,minute)
+ if(!e.decision)return e.type==='shot'&&gameNow293()-game.started-time32(game,minute)>=reveal22?1:0
+ const elapsed=gameNow293()-game.started-time32(game,minute)
  return narrative32(e,game.sides).filter(([at])=>at<=elapsed).length
 }
 function speech32(e,sides,elapsed,studio){

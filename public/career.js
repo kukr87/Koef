@@ -1,9 +1,17 @@
 let gallery132={}
 const sections132=['⚽','🏆','📋','👕','🎓','🏟️','🤝','💬','🥇']
 function cities132(code){
- if(!cityLists89.has(code))cityLists89.set(code,fetch('/cities-'+code+'.txt').then(r=>r.json()))
+ if(!cityLists89.has(code))cityLists89.set(code,fetch('/cities-'+code+'.txt').then(r=>r.json()).then(rows=>{
+  for(const row of rows){
+   const names=adminNames292[code][row[2]]
+   row[2]=names?.[0]||''
+   row[6]=names?.[1]||''
+  }
+  return rows.concat(regionRows292(countries[code].regions))
+ }))
  return cityLists89.get(code)
 }
+const district292=r=>!lang&&r[6]?r[6]:r[2]
 const town132=r=>!lang&&r[3]?r[3]:r[1]
 function cityPicker132(){
  const code=data.office.country
@@ -13,7 +21,7 @@ function cityPicker132(){
   const show=()=>{
    const term=input.value.trim().toLowerCase()
    const matches=rows.filter(r=>!term||(r[1]+' '+r[3]).toLowerCase().includes(term)).slice(0,8)
-   document.querySelector('#towns132').innerHTML=matches.map(r=>`<button onclick="this.closest('dialog').close();api('profileCity',{city:${r[0]}})" class="${r[0]===data.office.world.city?'on':''}">${esc(town132(r))} <small>${esc(r[2])}</small></button>`).join('')||'—'
+   document.querySelector('#towns132').innerHTML=matches.map(r=>`<button onclick="this.closest('dialog').close();api('profileCity',{city:${r[0]}})" class="${r[0]===data.office.world.city?'on':''}">${esc(town132(r))} <small>${esc(district292(r))}</small></button>`).join('')||'—'
   }
   input.oninput=show
   input.value=town132(rows.find(r=>r[0]===data.office.world.city)||['','','',''])

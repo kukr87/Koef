@@ -275,7 +275,7 @@ function career(p){
     case 3:body=comparison(p);break
     case 4:
       const records=medicalHistory21(p.id)
-      body=row(tr("injuries"),injuryCount+records.length)+records.map(r=>row(tr('demoGame')+' · '+date18(r.at)+'<small>'+tr('return21')+' · '+date18(r.until,true)+'</small>',hours21(r.hours)+'<small>'+(r.until<=Date.now()?tr('healed21'):tr('left21')+' · '+hours21(Math.ceil((r.until-Date.now())/3600000)))+'</small>')).join('')
+      body=row(tr("injuries"),injuryCount+records.length)+records.map(r=>row(tr('demoGame')+' · '+date18(r.at)+'<small>'+tr('return21')+' · '+date18(r.until,true)+'</small>',hours21(r.hours)+'<small>'+(r.until<=gameNow293()?tr('healed21'):tr('left21')+' · '+hours21(Math.ceil((r.until-gameNow293())/3600000)))+'</small>')).join('')
       for(let i=0;i<injuryCount;i++)body+=row(tr(['ankle','knee','thigh'][i])+'<small>'+ageText(p.age-i-1)+'</small>',[3,1,6][i]+' '+tr('week'))
   }
   return `<div class="career"><h2>${icon(12)}${tr('history')}<small>${p.gift||p.academy?'':tr('sample')}</small></h2>

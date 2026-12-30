@@ -70,3 +70,18 @@ body .rating22>div>.zone22:nth-child(n+5){background:#273f5b8c}
 .zones65 .free65:hover,.zones65 .free65:focus-visible{border-color:#ffe477;color:#ffe477;background:#0b291fd9}
 .hint65{display:block;text-align:center;color:#c3cbd4;margin:0 0 9px}
 .pitchHalf>div.line65{display:grid;grid-template-rows:repeat(var(--rows),minmax(0,1fr));grid-template-columns:minmax(0,1fr)}
+
+.intro295{padding:15px 18px;line-height:1.55;color:#d5d2ce;font-size:13px}
+.intro295 strong,.line295>b:last-child,.pair295>b,.pass295>b:first-child{color:var(--lime)}
+.line295,.pair295{display:grid;grid-template-columns:32px minmax(130px,1fr) 66px 32px 32px 64px 36px;align-items:center;text-align:center;font-size:13px;padding:9px;border-bottom:1px solid #ffffff12}
+.line295>:nth-child(2){text-align:left}
+.table295{overflow:auto}
+.line295{min-width:425px}
+.pass295{box-shadow:inset 3px 0 #d8b454}
+.mine295{background:#eab74115}
+.name295{display:flex;align-items:center;gap:8px;font-weight:600;overflow-wrap:anywhere}
+.name295>:first-child{width:27px!important;height:29px!important;flex:none}
+.line295 small{display:flex;gap:6px;align-items:center;color:#bbb4a7;margin-left:35px}
+.pair295{grid-template-columns:1fr minmax(68px,auto) 1fr;gap:10px}
+.pair295 .name295:first-child{justify-content:flex-end}
+.pair295 .plan{grid-column:1/-1;justify-self:center}

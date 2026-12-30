@@ -1,5 +1,5 @@
 // One-time extension for existing registered managers at deployment.
-module.exports=function managerBonus(db,now=Date.now()){
+module.exports=function managerBonus(db,now=require('./gameClock').now()){
  db.exec('SAVEPOINT managerBonus')
  try{
   db.exec('CREATE TABLE IF NOT EXISTS appliedBonuses(code TEXT PRIMARY KEY)')

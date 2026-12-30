@@ -43,12 +43,12 @@ function pending20(game,minute){
  const last=game.events.filter(e=>e.minute<=minute).at(-1)
  if(!last||last.minute!==minute)return false
  const hold=revealDelay45(game,last)
- return hold>0&&Date.now()-game.started-time32(game,minute)<hold
+ return hold>0&&gameNow293()-game.started-time32(game,minute)<hold
 }
 function speech20(game,view,quiet,pre=null){
  const last=view.log.at(-1)
  const [,look]=hosts20[game.host??0]
- const elapsed=pre?pre.elapsed:Date.now()-game.started-time32(game,last.minute)-(game.key&&last.minute===0?entranceMs41:0)
+ const elapsed=pre?pre.elapsed:gameNow293()-game.started-time32(game,last.minute)-(game.key&&last.minute===0?entranceMs41:0)
  const studio=voice16(reaction74(game,view.log),look)
  if(last.decision&&!quiet)return speech32(last,view.sides,elapsed,studio)
  const preface=terms('weather26')[game.weather??0]+', '+game.temp+' °C. '+tr('welcome26')+' '+game.sides.map(t=>t.name+' ('+t.formation+', '+terms('styles')[t.tactic]+')').join(' — ')+'.'
@@ -132,7 +132,7 @@ function launchDemo(index=0,scheduled=null){
  if(!game){
    let sides=pair.map(c=>({...((c.id===0)?mySheet(scheduled?.cup??index>=8,scheduled?.fixture):rivalSheet(c.id??(128+c.seed))),name:c.name}))
    if(sides.some(s=>s.lineup.some(id=>!id)))return alert(t(11)+' < 11')
-   const started=scheduled?.at??Date.now()+entranceMs41,capacity=pair[0].id===0?data.office.capacity:10000+(index%9)*1500
+   const started=scheduled?.at??gameNow293()+entranceMs41,capacity=pair[0].id===0?data.office.capacity:10000+(index%9)*1500
    const live=scheduled&&(pair.some(c=>c.id===0)?data.coach.live:data.schedule.streams?.[scheduled.key])
    if(live){
      const mine=pair.find(c=>c.id===0)||pair[0],other=pair.find(c=>c!==mine)

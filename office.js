@@ -17,9 +17,10 @@ function setup(db){
  INSERT OR IGNORE INTO offices(owner,country,guest,joined)
  SELECT name,'GB',CASE WHEN name='AlexPro' OR name GLOB 'Alex[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]' THEN 1 ELSE 0 END,unixepoch()*1000 FROM users;`)
  if(!db.prepare('PRAGMA table_info(builds)').all().some(c=>c.name==='seats'))db.exec('ALTER TABLE builds ADD COLUMN seats INTEGER')
+ if(!db.prepare('PRAGMA table_info(scouting)').all().some(c=>c.name==='declined'))db.exec('ALTER TABLE scouting ADD COLUMN declined INTEGER DEFAULT 0')
  deals.setup(db)
 }
-function staffLevels(db,user,at=Date.now()){
+function staffLevels(db,user,at=require('./gameClock').now()){
  return deals.levels(deals.active(db,user,at))
 }
 function contract({country,division,place,cup}){
@@ -37,7 +38,7 @@ function office(db,user,request,now,bot=false,account={net:0,held:0,trades:[]}){
  const get=(sql,...args)=>db.prepare(sql).get(user,...args)
  const all=(sql,...args)=>db.prepare(sql).all(user,...args)
  const invalid={error:1}
- if(bot&&['build','hire','bid','location','scout','signYouth'].includes(action))return invalid
+ if(bot&&['build','hire','bid','location','scout','signYouth','declineYouth'].includes(action))return invalid
  const profile=get('SELECT * FROM offices WHERE owner=?')
  const grants=all('SELECT * FROM grants WHERE owner=? ORDER BY paid')
  const sponsor=contract(profile)
@@ -88,7 +89,7 @@ function office(db,user,request,now,bot=false,account={net:0,held:0,trades:[]}){
  }
  if(action==='scout'){
    const {scout}=request
-   if(![0,1,2].includes(scout)||!Object.hasOwn(countries[profile.country].regions,region)||missions.some(m=>m.scout===scout&&!m.chosen))return invalid
+   if(![0,1,2].includes(scout)||!Object.hasOwn(countries[profile.country].regions,region)||missions.some(m=>m.scout===scout&&!m.chosen&&!m.declined))return invalid
    const cost=scoutFees[scout]
    if(cost>available)return {error:6}
    const result=run('INSERT INTO scouting(owner,scout,country,region,started,cost) VALUES(?,?,?,?,?,?)',scout,profile.country,region,now,cost)
@@ -96,7 +97,20 @@ function office(db,user,request,now,bot=false,account={net:0,held:0,trades:[]}){
  }
  for(const m of missions){
    m.finish=m.started+(m.scout===-1?0:week)
-   if(!m.chosen&&m.finish<=now)m.candidates=[0,1].map(i=>2000000+9*m.id+3*i+m.scout)
+   if(!m.chosen&&!m.declined&&m.finish<=now)m.candidates=[0,1].map(i=>2000000+9*m.id+3*i+m.scout)
+ }
+ if(action==='declineYouth'){
+  if(id===0&&trial.length){
+   const area=profile.region||Object.keys(countries[profile.country].regions)[0]
+   const result=run('INSERT INTO scouting(owner,scout,country,region,started,cost,declined) VALUES(?,-1,?,?,?,0,1)',profile.country,area,now)
+   missions.unshift({id:result.lastInsertRowid,scout:-1,country:profile.country,region:area,started:now,finish:now,cost:0,declined:1})
+   trial.length=0
+  }else{
+   const m=missions.find(m=>m.id===id&&m.candidates)
+   if(!m||!run('UPDATE scouting SET declined=1 WHERE owner=? AND id=? AND chosen IS NULL AND declined=0',id).changes)return invalid
+   m.declined=1
+   delete m.candidates
+  }
  }
  if(action==='signYouth'){
    const m=missions.find(m=>m.candidates?.includes(id))||(trial.includes(id)?{scout:-1,country:profile.country,region:profile.region||Object.keys(countries[profile.country].regions)[0],started:now,finish:now,cost:0}:null)

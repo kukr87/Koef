@@ -5,7 +5,7 @@ function migrate(db,readTeam){
  db.exec('BEGIN IMMEDIATE')
  try{
   for(const {owner} of db.prepare('SELECT owner FROM offices').all()){
-   const team=readTeam(db,owner,Date.now())
+   const team=readTeam(db,owner,require('./gameClock').now())
    if(team.size<=limit)continue
    const listed=new Set(db.prepare('SELECT id FROM squad WHERE owner=? AND listed=1').all(owner).map(p=>p.id))
    const priority=new Set([...team.values()].filter(p=>p.role===0).sort((a,b)=>b.total-a.total).slice(0,2).map(p=>p.id))

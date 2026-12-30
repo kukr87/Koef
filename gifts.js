@@ -9,11 +9,16 @@ function issue(db,user,players,now){
 function mailbox(db,user,action,request){
  if(['openGift','claimGift','boost'].includes(action))return {error:1}
  const row=db.prepare('SELECT * FROM academyLetters WHERE owner=?').get(user)
+ if(action==='academyDecline'){
+  if(!row||row.chosen!=null)return {error:1}
+  if(!db.prepare("UPDATE academyLetters SET chosen=0,opened=1,candidates='[]' WHERE owner=? AND chosen IS NULL").run(user).changes)return {error:1}
+  row.opened=1;row.chosen=0;row.candidates='[]'
+ }
  if(action==='academyPick'){
   if(!row||row.chosen!=null||![0,1,2].includes(request.choice))return {error:1}
   db.exec('BEGIN IMMEDIATE')
   try{
-   const team=require('./auction').readTeam(db,user,Date.now())
+   const team=require('./auction').readTeam(db,user,require('./gameClock').now())
    const held=db.prepare('SELECT count(*) n FROM auctions WHERE leader=? AND closed IS NULL').get(user).n
    if(team.size+held>=require('./rosterLimit').limit){db.exec('ROLLBACK');return {error:11}}
    const taken=new Set([...team.values()].map(p=>p.num))
@@ -23,7 +28,7 @@ function mailbox(db,user,action,request){
    const player={...JSON.parse(row.candidates)[request.choice],id,num}
    db.prepare('INSERT INTO recruits(owner,id,profile) VALUES(?,?,?)').run(user,id,JSON.stringify(player))
    db.prepare('INSERT INTO squad(owner,id,num) VALUES(?,?,?)').run(user,id,num)
-   db.prepare('UPDATE academyLetters SET opened=1,chosen=?,signed=? WHERE owner=?').run(id,Date.now(),user)
+   db.prepare('UPDATE academyLetters SET opened=1,chosen=?,signed=? WHERE owner=?').run(id,require('./gameClock').now(),user)
    db.exec('COMMIT')
    row.chosen=id
    row.opened=1

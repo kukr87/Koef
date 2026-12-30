@@ -26,6 +26,8 @@ function arrange(db,number){
   for(const r of all)depth[r.country]=Math.max(depth[r.country]||8,tier(r.slot))
   const old=all.filter(r=>r.season<number)
   if(old.length){
+   if(db.prepare("SELECT 1 FROM sqlite_master WHERE name='matchRef'").get())
+    for(const year of new Set(old.map(r=>r.season)))require('./world').cupTitles(db,year,require('./gameClock').now())
    db.prepare('DELETE FROM leagueSeats WHERE season<?').run(number)
    const {calendar,season}=require('./fixtures')
    const start=db.prepare('SELECT kickoff FROM calendar WHERE season=8').get().kickoff
@@ -36,7 +38,7 @@ function arrange(db,number){
     if(!tables.has(group)){
      const cal=calendar(start,start+(r.season-8)*season)
      attach(db,{...r,slot:r.slot-r.slot%16},cal,Infinity)
-     cal.rounds.forEach(g=>g.at=Math.min(g.at,Date.now()-7200001))
+     cal.rounds.forEach(g=>g.at=Math.min(g.at,require('./gameClock').now()-7200001))
      tables.set(group,leagueData(8,cal,{}).table)
      db.prepare('INSERT OR IGNORE INTO groupHistory VALUES(?,?,?,?)').run(r.country,r.slot>>4,r.season,JSON.stringify(tables.get(group)))
      if(r.slot<16)require('./world').leagueTitle(db,r.country,r.season,tables.get(group)[0].id,old)

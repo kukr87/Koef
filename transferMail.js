@@ -29,7 +29,8 @@ function apply(db,owner,clock,at,before,delta){
  }
 }
 function inbox(db,user,request,social){
- social.unread+=db.prepare('SELECT count(*) n FROM transferMail WHERE owner=? AND opened=0').get(user).n
+ social.officeUnread=db.prepare('SELECT count(*) n FROM transferMail WHERE owner=? AND opened=0').get(user).n
+ social.unread+=social.officeUnread
  if(request.mailPage){
   const limit=Number.isSafeInteger(request.transferLimit)?Math.max(10,Math.min(5000,request.transferLimit)):10
   const rows=db.prepare('SELECT id,stamp,photo,opened,loss FROM transferMail WHERE owner=? ORDER BY stamp DESC,id DESC LIMIT ?').all(user,limit+1)

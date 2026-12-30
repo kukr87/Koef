@@ -1,4 +1,6 @@
-Object.assign(dictionary,Object.fromEntries(`hat281|Головной убор|Headwear|Couvre-chef|Gorro|Kopfbedeckung|Chapéu
+Object.assign(dictionary,Object.fromEntries(`hatColor288|Цвет головного убора|Headwear colour|Couleur du couvre-chef|Color del gorro|Mützenfarbe|Cor do chapéu
+hatColors288|Цвет формы,Чёрный,Белый,Красный,Синий,Зелёный|Kit colour,Black,White,Red,Blue,Green|Maillot,Noir,Blanc,Rouge,Bleu,Vert|Camiseta,Negro,Blanco,Rojo,Azul,Verde|Trikotfarbe,Schwarz,Weiß,Rot,Blau,Grün|Camisola,Preto,Branco,Vermelho,Azul,Verde
+hat281|Головной убор|Headwear|Couvre-chef|Gorro|Kopfbedeckung|Chapéu
 hats281|Без убора,Бейсболка,Петушок|None,Baseball cap,Winter hat|Aucun,Casquette,Bonnet|Ninguno,Gorra,Gorro de lana|Ohne,Basecap,Mütze|Nenhum,Boné,Gorro
 players|Игроки|Players|Joueurs|Jugadores|Spieler|Jogadores
 nextPlayer|Следующий игрок|Next player|Joueur suivant|Siguiente jugador|Nächster Spieler|Próximo jogador
@@ -111,7 +113,7 @@ function clubPage(visitor=null){
   <article class="locker189"><h2>${icon(11)}${tr('uniform')}${visitor?'':data.club.premium?
     '<button onclick="editKit()">'+tr('chooseKit')+' ›</button>':'<small>'+tr('locked')+'</small>'}</h2>
     <div class="room189">${crest}${uniforms}</div>
-  </article>`
+  </article>`+(visitor?visitorAwards34(o):card(tr('awards'),honoursPage(),13))
 }
 function fitScarf189(){
  const text=document.querySelector('.scarf189 text')
@@ -121,30 +123,32 @@ function fitScarf189(){
 }
 const options=[
  ['skin',7],['hair',6],['cut',11],['eyes',4],['brow',3],null,
- ['mood',4,'moods'],['beard',3,'beards34'],['mustache',2,'yesno'],['outfit',6,'outfits'],['color',5],['hat281',3,'hats281']
+ ['mood',4,'moods'],['beard',3,'beards34'],['mustache',2,'yesno'],['outfit',6,'outfits'],['color',5],['hat281',3,'hats281'],['hatColor288',6,'hatColors288']
 ]
 function changeLook(index,step){
   const n=options[index][1]
   draftLook[index]=(draftLook[index]+n+step)%n
   document.querySelector('.coachImage').innerHTML=portrait(1,0,false,draftLook,'editor')
   document.getElementById('choice'+index).textContent=choiceLabel(index)
+  if(index===11)document.getElementById('choice12').closest('.choice').style.display=draftLook[11]?'':'none'
+  if(index===12)document.getElementById('choice12').style.setProperty('--hat',hatColor288(data.club,draftLook[12]))
 }
 function choiceLabel(i){
   const [,n,key]=options[i]
   return key?terms(key)[draftLook[i]]:(draftLook[i]+1)+' / '+n
 }
 function managerPage(){
-  draftLook??=savedLook().slice(0,12)
-  if(data.club.premium)draftLook[11]??=0
+  draftLook??=savedLook().slice(0,13)
+  if(data.club.premium){draftLook[11]??=0;draftLook[12]??=0}
   else draftLook.length=11
   return `<div class="editor">
     <div class="coach"><div class="coachImage">${portrait(1,0,false,draftLook,'editor')}</div>
     <strong>${esc(data.user)}</strong><small>${esc(data.club.title||'Northbridge FC')}</small>
     <button class="saveLook" onclick="api('club',{field:'appearance',value:draftLook})">${tr('save')}</button></div>
-    <div class="choices"><h3>${tr('look')}</h3>${options.map((option,i)=>!option||i===11&&!data.club.premium?"":`
-      <div class="choice"><span>${tr(option[0])}</span><div>
+    <div class="choices"><h3>${tr('look')}</h3>${options.map((option,i)=>!option||i>=11&&!data.club.premium?"":`
+      <div class="choice" ${i===12&&!draftLook[11]?'style="display:none"':''}><span>${tr(option[0])}</span><div>
       <button aria-label="${tr(option[0])} −" onclick="changeLook(${i},-1)">‹</button>
-      <b id="choice${i}">${choiceLabel(i)}</b>
+      <b id="choice${i}" ${i===12?`style="--hat:${hatColor288(data.club,draftLook[12])}"`:''}>${choiceLabel(i)}</b>
       <button aria-label="${tr(option[0])} +" onclick="changeLook(${i},1)">›</button>
       </div></div>`).join('')}</div></div>`
 }

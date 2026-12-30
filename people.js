@@ -54,9 +54,15 @@ function create(db,owner,seed,code,title,newTeam=true){
  db.prepare('INSERT INTO clubs(owner,appearance) VALUES(?,?) ON CONFLICT(owner) DO UPDATE SET appearance=coalesce(appearance,excluded.appearance)').run(owner,JSON.stringify(person().look))
  if(!newTeam)return
  const team=academySquad48(seed)
+ // Split the two half-slots across clubs, then shuffle independently of positions.
+ const ageRand=randomFor(seed^0x43915)
+ const young=7+ageRand(2)
+ const ages=[[young,15,5],[5,20,5],[15-young,25,5],[5,30,11]]
+  .flatMap(([count,min,width])=>Array.from({length:count},()=>min+ageRand(width)))
  const insert=db.prepare('INSERT INTO starterIdentity VALUES(?,?,?,?)')
  for(const key of Object.keys(team)){
   if(+key>25){delete team[key];continue}
+  team[key].age=ages.splice(ageRand(ages.length),1)[0]
   const {name,id}=person(team[key].age)
   Object.assign(team[key],{name,face:id})
   insert.run(owner,+key,name,id)

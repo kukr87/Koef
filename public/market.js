@@ -14,6 +14,7 @@ if(location.hash.startsWith('#manager/')){
  try{visit22=decodeURIComponent(location.hash.slice(9))}catch{visit22=''}
 }
 let clockDelta22=0
+function gameNow293(){return Date.now()+clockDelta22}
 function ratings22(side,neutral,snapshot){
  if(side.lineup.some(id=>!id))return ''
  const {total,z}=snapshot||MatchEngine.rate(side)

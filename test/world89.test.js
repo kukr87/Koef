@@ -41,3 +41,17 @@ test('Only completed national finals count and historical title owners survive s
  assert.ok(titles.every(t=>t.manager==='a'&&t.team===teams[2]&&t.season===8))
  db.close()
 })
+test('Every registration region has a stable ID and a readable name',()=>{
+ const regions=require('../public/regions292')
+ for(const [code,country] of Object.entries(require('../public/countries'))){
+  const rows=regions(country.regions)
+  assert.ok(rows.length)
+  assert.equal(new Set(rows.map(r=>r[3])).size,rows.length,code)
+  for(const [id,en,,ru,,,,iso] of rows){
+   assert.ok(en&&ru)
+   assert.doesNotMatch(ru,/\d|\[/)
+   assert.equal(world.cityExists(code,id),true)
+   assert.equal(world.regionOf(code,id),iso)
+  }
+ }
+})

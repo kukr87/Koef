@@ -63,7 +63,7 @@ function assign(db,user,key,season,serial){
  while(excluded[crew.index])crew.index=(crew.index+1)%officials.size(tier)
  return {...crew,...identities(db,country,tier,season)[crew.index],final}
 }
-function record(db,user,key,season,serial,log,crew=assign(db,user,key,season,serial),at=Date.now()){
+function record(db,user,key,season,serial,log,crew=assign(db,user,key,season,serial),at=require('./gameClock').now()){
  if(!crew)return
  const result=officials.review(crew,log)
  const ban=result.cases?.some(c=>!c.role&&c.final!==c.truth&&c.loss>=1)?2:0

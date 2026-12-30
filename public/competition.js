@@ -11,8 +11,9 @@ const seasons=[
   [7,1,2,1,2],[6,1,1,1,1],[5,1,4,2,0],[4,2,1,1,3],
   [3,2,5,3,4],[2,3,1,1,4],[1,3,7,5,3]
 ]
+const gameNow293=typeof module==='undefined'?()=>Date.now()+clockDelta22:require('../gameClock').now
 function currentRound26(schedule=data.schedule){
- const count=schedule.rounds.filter(g=>g.at+7200000<=Date.now()).length
+ const count=schedule.rounds.filter(g=>g.at+7200000<=gameNow293()).length
  return Math.max(schedule.number===8?12:0,count)
 }
 const seasonCache=new Map()
@@ -111,7 +112,7 @@ function cupRounds29(seeds,premium,schedule=data.schedule,scores=data.coach.scor
  let rounds=knockout(seeds,results26,premium?2:256)
  if(!premium)for(let r=0;r<8;r++){
    const at=schedule.tuesdays[6+r].at
-   if(at+7200000>Date.now())break
+   if(at+7200000>gameNow293())break
 
    for(const g of rounds[r]){
      if(!g.a||!g.b||g.a.pending||g.b.pending)continue

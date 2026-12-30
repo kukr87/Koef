@@ -2,7 +2,7 @@ const {basePlayer,playerName,playerSalary}=require('./public/progression')
 const {ageAt}=require('./public/drills')
 const duration=72*3600000, extension=180000, minimum=40000
 const directory=require('./directory')
-function setup(db,now=Date.now()){
+function setup(db,now=require('./gameClock').now()){
  require('./transferSpirit').setup(db)
  directory.setup(db)
  require('./starters').setup(db)

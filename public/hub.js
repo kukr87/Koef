@@ -35,7 +35,7 @@ function academy(){
  const places=Object.entries(countries[o.country].regions).sort((a,b)=>a[1][lang].localeCompare(b[1][lang],locale()))
  return academyNote181()+starter27()+`<div class="academy19"><div class="tools"><b>${tr('scouts')} · 15–18</b><b>${nationFlag(o.country)} ${nationName(o.country)}</b></div>
  <div class="scoutGrid">${scoutNames.map((name,i)=>{
- const m=o.missions.find(m=>m.scout===i&&!m.chosen)
+ const m=o.missions.find(m=>m.scout===i&&!m.chosen&&!m.declined)
  return `<div class="scout19"><div class="look19">${portrait(data.club.staff?.[i+1].id||9+i,0,false,scoutLooks[i],'scout'+i)}<span>${icon(2)}</span></div><strong>${name}</strong>
  <small>${tr('mission19')} · ${money(o.scoutFees[i])}</small>
  ${m?`<small>${missionPlace(m)}</small><button class="action18" onclick="go(4,76)">${m.candidates?tr('ready19'):date18(m.finish,true)} →</button>`:
@@ -55,11 +55,14 @@ function academyAside(){
 }
 function scoutReports(){
  return data.office.missions.map(m=>`<section class="report19"><div class="tools"><b>${m.scout===-1?tr('trial27'):scoutNames[m.scout]}</b><small>${missionPlace(m)}</small></div>
- ${m.chosen?row('✓ '+basePlayer(m.chosen).name,date18(m.finish)):m.candidates?
+ ${m.declined?row('Никто не подписан',date18(m.finish)):m.chosen?row('✓ '+basePlayer(m.chosen).name,date18(m.finish)):m.candidates?
  `<p>${tr('choose19')}</p>${m.candidates.map(id=>{
  const p=youthPlayer(id)
  return `<div class="candidate19"><div class="tools">${miniPlayer(p,'young')}<b>${p.name}<small>${position(p)} · ${ageText(p.age)}</small></b><strong>Σ ${p.total}</strong><button class="action18" onclick="signYouth(${id})">${tr('sign19')}</button></div><div class="youthSkills">${skillKeys.map((key,i)=>meter(key,p.skills[i])).join('')}</div></div>`
- }).join('')}`:`<small>${date18(m.started)} → ${date18(m.finish,true)}</small>${progress18(Math.min(Date.now()-m.started,604800000),604800000)}`}</section>`).join('')||row(t(52))+`<button class="more" onclick="go(4)">${tr('scouts')} →</button>`
+ }).join('')}${declinePair295(m.id)}`:`<small>${date18(m.started)} → ${date18(m.finish,true)}</small>${progress18(Math.min(gameNow293()-m.started,604800000),604800000)}`}</section>`).join('')||row(t(52))+`<button class="more" onclick="go(4)">${tr('scouts')} →</button>`
+}
+function declinePair295(id){
+ return `<button type="button" class="more" onclick="if(confirm('Отказаться от обоих игроков? После закрытия отчёта подписать их будет нельзя.'))api('declineYouth',{id:${id}})">Не подписывать обоих</button>`
 }
 function signYouth(id){
  if(confirm(tr('choose19')+' · '+basePlayer(id).name+'?'))api('signYouth',{id})
@@ -163,7 +166,7 @@ function openMail126(peer){
  window.scrollTo(0,0)
 }
 function refreshPanel126(){
- if(![9,21,77,83,84,92].includes(page))return
+ if(![9,21,77,83,84,89,92,93].includes(page))return
  if(busy)return setTimeout(refreshPanel126,100)
  api('check')
 }
@@ -186,7 +189,7 @@ function mailPage(){
  const older=contact?.total>letters.length&&letters.length?`<button class="more" onclick="mailLimit126+=50;refreshPanel126()">${tr('more34')} ↓</button>`:''
  const counts={all:letters.length,in:letters.filter(p=>p.author!==data.user).length}
  counts.out=counts.all-counts.in
- return (mailPeer126?'':transferInbox266()+academyNote181()+tourMail92()+conversations126(conversations))+`<article><h2>${icon(9)}${mailPeer126?esc(mailPeer126):tr('new124')}${mailPeer126?`<button class="back126" onclick="openMail126('')">← ${t(9)}</button>`:''}</h2>
+ return (mailPeer126?'':academyNote181()+tourMail92()+conversations126(conversations))+`<article><h2>${icon(9)}${mailPeer126?esc(mailPeer126):tr('new124')}${mailPeer126?`<button class="back126" onclick="openMail126('')">← ${t(9)}</button>`:''}</h2>
  <form class="editor29 compose124" onsubmit="submitData(event,'post')">
  <label>${tr('to124')}<input name="target" required maxlength="16" placeholder="${t(48)}" value="${esc(recipient)}" ${mailPeer126?'readonly':''} oninput="recipient=this.value"></label>
  ${referenceTools124()}

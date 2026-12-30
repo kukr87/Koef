@@ -2,7 +2,11 @@ const {season}=require('./fixtures')
 function period(cal,now){
  const first=8+3*Math.floor((cal.number-8)/3)
  const last=first+2
- return {first,last,closed:cal.number===last&&now>=cal.breakStart,end:cal.breakStart+(last-cal.number)*season}
+ // Season boundaries are UTC midnight. Announce worldwide on the first Sunday at 17:00 Moscow time.
+ const day=86400000
+ const start=Math.floor(cal.breakStart/day)*day+(last-cal.number)*season
+ const end=start+(7-new Date(start).getUTCDay())%7*day+14*3600000
+ return {first,last,closed:cal.number===last&&now>=end,end}
 }
 // Keep only public match facts, including the keeper actually facing each shot.
 function facts(view,game,coach,ids={}){
@@ -70,7 +74,7 @@ function setup(db){
   }
  }
 }
-function read(db,cal,now){
+function standings(db,cal,now){
  const cycle=period(cal,now),entries=[],previous=[]
  for(const row of db.prepare(`SELECT owner,title,season,facts FROM awardGames JOIN offices USING(owner)
  JOIN clubPeople USING(owner) WHERE guest=0 AND season BETWEEN ? AND ? AND at<=? ORDER BY at,owner`).iterate(Math.max(8,cycle.first-3),cycle.last,now)){
@@ -78,6 +82,14 @@ function read(db,cal,now){
    list.push({owner:row.owner,title:row.title||'Northbridge FC',match:JSON.parse(row.facts)})
  }
  return {...cycle,groups:leaders(entries),previous:previous.length?leaders(previous):null}
+}
+function read(db,cal,now){
+ const result=standings(db,cal,now)
+ if(!result.closed){
+  result.groups=result.groups.map(group=>group.map(({name,face,look,title})=>({name,face,look,title}))
+   .sort((a,b)=>a.name.localeCompare(b.name,'en')||a.title.localeCompare(b.title,'en')||(a.face||0)-(b.face||0)))
+ }
+ return result
 }
 const awardCache=new WeakMap()
 function awards(db,cal,now){
@@ -89,7 +101,7 @@ function awards(db,cal,now){
  if(cached?.last===last&&cached.stamp===stamp)return cached.result
  const result={}
  for(let number=10;number<=last;number+=3){
-  const {groups}=read(db,{number,breakStart:now},now)
+  const {groups}=standings(db,{number,breakStart:now},now)
   for(const [category,group] of groups.slice(0,5).entries()){
    const p=group[0]
    if(p?.uid)(result[p.uid]??=[]).push({category,last:number,value:p.value,keeper:p.role===0||category===0})

@@ -4,6 +4,7 @@ const levels=['user','moderator','admin','owner']
 const forever=253402300799000
 const day=86400000
 function setup(db){
+ require('./gameClock').setup(db)
  db.exec(`CREATE TABLE IF NOT EXISTS complaints139(id INTEGER PRIMARY KEY,post INTEGER,reporter TEXT,author TEXT,source TEXT,msg TEXT,sent INTEGER,created INTEGER,reason TEXT,closedBy TEXT,closedAt INTEGER,UNIQUE(reporter,post));
  CREATE TABLE IF NOT EXISTS roles129(owner TEXT PRIMARY KEY,role TEXT);
  CREATE UNIQUE INDEX IF NOT EXISTS soleOwner129 ON roles129(role) WHERE role='owner';
@@ -18,7 +19,7 @@ function role(db,user){
 }
 function maintenance(db){return db.prepare('SELECT message FROM config129 WHERE id=1').get()?.message||''}
 function blocked(db,user,scope){
- return db.prepare('SELECT until,reason FROM blocks129 WHERE owner=? AND scope=? AND until>?').get(user,scope,Date.now())
+ return db.prepare('SELECT until,reason FROM blocks129 WHERE owner=? AND scope=? AND until>?').get(user,scope,require('./gameClock').now())
 }
 function restriction(db,user,action,target){
  if(role(db,user)==='owner')return
@@ -48,7 +49,7 @@ function renew(db,now){
 function check(ok,msg='Проверьте данные'){if(!ok)throw Object.assign(Error(msg),{expected:true})}
 function handle(db,actor,q,validTitle){
  const get=(s,...a)=>db.prepare(s).get(...a),all=(s,...a)=>db.prepare(s).all(...a),run=(s,...a)=>db.prepare(s).run(...a)
- const me=role(db,actor),rank=levels.indexOf(me),now=Date.now()
+ const me=role(db,actor),rank=levels.indexOf(me),now=require('./gameClock').now()
  const {op,id,reason,scope,amount}=q
  check(rank>0,'Нет доступа')
  const manager=typeof q.manager==='string'?get('SELECT owner FROM offices WHERE guest=0 AND owner=? COLLATE NOCASE',q.manager.trim())?.owner:null
@@ -58,7 +59,12 @@ function handle(db,actor,q,validTitle){
  JOIN users u ON u.name=o.owner LEFT JOIN clubPeople c ON c.owner=o.owner LEFT JOIN clubRef r ON r.owner=o.owner
  LEFT JOIN roles129 ON roles129.owner=o.owner LEFT JOIN identity i ON i.owner=o.owner WHERE o.guest=0 ORDER BY o.country,o.owner`)
  function view(){
-   const out={me,actor,clubs:titles(),maintenance:maintenance(db),logs:rank>=2?all('SELECT * FROM audit129 ORDER BY id DESC LIMIT 100'):all('SELECT * FROM audit129 WHERE actor=? ORDER BY id DESC LIMIT 50',actor)}
+   const out={me,actor,now,clubs:titles(),maintenance:maintenance(db),logs:rank>=2?all('SELECT * FROM audit129 ORDER BY id DESC LIMIT 100'):all('SELECT * FROM audit129 WHERE actor=? ORDER BY id DESC LIMIT 50',actor)}
+   if(rank===3){
+    const clock=require('./gameClock').state()
+    const start=get("SELECT 1 FROM sqlite_master WHERE name='calendar'")&&get('SELECT kickoff FROM calendar WHERE season=8')?.kickoff
+    out.clock={...clock,number:start?require('./fixtures').calendar(start,clock.now).number:8}
+   }
    out.complaints=all('SELECT * FROM complaints139 WHERE closedAt IS NULL ORDER BY id DESC LIMIT 100')
    out.pending=get('SELECT count(*) n FROM complaints139 WHERE closedAt IS NULL').n
    if(!manager)return out
@@ -78,11 +84,11 @@ function handle(db,actor,q,validTitle){
    check(run('UPDATE complaints139 SET closedBy=?,closedAt=? WHERE id=? AND closedAt IS NULL',actor,now,id).changes,'Жалоба уже рассмотрена')
    return view()
  }
- const required=new Map([['role',3],['premium',3],['maintenance',3],['warn',1],['ban',scope==='game'?2:1],['club',2],['player',2],['delete',2],['cash',2],['reverse',2],['refund',2]])
+ const required=new Map([['role',3],['premium',3],['maintenance',3],['seasonClock',3],['warn',1],['ban',scope==='game'?2:1],['club',2],['player',2],['delete',2],['cash',2],['reverse',2],['refund',2]])
  check(required.has(op)&&rank>=required.get(op),'Недостаточно прав')
  check(typeof reason==='string'&&reason.trim().length>=3&&reason.length<=300,'Укажите причину')
  const m=manager
- if(op!=='maintenance'){
+ if(op!=='maintenance'&&op!=='seasonClock'){
   check(m,'Менеджер не найден')
   check(rank===3||levels.indexOf(role(db,m))<rank,'Нельзя изменять равную или старшую роль')
   if(['role','ban','warn'].includes(op))check(m!==actor,'Нельзя применить к себе')
@@ -107,7 +113,11 @@ function handle(db,actor,q,validTitle){
    detail.complaint=report.id
    detail.post=report.post
   }
-  if(op==='maintenance'){
+  if(op==='seasonClock'){
+   check(require('./gameClock').toggle(db,q.paused,q.revision),'Состояние сезона изменилось. Обновите панель.')
+   detail.paused=q.paused
+   detail.wall=Date.now()
+  }else if(op==='maintenance'){
    check(typeof q.active==='boolean')
    run('INSERT OR REPLACE INTO config129 VALUES(1,?)',q.active?reason:'')
    detail.active=q.active

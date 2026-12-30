@@ -98,9 +98,11 @@ function mountTactics(cup){
  if(!Object.hasOwn(data.schedule.orderable||{},selectedFixture34))return go(0,15)
  const main=document.querySelector('main')
  main.className='orderPage22'
+ const champions=data.office.champions
+ const tie295=champions?.games.find(g=>g.fixture===selectedFixture34)
  const privateGame=selectedFixture34?.startsWith('private-')?tourFixture92(selectedFixture34):null
  const menu=main.querySelector('aside')
- main.innerHTML=`<div class="work27"><article><div class="orderTitle22"><button onclick="${privateGame?'go(1,72)':'go(0,'+(cup?13:12)+')'}">← ${t(privateGame?72:cup?13:12)}</button><b>${icon(15)} ${tr('order')}</b></div><div class="tacticsBody"></div></article><aside class="right27"></aside></div>`
+ main.innerHTML=`<div class="work27"><article><div class="orderTitle22"><button onclick="${tie295?'go(2,89)':privateGame?'go(1,72)':'go(0,'+(cup?13:12)+')'}">← ${t(tie295?89:privateGame?72:cup?13:12)}</button><b>${icon(15)} ${tr('order')}</b></div><div class="tacticsBody"></div></article><aside class="right27"></aside></div>`
  main.prepend(menu)
  const root=main.querySelector('.work27')
  const body=root.querySelector('.tacticsBody')
@@ -109,8 +111,8 @@ function mountTactics(cup){
  const fixture=allGames34().find(g=>g.fixture===(selectedFixture34||nextKey34(cup)))
  const seeds=cup?nationalSeeds():[]
  const tie=fixture?.cup?cupRounds29(seeds.map((c,i)=>({...c,seed:i+1,mine:c.id===0})),false).find(r=>r.length===fixture.cup)?.find(g=>g.a?.mine||g.b?.mine):null
- team.awayKit=privateGame?privateGame.away===data.user:fixture?.round?leagueData(8).rounds[fixture.round-1]?.some(g=>g.away===0):tie?!!tie.b?.mine:!!fixture?.host&&fixture.host!==data.user
- team.neutral=fixture?.cup===1
+ team.awayKit=tie295?champions.clubs[tie295.away].owner===data.user:privateGame?privateGame.away===data.user:fixture?.round?leagueData(8).rounds[fixture.round-1]?.some(g=>g.away===0):tie?!!tie.b?.mine:!!fixture?.host&&fixture.host!==data.user
+ team.neutral=tie295?tie295.stage===2:fixture?.cup===1
  const cupRival=tie?seeds[(tie.a.mine?tie.b:tie.a).seed-1]:cup?seeds[255-seeds.findIndex(s=>s.id===0)]:null
  const cupIndex=cup?128+seeds.indexOf(cupRival)+1:0
  let opponent=cup?cupIndex:fixture?.opponent??nextOpponent26(),tab=0,pick=1,highlight=false,sort128=''
@@ -175,13 +177,13 @@ function mountTactics(cup){
    ${sharedPitch(sides,null,'preview')}${lineReport(sides,MatchEngine.preview(sides))}`
  }
  function draw(){
-   const tabs=[t(11),tr('commands'),...(data.club.premium&&!privateGame?[tr('overview7')]:[])]
+   const tabs=[t(11),tr('commands'),...(data.club.premium&&!privateGame&&!tie295?[tr('overview7')]:[])]
    const railScroll=root.querySelector('.choices16')?.scrollTop||0
    const top=root.querySelector('.editorScroll')?.scrollTop||0
    body.innerHTML=`<div class="tabs16">${tabs.map((name,i)=>`<button data-tab="${i}" aria-pressed="${tab===i}">${icon([11,15,12][i])}${name}</button>`).join('')}</div>
    ${roster().filter(p=>(privateGame?.banned||data.schedule.orderable[selectedFixture34]||[]).includes(p.id)).map(p=>'<small class="danger">🟥 '+esc(p.name)+'</small>').join(' ')}
    ${duties()}<div class="editorScroll">${tab===2?overview():`<div class="editor16"><div><button class="drill20" aria-pressed="${highlight}" data-drill>${icon(14)} ${t(14)} · ${tr(skillKeys[data.coach.skill])} ${data.coach.intensity}%</button>${tab===0?'<small class="hint65">'+tr('zone65')+'</small>':''}${field16(team,true,pick)}${benchRow()}${settings()}</div></div>`}</div>
-   <div class="tools"><b>${privateGame?tourClub96(privateGame.home)+" – "+tourClub96(privateGame.away)+" · "+time34(privateGame.at):fixture?date26(fixture.at)+" · "+gameName34(fixture):t(cup?13:12)} ${cup&&!fixture?.status?cupRival.name:""}</b><button class="saveLook">${tr('save')}</button></div>`
+   <div class="tools"><b>${tie295?esc(champions.clubs[tie295.home].title)+' – '+esc(champions.clubs[tie295.away].title)+' · '+date26(tie295.at):privateGame?tourClub96(privateGame.home)+" – "+tourClub96(privateGame.away)+" · "+time34(privateGame.at):fixture?date26(fixture.at)+" · "+gameName34(fixture):t(cup?13:12)} ${cup&&!fixture?.status?cupRival.name:""}</b><button class="saveLook">${tr('save')}</button></div>`
    root.querySelector('.right27').innerHTML=`<article class="rail16"><h2>${icon(tab===1?15:11)}${tabs[tab]}</h2>${tab===2?ratings22(team,baseline128(team)):tab===1?instructions():rosterPanel()}</article>${tab?coachCard():''}${admin128()}`
    root.querySelectorAll('[data-zone]').forEach(el=>el.hidden=tab!==0)
    if(highlight)root.querySelectorAll('.teamPitch [data-place]').forEach(el=>el.classList.add(trains(slotsFor(team.formation,team.zones)[+el.dataset.place],data.coach.skill)?'gets20':'rests20'))

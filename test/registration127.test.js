@@ -15,6 +15,10 @@ test('new squads and staff persist in every country, with private disciplinary r
   people.create(db,code,seed++,code,code)
   const team=auction.readTeam(db,code,12345)
   assert.equal(team.size,25)
+  const ages=[...team.values()].map(p=>p.age)
+  const groups=[[15,19],[20,24],[25,29],[30,40]].map(([min,max])=>ages.filter(age=>age>=min&&age<=max).length)
+  assert.ok([7,8].includes(groups[0]))
+  assert.deepEqual(groups.slice(1),[5,15-groups[0],5])
   const {staff}=people.account(db,code)
   assert.equal(staff.length,9)
   const everyone=[...team.values(),...staff]

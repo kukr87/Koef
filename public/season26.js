@@ -42,7 +42,7 @@ function compute26(form,changed){
  for(const option of f.target.options)option.disabled=+option.value<=+f.level.value
  if(+f.level.value>=+f.target.value)f.target.value=25
  const values=Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,+v]))
- const now=Date.now()
+ const now=gameNow293()
  const locked=!changed||changed==='player'||changed==='skill'
  if(locked&&(p.age>35||p.skills[skill]===25)){
    form.querySelector('output').textContent=p.age>35?tr('maintain24'):'25 / 25 · MAX'
@@ -82,7 +82,7 @@ function friendlies26(){
  return card(tr('friendly26'),games.map(g=>{
    const home=g.host===data.user
    const reply=(action,label)=>`<button class="reply26" onclick="api('${action}',{id:${g.id}})">${label}</button>`
-   return row((g.status?matchId37('friendly-'+g.at):'')+esc(home?g.guest:g.host)+'<small>'+date26(g.at)+'</small>',g.score?(home?g.score:g.score.slice().reverse()).join(' : '):g.status?(g.at>Date.now()?'✓ '+planButton(true,false,'friendly-'+g.at):'● LIVE'):(!home?reply('accept26',tr('accept26')):'')+reply('cancel26','×'))
+   return row((g.status?matchId37('friendly-'+g.at):'')+esc(home?g.guest:g.host)+'<small>'+date26(g.at)+'</small>',g.score?(home?g.score:g.score.slice().reverse()).join(' : '):g.status?(g.at>gameNow293()?'✓ '+planButton(true,false,'friendly-'+g.at):'● LIVE'):(!home?reply('accept26',tr('accept26')):'')+reply('cancel26','×'))
  }).join(''),15)
 }
 

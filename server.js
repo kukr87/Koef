@@ -3,6 +3,8 @@ const giftMailbox=require("./gifts")
 const {DB,DATA_DIR}=process.env
 if(!DB&&DATA_DIR)fs.mkdirSync(DATA_DIR,{recursive:true})
 const db=new DatabaseSync(DB||require('node:path').join(DATA_DIR||'.','game.sqlite'))
+const gameClock=require('./gameClock')
+gameClock.setup(db)
 db.exec(`CREATE TABLE IF NOT EXISTS referrals(owner TEXT,days INTEGER,PRIMARY KEY(owner,days));
 CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY COLLATE NOCASE,hash TEXT,ref TEXT,seen INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS identity(owner TEXT PRIMARY KEY,shield INTEGER DEFAULT 1,letter INTEGER DEFAULT 0,kit TEXT,premiumUntil INTEGER DEFAULT 0);
@@ -66,8 +68,8 @@ const clubRename=require('./clubRename')
 clubRename.setup(db)
 const admin=require('./admin')
 admin.setup(db)
-admin.renew(db,Date.now())
-setInterval(()=>admin.renew(db,Date.now()),3600000).unref()
+admin.renew(db,gameClock.now())
+setInterval(()=>admin.renew(db,gameClock.now()),3600000).unref()
 const staffSessions=new Map(),failures=new Map()
 setInterval(()=>{for(const map of [staffSessions,failures])for(const [k,v] of map)if(v.until<Date.now())map.delete(k)},60000).unref()
 for(const r of all('SELECT a.owner,a.seed,o.country FROM academyStarts a JOIN offices o USING(owner) LEFT JOIN clubPeople p USING(owner) WHERE p.owner IS NULL')){
@@ -78,10 +80,13 @@ const rosterLimit=require('./rosterLimit')
 rosterLimit.migrate(db,auction.readTeam)
 directory.backfill(db,auction.readTeam)
 const tournaments=require('./tournaments')
+const champions=require('./champions')
+champions.setup(db)
+setInterval(()=>{try{champions.tick(db,gameClock.now())}catch(e){console.error(e)}},10000).unref()
 tournaments.setup(db)
-tournaments.tick(db,Date.now())
-setInterval(()=>{try{tournaments.tick(db,Date.now())}catch(err){console.error(err)}},1000).unref()
-setInterval(()=>auction.settle(db,Date.now()),1000).unref()
+tournaments.tick(db,gameClock.now())
+setInterval(()=>{try{tournaments.tick(db,gameClock.now())}catch(err){console.error(err)}},1000).unref()
+setInterval(()=>auction.settle(db,gameClock.now()),1000).unref()
 const token=()=>randomBytes(24).toString('hex')
 require('http').createServer(async(req,res)=>{
 try{
@@ -161,6 +166,8 @@ if(action=='logout'){
  }
  return send({})
 }
+const clockState=gameClock.state()
+if(clockState.paused)return send({paused292:true,at:clockState.now})
 if(action!=='login'){
  const gate=admin.restriction(db,user,action,target)
  if(gate)return send(gate)
@@ -172,6 +179,7 @@ name=find('AlexPro')?'Alex'+token().slice(0,6):'AlexPro'
 password=token()
 }
 if(!/^[\p{L}\d_]{3,16}$/u.test(name)||password.length<8)return send({error:1})
+if(action==='register'&&!/^[a-zA-Z0-9_]{3,16}$/.test(name))return send({denied:'Ник менеджера — от 3 до 16 символов латиницей, цифры и _'})
 const old=find(name)
 if(action=='login'){
 if(!old||!timingSafeEqual(old.hash,scryptSync(password,old.name,32)))return send({error:1})
@@ -191,16 +199,16 @@ try{
  const starterSeed=randomBytes(4).readUInt32LE()
  run('INSERT INTO academyStarts VALUES(?,?)',name,starterSeed)
  const candidates=people.create(db,name,starterSeed,located?place.country:'GB',title)
- if(action==='register')giftMailbox.issue(db,name,candidates,Date.now())
+ if(action==='register')giftMailbox.issue(db,name,candidates,gameClock.now())
  if(located){
-  run('INSERT INTO offices(owner,country,guest,joined) VALUES(?,?,0,?)',name,place.country,Date.now())
+  run('INSERT INTO offices(owner,country,region,guest,joined) VALUES(?,?,?,0,?)',name,place.country,require('./world').regionOf(place.country,place.city),gameClock.now())
   run('INSERT INTO clubCity(owner,country,city) VALUES(?,?,?)',name,place.country,place.city)
  }
- directory.enroll(db,name,auction.readTeam(db,name,Date.now()))
+ directory.enroll(db,name,auction.readTeam(db,name,gameClock.now()))
  db.exec('COMMIT')
 }catch(e){db.exec('ROLLBACK');throw e}
 }
-run('INSERT OR IGNORE INTO offices(owner,country,guest,joined) VALUES(?,?,?,?)',name,'GB',Number(action==='guest'),Date.now())
+run('INSERT OR IGNORE INTO offices(owner,country,guest,joined) VALUES(?,?,?,?)',name,'GB',Number(action==='guest'),gameClock.now())
 const id=token()
 run('INSERT INTO sessions VALUES(?,?)',id,name)
 if(action==='guest')premiumTools.grantGuestPremium(db,name)
@@ -208,7 +216,7 @@ res.setHeader('Set-Cookie','sid='+id+'; HttpOnly; SameSite=Lax; Path=/; Max-Age=
 user=name
 }
 if(!user)return send({})
-const now=Date.now(),request=JSON.parse(raw)
+const now=gameClock.now(),request=JSON.parse(raw)
 if(action==='readTransfer')return send({ok:Number.isSafeInteger(request.letter)&&!!run('UPDATE transferMail SET opened=1 WHERE owner=? AND id=?',user,request.letter).changes})
 if(action==='complain')return send(admin.complain(db,user,request,now))
 auction.settle(db,now)
@@ -226,6 +234,7 @@ if(action==='profileCity'){
  const code=get('SELECT country FROM offices WHERE owner=?',user)?.country
  if(!require('./world').cityExists(code,request.city))return send({error:1})
  run('INSERT OR REPLACE INTO clubCity VALUES(?,?,?)',user,code,request.city)
+ run('UPDATE offices SET region=? WHERE owner=?',require('./world').regionOf(code,request.city),user)
 }
 const identity=()=>get('SELECT shield,letter,kit,premiumUntil FROM identity WHERE owner=?',user)
 const refs=get('SELECT count(*) n FROM users JOIN offices ON owner=name WHERE ref=? AND guest=0',user).n
@@ -241,10 +250,10 @@ if(action==='redeem'){
 }
 if(['buy','bid','watch'].includes(action))return send({error:1})
 if(['signYouth','raise','restore128'].includes(action)&&auction.readTeam(db,user,now).size+get('SELECT count(*) n FROM auctions WHERE leader=? AND closed IS NULL',user).n>=rosterLimit.limit)return send({error:11})
-const premium=(identity()?.premiumUntil||0)>Date.now()
+const premium=(identity()?.premiumUntil||0)>gameClock.now()
 if(action==='committee'&&!premium){res.statusCode=403;return send({error:1})}
 const bot=premiumTools.control(db,user,premium)
-if(bot&&['boost','train','list','raise','delist','release','number','kit','crest','club','academyPick','joinCup','createCup'].includes(action))return send({error:1})
+if(bot&&['boost','train','list','raise','delist','release','number','kit','crest','club','academyPick','academyDecline','joinCup','createCup'].includes(action))return send({error:1})
 if(action==='stadiumStyle'){
  if(!premium||bot||!require('./decor').valid(request.decor))return send({error:1})
  const denied=admin.restriction(db,user,'publish','')
@@ -286,7 +295,8 @@ if(action==='club'&&request.field==='title'){
   const {field,value}=JSON.parse(raw)
   if(!['stadium','fans','appearance'].includes(field))return send({error:1})
   const limits=[7,6,11,4,3,3,4,3,2,6,5]
-  if(premium&&value?.length===12)limits.push(3)
+  if(premium&&value?.length>=12)limits.push(3)
+  if(premium&&value?.length===13)limits.push(6)
   const valid=field==='appearance'
     ? Array.isArray(value)&&value.length===limits.length&&value.every((v,i)=>Number.isInteger(v)&&v>=0&&v<limits[i])
     : typeof value==='string'&&value.trim().length>0&&value.length<=36
@@ -349,13 +359,17 @@ const head109=office.contracts.find(c=>c.job===5)
 Object.assign(coach,{level:head109?.level||1,leadership:head109?.leader||1,temper:head109?.temper??null})
 office.decor=readDecor(user,now)
 office.seats=pyramid.arrange(db,schedule.number)
+champions.ensure(db,schedule,now)
+if(request.champions295){
+ office.champions=champions.read(db,schedule.number,now)
+ schedule.orderable=fixtures.orderWindow(db,user,now,schedule)
+}
 const clubStyles=new Map(all(`SELECT l.owner,p.title,stad.stadium,o.region,c.id clubId,i.shield,i.letter,e.design,
  EXISTS(SELECT 1 FROM clubCity u JOIN clubCity v USING(country,city) WHERE u.owner=? AND v.owner=l.owner AND u.city!='') derby235,
  CASE WHEN i.premiumUntil>? AND a.config IS NOT NULL THEN json_extract(a.config,'$.banner') END banner,
- CASE WHEN i.premiumUntil>? AND a.config IS NOT NULL THEN json_extract(a.config,'$.tifo') END tifo,
  CASE WHEN i.premiumUntil>? THEN json_extract(a.config,'$.salute') END salute
  FROM leagueSeats l LEFT JOIN clubPeople p USING(owner) LEFT JOIN offices o USING(owner) LEFT JOIN clubRef c USING(owner)
- LEFT JOIN identity i USING(owner) LEFT JOIN crests e USING(owner) LEFT JOIN arenaDecor a USING(owner) LEFT JOIN clubs stad USING(owner)`,user,now,now,now)
+ LEFT JOIN identity i USING(owner) LEFT JOIN crests e USING(owner) LEFT JOIN arenaDecor a USING(owner) LEFT JOIN clubs stad USING(owner)`,user,now,now)
  .map(({owner,design,...style})=>[owner,{...style,design:design?JSON.parse(design):null}]))
 office.seats=office.seats.map(s=>({...s,...clubStyles.get(s.owner)}))
 pyramid.cupFlags(db,office.seats,now)

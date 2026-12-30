@@ -15,20 +15,26 @@ function database(){
  return db
 }
 test('three official seasons survive coaching cleanup, cup wins include penalties',()=>{
- const db=database(),cal={number:10,breakStart:100}
+ const db=database(),cal={number:10,breakStart:Date.UTC(2026,0,6)}
  for(const s of [8,9,10]){
   const game={at:s,score:[1,1],penalties:[5,4],lineup:[1],minutes:{1:90,2:64,3:65,4:90},stars:{2:10,3:6,4:7}}
   const view={sides:[{players:{1:{role:0,name:'GK'},2:{role:3,name:'FW'},3:{role:4,name:'Wing'},4:{role:1,name:'DF'}}}],log:[{side:1,type:'shot'},{side:1,type:'shot',offside:true},{side:0,id:2,goal:true}]}
   for(const key of ['cup1','cup1','friendly1','private1'])n.record(db,'A',s+'-'+key,game,view,{name:'Coach'},{1:12,2:13,3:14})
  }
- const result=n.read(db,cal,100)
+ const end=Date.UTC(2026,0,11,14)
+ const hidden=n.read(db,cal,end-1)
+ assert.equal(hidden.end,end)
+ assert.equal(hidden.closed,false)
+ assert.deepEqual(Object.keys(hidden.groups[0][0]).sort(),['face','look','name','title'])
+ assert.deepEqual(n.awards(db,cal,end-1),{})
+ const result=n.read(db,cal,end)
  assert.deepEqual(n.awards(db,cal,99),{})
- assert.equal(n.awards(db,cal,100)[12][0].keeper,true)
- assert.equal(n.awards(db,{...cal,number:11},101)[13][0].category,4)
+ assert.equal(n.awards(db,cal,end)[12][0].keeper,true)
+ assert.equal(n.awards(db,{...cal,number:11},end+14*86400000)[13][0].category,4)
  assert.equal(result.closed,true)
  assert.equal(n.read(db,cal,99).closed,false)
  assert.deepEqual(result.groups.map(g=>g[0]?.value),[3,21,18,undefined,3,3])
- assert.deepEqual(n.read(db,{...cal,number:11},101).previous,result.groups)
+ assert.deepEqual(n.read(db,{...cal,number:11},end+14*86400000).previous,result.groups)
  assert.equal(life.honours(db,'A').counts[0],3)
 })
 test('top five can be from one club',()=>{

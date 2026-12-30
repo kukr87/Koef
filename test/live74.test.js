@@ -25,7 +25,7 @@ test('Studio waits for confirmation and reacts to the scoring team’s fifth goa
  assert.equal(reaction({type:'injury'},200),'hurt74')
 })
 test('Injury overlay shows outgoing player and weeks for the full animation',()=>{
- const ctx={dictionary:{},GoalReplay,Date:{now:()=>1200},time32:()=>0,revealDelay45:()=>0}
+ const ctx={dictionary:{},GoalReplay,gameNow293:()=>1200,Date:{now:()=>1200},time32:()=>0,revealDelay45:()=>0}
  load('entrance',ctx)
  Object.assign(ctx,{shirt45:()=>({color:'blue'}),playerCard45:p=>p.name,esc:s=>s,clockLabel47:String,terms:()=>[],fixtureBadge20:()=>'',tr:k=>k})
  const e={type:'injury',out:1,id:2,side:0,weeks:4,minute:12}

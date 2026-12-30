@@ -128,3 +128,21 @@ test('Reversing a resale restores the first club share and both trading balances
  assert.deepEqual(clubs.map(balance),[initial[0]+38000,initial[1]-40000,initial[2]])
  db.close()
 })
+
+test('Only owner can stop time, stale commands fail and resume excludes paused interval',()=>{
+ const {db,act}=fixture()
+ try{
+  const clock=require('../gameClock')
+  db.exec("INSERT INTO roles129 VALUES('Staff','admin')")
+  assert.throws(()=>act('seasonClock',{paused:true,revision:0},'Staff'))
+  assert.equal(act('seasonClock',{paused:true,revision:0}).clock.paused,true)
+  const frozen=clock.now()
+  clock.setup(db)
+  assert.equal(clock.state(frozen+100000).now,frozen)
+  assert.throws(()=>act('seasonClock',{paused:false,revision:0}))
+  assert.ok(clock.toggle(db,false,1,frozen+100000))
+  assert.equal(clock.state(frozen+101000).now,frozen+1000)
+  assert.equal(act('seasonClock',{paused:true,revision:2}).clock.paused,true)
+  assert.equal(act('seasonClock',{paused:false,revision:3}).clock.paused,false)
+ }finally{db.close()}
+})

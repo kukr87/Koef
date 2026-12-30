@@ -1,6 +1,6 @@
 // Use the broadcast clock so reopening a match resumes the current line.
 const flightMs248=10000, welcomeMs41=4000, lineMs41=4000, entranceMs41=flightMs248+welcomeMs41+10*lineMs41
-function entrance41(game,now=Date.now()){
+function entrance41(game,now=gameNow293()){
  const whistle=game.started+(game.key?entranceMs41:0)
  const remaining=whistle-now
  if(remaining<=0)return null
@@ -120,7 +120,7 @@ function priorGoals45(game,side,p){
  }
  return cache.get(side.name)[p.id]||0
 }
-function moment45(game,log,now=Date.now()){
+function moment45(game,log,now=gameNow293()){
  for(let i=log.length-1;i>=0;i--){
    const e=log[i]
    if(!(e.type==='injury'||e.type==='coachCard'||e.type==='shot'&&e.goal&&!e.offside||e.type==='card'&&(e.yellow||e.dismissed)))continue

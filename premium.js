@@ -15,7 +15,7 @@ function setup(db){
 }
 // Guest access lasts as long as the original session cookie.
 const sessionSeconds=30*24*60*60
-function grantGuestPremium(db,owner=null,now=Date.now()){
+function grantGuestPremium(db,owner=null,now=require('./gameClock').now()){
   const lifetime=sessionSeconds*1000
   db.prepare(`INSERT INTO identity(owner,premiumUntil)
     SELECT owner,joined+? FROM offices
@@ -24,7 +24,7 @@ function grantGuestPremium(db,owner=null,now=Date.now()){
     ON CONFLICT(owner) DO UPDATE SET premiumUntil=excluded.premiumUntil
     WHERE coalesce(identity.premiumUntil,0)<excluded.premiumUntil`).run(lifetime,now-lifetime,owner,owner)
 }
-function benefits(db,user,premium,request,now=Date.now(),coach={},office=null){
+function benefits(db,user,premium,request,now=require('./gameClock').now(),coach={},office=null){
   const get=(sql,...args)=>db.prepare(sql).get(...args)
   const all=(sql,...args)=>db.prepare(sql).all(...args)
   const run=(sql,...args)=>db.prepare(sql).run(...args)
@@ -74,7 +74,7 @@ function benefits(db,user,premium,request,now=Date.now(),coach={},office=null){
     boosts:all('SELECT id,skill,period FROM upgrades WHERE owner=?',user),
     watched:premium?all('SELECT id FROM tracked WHERE owner=?',user).map(r=>r.id):[]}
 }
-function control(db,user,premium,now=Date.now()){
+function control(db,user,premium,now=require('./gameClock').now()){
   const limit=new Date(now)
   const day=limit.getUTCDate()
   limit.setUTCMonth(limit.getUTCMonth()-6,1)

@@ -64,7 +64,7 @@ function cupPage(stage=page===73?0:stage34,visitor=null){
  if(seeds.length<2)return card(title,intro+row(tr('waiting')),13)
  const rounds=cupRounds29(seeds,premium,schedule,visitor?.scores||data.coach.scores)
  if(stage==null){
-   const upcoming=rounds.findIndex((games,i)=>schedule.tuesdays[6+i].at>Date.now()&&games.some(g=>g.a?.mine||g.b?.mine))
+   const upcoming=rounds.findIndex((games,i)=>schedule.tuesdays[6+i].at>gameNow293()&&games.some(g=>g.a?.mine||g.b?.mine))
    stage=visitor&&upcoming<0?Math.max(0,rounds.findLastIndex(r=>r.some(g=>g.a?.mine||g.b?.mine))):Math.max(0,upcoming)
  }
  if(!premium)stage34=stage
@@ -82,7 +82,7 @@ function cupPage(stage=page===73?0:stage34,visitor=null){
    const index=+g.key.split('-')[0],date=schedule.tuesdays[6+index]
    const mine=g.a?.mine||g.b?.mine
    const ready=g.a&&g.b&&!g.a.pending&&!g.b.pending
-   const controls=!visitor&&!premium&&ready&&!g.score&&date.at>Date.now()?(mine?planButton(true,true,date.fixture):'')+watch34(date,g.a,g.b,i):''
+   const controls=!visitor&&!premium&&ready&&!g.score&&date.at>gameNow293()?(mine?planButton(true,true,date.fixture):'')+watch34(date,g.a,g.b,i):''
    return `<div class="tie" data-match="${schedule.matchIds[premium?'premium-'+g.key:date.fixture+'-'+i]||''}"><b>№${i+1}</b>${slot(g.a)}${slot(g.b)}<footer class="tie37">${g.score?'<strong>'+g.score.join(' : ')+(g.penalties?' · пен. '+g.penalties.join(':'):'')+'</strong>':controls?'<div class="cup34">'+controls+'</div>':''}</footer></div>`
  }
  const groups=[]

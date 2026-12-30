@@ -131,5 +131,6 @@ function orders112(){
      :`<strong>${esc(home)} – ${esc(away)}</strong>`
    return `<div class="order112"><small>${t(g.cup?13:12)} · ${date26(g.at)} · ${time34(g.at)}</small>${pair}${planButton(!!g.cup,true,g.fixture)}</div>`
  }).join('')
- return rows?card('<span aria-hidden="true">⚽</span> '+tr('next112'),rows):''
+ const ball='<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path fill="currentColor" d="M12 8l3.8 2.8-1.45 4.45h-4.7L8.2 10.8Z"/><path d="M12 8V5L8 3m4 2 4-2M8.2 10.8l-3-1L6 4.1m-.8 5.7L2 13m13.8-2.2 3-1L18 4.1m.8 5.7L22 13M9.65 15.25 7.7 18 3 16.5m4.7 1.5 1.1 3.45m5.55-6.2L16.3 18l4.7-1.5M16.3 18l-1.1 3.45"/></svg>'
+ return rows?card(ball+tr('next112'),rows):''
 }

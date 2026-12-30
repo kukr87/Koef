@@ -197,3 +197,17 @@ test('Insufficient funds for expansion plus removal preserve the existing roof',
  assert.equal(read().available,1600000)
  db.close()
 })
+test('Declining both prospects closes only the chosen report and frees the scout',()=>{
+ const {read,db}=fixture()
+ const scout={action:'scout',scout:0,region:Object.keys(countries.GB.regions)[0]}
+ const id=read(scout).missions[0].id
+ const decline={action:'declineYouth',id}
+ assert.equal(read(decline).error,1)
+ const pair=read({},week).missions[0].candidates
+ assert.equal(pair.length,2)
+ assert.equal(read(decline,week).missions[0].declined,1)
+ assert.equal(read(decline,week).error,1)
+ for(const player of pair)assert.equal(read({action:'signYouth',id:player},week).error,1)
+ assert.equal(read(scout,week).missions.length,2)
+ db.close()
+})

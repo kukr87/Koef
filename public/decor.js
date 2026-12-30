@@ -52,9 +52,6 @@ function decorPanel183(o){
  <fieldset class="tifo281 fireworks283"><legend>Чемпионский салют · 6,5 секунды</legend>
  ${['Фестиваль','Золотой дождь','Ледяные кольца','Цвета клуба'].map((text,i)=>`<label><input type="radio" name="salute" value="${i}" ${(d.salute||0)===i?'checked':''}><salute-sample data-kind="${i}"></salute-sample>${text}</label>`).join('')}
  <button type="button" onclick="previewSalute283(this.form)">▶ Посмотреть салют</button></fieldset>
- <fieldset class="tifo281"><legend>Большой баннер · 10 секунд после стартового свистка</legend>
- ${['Без баннера','Корона','Орёл','Кубок','Молнии','Крепость','Звёзды','Футбольный мяч','Горы'].map((name,i)=>`<label><input type="radio" name="tifo" value="${i}" ${(d.tifo||0)===i?'checked':''}><img alt="" src="${cloth281(i,data.club.colors?.[0]||kitColor(0)).toDataURL()}">${name}</label>`).join('')}
- </fieldset>
  <label>Баннер хозяев · 15-я и 55-я минуты · 5 секунд <output>${(d.banner||"").length}/32</output>
  <input name="banner" maxlength="32" value="${esc(d.banner||'')}" placeholder="Вперёд, команда!" oninput="preview183(this.form)"></label>
  <small>Кириллица, латиница, цифры и знаки ! ? . , ' ’ : + # - · Очистите поле, чтобы убрать баннер.</small>

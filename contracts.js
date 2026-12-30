@@ -3,7 +3,7 @@ function setup(db){
  db.exec(`CREATE TABLE IF NOT EXISTS staffDeals(id INTEGER PRIMARY KEY,owner TEXT,job INTEGER,level INTEGER,leader INTEGER,temper INTEGER,starts INTEGER,ends INTEGER);
  CREATE INDEX IF NOT EXISTS staffActive ON staffDeals(owner,ends);`)
  if(!db.prepare('PRAGMA table_info(staffDeals)').all().some(c=>c.name==='person'))db.exec('ALTER TABLE staffDeals ADD COLUMN person TEXT')
- const now=Date.now()
+ const now=require('./gameClock').now()
  for(const {owner,members,levels} of db.prepare('SELECT owner,members,levels FROM staff LEFT JOIN grades USING(owner)').all()){
   for(const job of JSON.parse(members)){
    db.prepare('INSERT INTO staffDeals(owner,job,level,leader,starts,ends) SELECT ?,?,?,1,?,? WHERE NOT EXISTS(SELECT 1 FROM staffDeals WHERE owner=? AND job=?)').run(owner,job,JSON.parse(levels||'[]')[job]||1,now,now+staffTerm109,owner,job)

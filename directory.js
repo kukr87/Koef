@@ -32,7 +32,7 @@ function enroll(db,owner,team){
  register(db,owner,team)
 }
 function backfill(db,readTeam){
- const now=Date.now()
+ const now=require('./gameClock').now()
  const owners=db.prepare('SELECT name FROM users LEFT JOIN clubRef ON owner=users.name ORDER BY clubRef.id NULLS LAST,users.rowid').all()
  db.exec('BEGIN IMMEDIATE')
  try{

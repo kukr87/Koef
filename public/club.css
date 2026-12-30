@@ -72,3 +72,4 @@ article{border-radius:18px}
 .roster svg.portrait{width:39px}
 .roster small{font-size:12px}
 .roster b{font-size:13px}
+#choice12:before{content:"";display:inline-block;vertical-align:middle;width:11px;height:11px;border-radius:50%;margin-right:5px;background:var(--hat);border:1px solid #ffffff70}
