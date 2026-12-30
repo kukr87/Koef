@@ -11,6 +11,7 @@ function fabric183(c,text,color){
  c.restore()
 }
 const options183={
+ canopy:['Форма крыши','Классическая','Арочная','Двойной гребень'],
  seats:['Кресла','Синие','Название · золото','Название · белый и красный','Название · белый'],
  lawn:['Стрижка газона','Полосы','Шахматная','Кольца'],
  lights:['Прожекторы','Классика','Ледяная линия','Янтарные башни'],
@@ -20,6 +21,7 @@ const options183={
 }
 function arenaIcon186(name){
  const paths={
+ canopy:'M2 14Q12 0 22 14L21 16Q12 9 3 16ZM4 16V21M20 16V21',
  seats:'M5 13V6Q5 3 8 3H16Q19 3 19 6V13M5 11H3V18H21V11H19M6 18V21M18 18V21M5 14H19',
  lawn:'M2 21H22M7 18Q7 12 3 6Q10 10 11 18M12 14Q13 7 19 3Q15 11 15 18M18 18L22 11',
  lights:'M2 3H22V14H2ZM12 3V21M7 21H17M6 8H8M16 8H18',
@@ -47,6 +49,12 @@ function decorPanel183(o){
  return `<section class="style183">
  <strong>Оформление стадиона · Premium</strong>
  <form onsubmit="event.preventDefault();api('stadiumStyle',{decor:settings183(this)})">
+ <fieldset class="tifo281 fireworks283"><legend>Чемпионский салют · 6,5 секунды</legend>
+ ${['Фестиваль','Золотой дождь','Ледяные кольца','Цвета клуба'].map((text,i)=>`<label><input type="radio" name="salute" value="${i}" ${(d.salute||0)===i?'checked':''}><salute-sample data-kind="${i}"></salute-sample>${text}</label>`).join('')}
+ <button type="button" onclick="previewSalute283(this.form)">▶ Посмотреть салют</button></fieldset>
+ <fieldset class="tifo281"><legend>Большой баннер · 10 секунд после стартового свистка</legend>
+ ${['Без баннера','Корона','Орёл','Кубок','Молнии','Крепость','Звёзды','Футбольный мяч','Горы'].map((name,i)=>`<label><input type="radio" name="tifo" value="${i}" ${(d.tifo||0)===i?'checked':''}><img alt="" src="${cloth281(i,data.club.colors?.[0]||kitColor(0)).toDataURL()}">${name}</label>`).join('')}
+ </fieldset>
  <label>Баннер хозяев · 15-я и 55-я минуты · 5 секунд <output>${(d.banner||"").length}/32</output>
  <input name="banner" maxlength="32" value="${esc(d.banner||'')}" placeholder="Вперёд, команда!" oninput="preview183(this.form)"></label>
  <small>Кириллица, латиница, цифры и знаки ! ? . , ' ’ : + # - · Очистите поле, чтобы убрать баннер.</small>

@@ -128,7 +128,7 @@ function launchDemo(index=0,scheduled=null){
  const previous=currentDemo()
  const pair=scheduled?.pair||[{id:0,name:teams[0]},{id:1,name:teams[1]}]
  if(!pair)return
- let game=[previous,...liveArchive20()].find(g=>g&&(scheduled?g.key===scheduled.key:(g.index??0)===index)&&!finished47(g))
+ let game=[previous,...liveArchive20()].find(g=>g&&(scheduled?g.key===scheduled.key:!g.key&&(g.index??0)===index)&&!finished47(g))
  if(!game){
    let sides=pair.map(c=>({...((c.id===0)?mySheet(scheduled?.cup??index>=8,scheduled?.fixture):rivalSheet(c.id??(128+c.seed))),name:c.name}))
    if(sides.some(s=>s.lineup.some(id=>!id)))return alert(t(11)+' < 11')
@@ -156,7 +156,7 @@ function launchDemo(index=0,scheduled=null){
    const host=((previous?.host??Math.floor(Math.random()*hosts20.length))+1+randomFor(started)(hosts20.length-1))%hosts20.length
    if(previous)results31(assignment31(previous),previous)
    const crew=live?.crew||(scheduled?Officials.assignment('GB',1,8,started>>>0):assign31())
-   game={key:scheduled?.key,crew,owner:data.user,index,host,weather,temp,started,sides,events:live?.events||MatchEngine.simulate(sides,scheduled?started+7200000+(scheduled.cup?0:data.schedule.group||0):started,crew,{cup:!!scheduled?.cup}),capacity,stadium:pair[0].id===0?data.club.stadium||'Northbridge Arena':pair[0].name+' Arena',crowd:attendanceFor({started,capacity}).crowd}
+   game={fixture:scheduled?.fixture,key:scheduled?.key,crew,owner:data.user,index,host,weather,temp,started,sides,events:live?.events||MatchEngine.simulate(sides,scheduled?started+7200000+(scheduled.cup?0:data.schedule.group||0):started,crew,{cup:!!scheduled?.cup}),capacity,stadium:pair[0].id===0?data.club.stadium||'Northbridge Arena':pair[0].name+' Arena',crowd:attendanceFor({started,capacity}).crowd}
    if(live?.venue){
      const {capacity,crowd,stadium}=live.venue
      Object.assign(game,{venue:live.venue,capacity,crowd,stadium})

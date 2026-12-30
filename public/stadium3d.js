@@ -195,6 +195,56 @@ for(const sign of [-1,1]){
  for(let i=-2;i<=2;i++)block(baseX+sign*23,2,6+12*i,.36,5,.36,0xe7e0c3)
 }
 const occupancy235=standFill246(office)
+// Pick actual occupied seats nearest each supporter group.
+const displays=new Map(),motions=[]
+function groupSeat(sector,col,row,rows,x,y,z,r){
+ const group=Math.floor(col/24),key=sector*8+group
+ const score=Math.abs(col%24-12)+2*Math.abs(row-rows*(group%2?.55:.29))
+ if(!displays.has(key)||score<displays.get(key).score)displays.set(key,{score,x,y,z,r,group})
+}
+let glowTexture
+function standDisplay({x,y,z,r,group},key){
+ const phase=key*2.39
+ if(group===2||group===5){
+  if(!glowTexture){
+   const pad=document.createElement('canvas');pad.width=pad.height=64
+   const ctx=pad.getContext('2d'),g=ctx.createRadialGradient(32,32,0,32,32,32)
+   for(const [at,color] of [[0,'#fff'],[.08,'#fff5ad'],[.2,'#ff5213'],[.47,'#ff180088'],[1,'#ff000000']])g.addColorStop(at,color)
+   ctx.fillStyle=g;ctx.fillRect(0,0,64,64)
+   glowTexture=new T.CanvasTexture(pad)
+  }
+  const glow=new T.Sprite(new T.SpriteMaterial({map:glowTexture,depthWrite:false,blending:T.AdditiveBlending}))
+  scene.add(glow)
+  motions.push(t=>{
+   const size=10+1.2*sin(t*12+phase)+sin(t*7+phase)
+   glow.scale.set(size,size*1.17,1)
+   glow.position.set(x+.48*cos(t*2+phase),y+2.25+.2*sin(t*3+phase),z)
+  })
+  return
+ }
+ const pole=new T.Group()
+ pole.position.set(x,y+1,z);pole.rotation.y=r;scene.add(pole)
+ const shaft=new T.Mesh(new T.CylinderGeometry(.055,.07,5.5,5),mat(0xd1d5dc))
+ shaft.position.y=2.75;pole.add(shaft)
+ const geo=new T.PlaneGeometry(5,3,10,6),v=geo.attributes.position
+ const colors=[]
+ for(let i=0;i<v.count;i++){
+  const c=new T.Color(i<11||i>=66||(group%2&&i>=33&&i<44)?kitInk(fanColor235):fanColor235)
+  colors.push(c.r,c.g,c.b)
+ }
+ geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ const cloth=new T.Mesh(geo,new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true}))
+ cloth.position.set(2.5,4,0);pole.add(cloth)
+ motions.push(t=>{
+  pole.rotation.z=.31*sin(t*2.7+phase)
+  for(let i=0;i<v.count;i++){
+   const u=i%11/10
+   v.setZ(i,u*.85*sin(8*u-5*t+phase+Math.floor(i/11)*.16))
+   v.setY(i,1.5-Math.floor(i/11)*.5+u*(.26*cos(7*u-t*5+phase)-.28))
+  }
+  v.needsUpdate=true;geo.computeVertexNormals()
+ })
+}
 const fanColor235=office.color||'#135fee'
 const jerseys=[.54,.74,.89,1,1.13].map(k=>new T.Color(fanColor235).multiplyScalar(k))
 const fans=randomFor(Math.floor((office.matchSeed||0)/1000)+748)
@@ -243,6 +293,7 @@ growth.forEach((fraction,sector)=>{
    const occupied=occupiedSeats[j*190+col]
    if(occupied){
     supporter(x,y,z,width,step,r)
+    groupSeat(sector,col,j,rows,x,y,z,r)
     continue
    }
    const letter=lettering?.(col,j)
@@ -333,9 +384,13 @@ if(roof){
  const inner=roofEdge225(size),base=13.5+20.8*size
  growth.forEach((fraction,sector)=>{
   const outer=75+32*fraction,height=base+1+(outer-inner)/16
+  const profile=canopy281(style.canopy,inner,base,outer,height)
   for(let i=0;i<20;i++){
-   band(inner,base,outer,height,i%2?0xb9cce1:0xdde8ef,false,sector,i/20,(i+1)/20)
-   band(inner,base+.25,outer,height+.25,0x536c85,false,sector,i/20,i/20+.003)
+   for(let j=1;j<profile.length;j++){
+    const [a,b]=profile[j-1],[c,d]=profile[j]
+    band(a,b,c,d,i%2?0xb9cce1:0xdde8ef,false,sector,i/20,(i+1)/20)
+    band(a,b+.25,c,d+.25,0x536c85,false,sector,i/20,i/20+.003)
+   }
    const support=height-10-20.8*fraction
    const [x,z]=standPoint154(outer-2,sector,i/20)
    block(x,height-support/2,z,.86,support,1,0xdbe8ef)
@@ -400,6 +455,7 @@ if(!roof)for(const x of [-1,1])for(const z of [-1,1]){
  block(X,H,Z,9,4,.75,0x485970,r)
  for(let j=-3;j<=3;j++)for(let h=-1;h<=1;h++)block(X+j*cos(r),H+h,Z-j*sin(r),.8,.78,1,0xf0ffff,r,1)
 }
+displays.forEach(standDisplay)
 const practice=mesh(new T.PlaneGeometry(66,43),grass.material)
 practice.rotation.order='YXZ'
 practice.rotation.set(-pi/2,pi/2,0)
@@ -414,6 +470,8 @@ batches.forEach((arr,j)=>{
 })
 const labels=[...root.querySelectorAll('i')],smooth=x=>.5-.5*cos(pi*Math.min(1,Math.max(x,0)))
 function draw(a,e,approach){
+ const seconds=performance.now()/1000
+ motions.forEach(update=>update(seconds))
  const R=approach*(368-50*cos(e)**2+37*sin(a)**2)*(1+.4*size)
  cam.position.set(R*cos(e)*sin(a),R*sin(e),R*cos(e)*cos(a));cam.lookAt(0,13+size*12,0);renderer.render(scene,cam)
  labels.forEach((l,i)=>{const u=pi+i*pi/2,v=new T.Vector3((69+32*growth[i])*cos(u),roof?18+22*size:13+21*growth[i],(69+32*growth[i])*sin(u)).project(cam);l.style.left=(50+50*v.x)+'%';l.style.top=(50-50*v.y)+'%';l.style.opacity=smooth((e-.47)/.42)})
@@ -424,6 +482,7 @@ function dispose(){
   obj.material?.dispose()
   if(obj.isInstancedMesh)obj.dispose()
  })
+ glowTexture?.dispose()
  light.shadow.dispose()
  tex.dispose()
  renderer.dispose()

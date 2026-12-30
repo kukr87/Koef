@@ -5,7 +5,6 @@
 .nom255 small{display:block;color:#b9b8b6}
 .winner255{background:linear-gradient(95deg,#efb4402a,transparent)}
 dialog.sign255{inset:0;margin:auto;padding:0;width:100vw;height:100dvh;max-width:none;max-height:none;overflow:hidden;border:0;background:#100e0e;color:#ffe4a0}
-.sign255 button{position:absolute;bottom:5%;right:5%;padding:12px 22px;background:#161414cf;border:1px solid #dfb864;border-radius:24px;color:inherit}
 .room255{position:absolute;left:50%;top:50%;width:100em;height:64em;font-size:min(1vw,1.56vh);transform:translate(-50%,-50%);background:radial-gradient(ellipse at 50% 20%,#ddaf6655,transparent 65%),repeating-linear-gradient(90deg,#181618,#292023 8em,#100d0d 8.2em);box-shadow:inset 0 0 12em #000;animation:camera255 4s both}
 .frame255,.chair255,.desk255,.paper255,.pen255{position:absolute}
 .frame255{left:10%;top:10%;width:21%;padding:1.3em;background:#100e12;border:.45em ridge #dab273;box-shadow:0 1em 3em #0009}
@@ -34,15 +33,13 @@ dialog.sign255{inset:0;margin:auto;padding:0;width:100vw;height:100dvh;max-width
 .writer261,.steady261{filter:drop-shadow(3px 5px 3px #24130955)}
 .steady261{animation:appear261 4s both}
 @keyframes appear261{0%,62%{opacity:0}73%,100%{opacity:1}}
-@media(prefers-reduced-motion:no-preference){
- .desk255{animation:desk261 4s both}
+.desk255{animation:desk261 4s both}
  .items258{animation:reverse261 4s both}
  .chair255,.frame255,.mural256{animation:hide261 4s both}
-}
 @keyframes reverse261{0%,54%{transform:none}55%,100%{transform:scaleX(-1) translateY(3em)}}
 @keyframes hide261{0%,54%{visibility:visible}55%,100%{visibility:hidden}}
-@media(prefers-reduced-motion:reduce){.room255:after,.steady261{display:none}}
-@media(prefers-reduced-motion:reduce){.room255,.paper255,.pen255{animation-duration:0s}}
+
+
 .room255{background:radial-gradient(ellipse at 18% 0%,#d89f534f,transparent 28%),radial-gradient(ellipse at 82% 0%,#d89f534f,transparent 28%),repeating-linear-gradient(90deg,#18171a,#362921 .68em,#100f12 .78em,#100f12 1em)}
 .frame255{left:5%;top:8%;width:19%;box-sizing:border-box;border:.23em solid #d5b06a;background:radial-gradient(ellipse at top,#49413e,#0b0e14);box-shadow:0 1em 2em #000b,inset 0 0 0 .45em #131216,inset 0 0 0 .5em #b89860}
 .pen255{overflow:visible}
@@ -56,9 +53,7 @@ dialog.sign255{inset:0;margin:auto;padding:0;width:100vw;height:100dvh;max-width
 .medal257:is(:hover,:focus) [role=tooltip]{display:block}
 .items258{position:absolute;top:60%;left:0;width:100%;overflow:visible;filter:drop-shadow(.3em .6em .4em #160b0a7a)}
 .files258{transform:translateY(25px) scale(1,.65)}
-@media(prefers-reduced-motion:no-preference){
- .files258{animation:files258 4s both}
-}
+.files258{animation:files258 4s both}
 @keyframes files258{0%,45%{transform:translateY(25px) scale(1,.65)}100%{transform:translateY(10px) scale(1,.95)}}
 @keyframes desk261{0%,54%{transform:none}55%,100%{transform:translateY(-25%)}}
 .nation261{display:inline!important;white-space:nowrap;margin-inline:3px}.nation261 .flag19{width:17px;height:12px;vertical-align:middle}
@@ -82,3 +77,19 @@ dialog.customDialog.studio265{width:min(94vw,810px)}
 .atelier265 footer button{background:linear-gradient(110deg,#c29435,#ffe29b);padding:11px 20px;color:#211908;white-space:nowrap}
 .atelier265 button:disabled{opacity:.55}
 @media(max-width:680px){.body265,.atelier265 footer{flex-direction:column}.design265,.model265{width:100%}.model265 .portrait{height:215px}.model265 .zoom265{height:96px;width:96px}}
+.purchase266 summary{display:flex;align-items:center;gap:10px;padding:15px 18px;cursor:pointer;border-top:1px solid #ffffff15}
+.purchase266 summary:after{content:'⌄';color:#ffdc84}
+.purchase266[open] summary:after{transform:rotate(180deg)}
+.purchase266 summary i{width:9px;height:9px;border-radius:50%;background:#ffcf56}
+.purchase266 small{margin-left:auto;color:#c5b9ab}
+.purchase266 p{padding:0 18px;line-height:1.55}
+.purchase266 strong{color:#ffda76}
+.purchase266 .arrival266{display:block;background-size:auto,100% auto;overflow:hidden}
+.arrival266>svg{width:100%;height:auto;display:block}
+.atelier265 .arms265{grid-template-columns:repeat(4,1fr)}
+.atelier265 .parts265[hidden]{display:none}
+.actions.playerTools286{display:flex;flex-wrap:nowrap;gap:5px}
+.actions.playerTools286 button{flex:1 1 auto;min-width:0;white-space:nowrap;gap:4px;padding:9px 4px;font-size:12px}
+.actions.playerTools286 button .icon{flex:none;width:15px;height:15px}
+.actions.playerTools286 .style286{color:#ffda80}
+.studio265 .atelier265 footer button:disabled{white-space:normal;max-width:45%}

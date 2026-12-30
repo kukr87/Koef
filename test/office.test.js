@@ -51,15 +51,15 @@ test('staff and region constraints exclude guests and bots from rankings',()=>{
  const s=o.sponsor
  for(const change of [{division:2},{cup:4},{place:10}])assert.ok(contract({...s,country:'RU',...change}).weekly<s.weekly)
 })
-test('purchase clears bid and uses the same budget as the stadium',()=>{
+test('direct buying and legacy bids are closed but old purchases still count against budget',()=>{
  const {db,read}=fixture()
  const order={action:'buy',id:10}
- const o=read({...order,action:'bid',amount:500000})
- assert.equal(o.bids.length,1)
- assert.equal(premium.benefits(db,'Max',false,order,start,{},o).balance,2450000)
- assert.deepEqual(read().bids,[])
+ assert.equal(read({action:'bid',id:10,amount:500000}).error,1)
+ assert.equal(premium.benefits(db,'Max',false,order,start,{},read()).error,1)
+ assert.equal(db.prepare('SELECT count(*) n FROM purchases').get().n,0)
+ db.prepare('INSERT INTO purchases VALUES(?,?,?)').run('Max',10,10000000)
+ assert.equal(premium.benefits(db,'Max',false,{},start,{},read()).balance,2450000)
  assert.equal(read({action:'build',stand:1}).adjustment,-2400000)
- assert.equal(read({action:'bid',id:1,amount:100000}).error,6)
 })
 test('scouting charges once, reveals two after a week and only signs one',()=>{
  const {read,db}=fixture()

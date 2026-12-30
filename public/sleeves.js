@@ -39,36 +39,52 @@ function sleeveInk265(code){
 }
 function stylePicker255(id){
  const p=roster().find(p=>p.id===id)
- if(!p||data.club.styleUsed||!data.club.premium)return
+ if(!p?.publicId||!data.club.premium)return
  const dialog=popup('Стиль игрока · '+esc(p.name),`<div class="atelier265">
- <div class="arms265"><button>Левая рука</button><button>Правая рука</button><button>Белая повязка</button></div>
+ <div class="arms265"><button>Тату левая рука</button><button>Тату правая рука</button><button>Тату на шее</button><button>Капитанская</button></div>
  <div class="body265"><div class="model265"></div><div class="design265">
  <div class="parts265"><button>Верх руки</button><button>Локоть</button><button>Предплечье</button></div>
  <div class="grid265"></div><div class="summary265"></div></div></div>
- <footer>Одно изменение на весь клуб за сезон. Примерка бесплатна.<button>Сохранить рукав</button></footer></div>`)
+ <footer>За сезон на клуб — одна татуировка и одна капитанская повязка.<button>Сохранить рукав</button></footer></div>`)
  dialog.classList.add('studio265')
  const find=q=>dialog.querySelector(q),save=find('footer button')
  const designs=['left','right'].map(side=>sleeveCode.decode(p.style255?.[side])||{side,top:0,join:0,bottom:12})
- let arm=0,part=0,choice
+ const selected={armband:p.style255?.armband||1,neck:p.style255?.neck||1}
+ let saving=false
+ let arm=data.club.tattooUsed&&!data.club.captainUsed?3:0,part=0,choice
  function tabs(selector,current,select){
   dialog.querySelectorAll(selector+' button').forEach((b,i)=>{
    b.setAttribute('aria-pressed',String(i===current))
+   if(selector==='.arms265')b.title=(i===3?data.club.captainUsed:data.club.tattooUsed)?'Только примерка до следующего сезона':''
    b.onclick=()=>{select(i);renderPicker()}
   })
  }
  function renderPicker(){
-  const band=arm===2,d=designs[arm],style={...p.style255}
+  const d=designs[arm],style={...p.style255}
   tabs('.arms265',arm,i=>arm=i)
   tabs('.parts265',part,i=>part=i)
-  choice=band?17:sleeveCode.encode(d.side,d.top,d.join,d.bottom)
-  save.disabled=band?!!style.band:choice===style[d.side]
-  save.textContent=save.disabled?'Уже выбрано':band?'Сохранить повязку':'Сохранить рукав'
-  if(band)style.band=true
+  const extra=arm===3?'armband':arm===2?'neck':null
+  find('.parts265').hidden=!!extra
+  choice=extra?(arm===3?2000:2100)+selected[extra]:sleeveCode.encode(d.side,d.top,d.join,d.bottom)
+  const used=arm===3?data.club.captainUsed:data.club.tattooUsed
+  save.disabled=extra?Number(style[extra])===selected[extra]:choice===style[d.side]
+  save.textContent=save.disabled?'Уже выбрано':arm===2?'Сохранить тату':arm>=2?'Сохранить повязку':'Сохранить рукав'
+  if(used||saving){
+   save.disabled=true
+   save.textContent=saving?'Сохранение…':arm===3?'Повязка уже выбрана на сезон':'Тату уже выбрано на сезон'
+  }
+  if(extra)style[extra]=selected[extra]
   else style[d.side]=choice
   const model=find('.model265')
   model.innerHTML=portrait(p.face||p.id,p.num,false,null,'roster',shirt45({name:teams[0]},p.role),{...p,style255:style})
-  find('.design265').hidden=band
-  if(band)return
+  if(extra){
+   const grid=find('.grid265')
+   grid.innerHTML=(arm===3?captain266:motifs265).map(([label],i)=>
+    `<button aria-pressed="${selected[extra]===i+1}"><svg viewBox="${arm===3?'-23 -22 46 44':'-1 -1 42 42'}">${arm===3?captainArt266(i+1):motif265(i)}</svg>${label}</button>`).join('')
+   grid.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{selected[extra]=i+1;renderPicker()})
+   find('.summary265').textContent=arm===3?'В клубе одна повязка. При сохранении она перейдёт этому игроку. Капитана на матч назначьте в указаниях.':'Татуировка на шее'
+   return
+  }
   const large=model.firstElementChild.cloneNode(false)
   large.classList.add('zoom265')
   large.setAttribute('viewBox','40 235 80 82')
@@ -86,11 +102,51 @@ function stylePicker255(id){
   find('.summary265').textContent=[motifs265[d.top][0],joins265[d.join][0],d.bottom?motifs265[d.bottom-1][0]:'Один рисунок'].join('  ·  ')
  }
  save.onclick=async()=>{
-  if(save.disabled||busy)return
-  save.disabled=true
-  await api('style255',{player:p.publicId,choice})
-  if(data.club.styleUsed)dialog.close()
-  else renderPicker()
+  if(save.disabled||saving)return
+  const selection=choice,owner=data.user,season=data.schedule.number
+  saving=true
+  renderPicker()
+  try{
+   while(busy&&dialog.open)await new Promise(resolve=>setTimeout(resolve,80))
+   if(!dialog.open||owner!==data.user||season!==data.schedule.number)return
+   await api('style255',{player:p.publicId,choice:selection})
+   const key=selection>=2101?'neck':selection>=2001?'armband':sleeveCode.decode(selection)?.side
+   const value=selection>=2101?selection-2100:selection>=2001?selection-2000:selection
+   if(data.club?.styles?.[id]?.[key]===value){
+    dialog.close()
+    savedNotice()
+   }
+  }finally{
+   saving=false
+   if(dialog.open)renderPicker()
+  }
  }
  renderPicker()
+}
+
+const captain266=[
+ ['Классика','#f7c431','#171714'],['Графит','#151b26','#ffce64'],['Север','#edf4ff','#182838'],
+ ['Рубин','#b62033','#fff'],['Океан','#1555b7','#fff'],['Изумруд','#006b52','#fff'],
+ ['Апельсин','#fa6828','#151515'],['Неон','#ceff39','#142522'],['Лиловая','#733db9','#fff'],['Бордовая','#751839','#f7ce77'],['Бирюза','#26e4de','#062b38'],['Фуксия','#dc1878','#fff']
+]
+function captainArt266(n){
+ const [,base,ink]=captain266[n-1]
+ return `<path fill="${base}" stroke="#12151d" stroke-width="1" d="M-21 -12Q0 -8 21 -12L21 11Q0 15 -21 11Z"/>
+ <path stroke="${ink}" stroke-width="1.5" fill="none" d="M-21 -9Q0 -5 21 -9M-21 8Q0 12 21 8"/>
+ <path fill="#080a183d" stroke="none" d="M12 -11H21V11L14 12Z"/>
+ <text x="0" y="6" fill="${ink}" font-family="Arial" font-size="16" font-weight="900" text-anchor="middle" stroke="none">C</text>`
+}
+
+function sleeveBand267(n,key){
+ const [,base,ink]=captain266[n-1]
+ const wrap='M76 219Q93 217 109 210L113 231Q95 238 74 240Z'
+ return `<g stroke-linejoin="round">
+ <defs><linearGradient id="wrap${key}" x1="0" x2="1" y2=".1">
+ <stop stop-color="#130e22" stop-opacity=".58"/><stop offset=".18" stop-color="#151022" stop-opacity=".12"/>
+ <stop offset=".53" stop-color="white" stop-opacity=".16"/><stop offset=".82" stop-color="#100a20" stop-opacity=".08"/><stop offset="1" stop-color="#100a20" stop-opacity=".48"/></linearGradient></defs>
+ <path d="${wrap}" transform="translate(0 2)" fill="#08061580"/>
+ <path d="${wrap}" stroke="#100f1a" stroke-width="1" fill="${base}"/>
+ <path d="M76 222Q93 220 109 213M75 237Q95 235 112 228" fill="none" stroke="${ink}" stroke-width="1.25"/>
+ <text transform="translate(94 232) rotate(-14)" text-anchor="middle" font-family="Arial" font-weight="900" font-size="16" fill="${ink}">C</text>
+ <path d="${wrap}" fill="url(#wrap${key})"/></g>`
 }

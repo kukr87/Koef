@@ -19,7 +19,7 @@ function ink255(n,key){
 }
 function styleButton255(p){
  if(!data.club.premium||!p.publicId)return ''
- return `<button ${data.club.styleUsed?'disabled':''} onclick="stylePicker255(${p.id})">${icon(11)} ${data.club.styleUsed?'Стиль клуба уже выбран на этот сезон':'Стиль игрока · Premium'}</button>`
+ return `<button class="style286" title="Редактор · Premium" onclick="stylePicker255(${p.id})"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3 21l2-7L17 2l5 5-12 12zM5 14l5 5M14 5l5 5M3 21l5-5"/></svg>Редактор</button>`
 }
 function sign255(){
  go(0,0)
@@ -75,31 +75,46 @@ function sign255(){
  <path fill="#fff" opacity=".32" d="M-19 -66Q-14 -73 -11 -66L-14 -56L-21 -57ZM-42 -84Q-37 -92 -34 -84L-35 -75H-43ZM-4 -1Q7 -9 8 -1L1 7Z"/>
  <path fill="none" opacity=".35" d="M-40 20L-26 13M-42 -46L-34 -45M-27 -34L-19 -32"/>
  <path fill="${cloth}" stroke="#172133" d="M-123 33L-49 90L-196 268L-288 192Z"/>
- </g></svg></div></div><button>Пропустить →</button>`
+ </g></svg></div></div>`
  document.body.append(el)
  el.showModal()
  const path=el.querySelector('.autograph255 path'),hand=path.nextElementSibling,len=path.getTotalLength()
- el.querySelector('button').onclick=()=>el.close()
- el.onclose=()=>el.remove()
- const start=performance.now(),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ el.oncancel=event=>event.preventDefault()
+ let start=performance.now(),paused=null,frameId,animations=[]
+ function visibility(){
+  if(document.hidden&&paused===null){
+   paused=performance.now()
+   cancelAnimationFrame(frameId)
+   animations=el.getAnimations({subtree:true}).filter(a=>a.playState==="running")
+   animations.forEach(a=>a.pause())
+  }else if(!document.hidden&&paused!==null){
+   start+=performance.now()-paused
+   paused=null
+   animations.forEach(a=>a.play())
+   frameId=requestAnimationFrame(tick)
+  }
+ }
+ el.onclose=()=>{document.removeEventListener('visibilitychange',visibility);el.remove()}
+ document.addEventListener('visibilitychange',visibility)
+ visibility()
  function tick(now){
-  if(!el.open)return
+  if(!el.open||paused!==null)return
   const t=now-start
-  if(t>8500||reduced&&t>2000)return el.close()
+  if(t>8500)return el.close()
   const clamp=x=>Math.max(0,Math.min(1,x))
   const smooth=x=>clamp(x)**2*(3-2*clamp(x))
   const down=smooth((t-3020)/950),lift=smooth((t-6750)/980)
   const u=clamp((t-3970)/2780)
-  const f=reduced?1:u+.019*Math.sin(u*8*Math.PI)
+  const f=u+.019*Math.sin(u*8*Math.PI)
   const p=path.getPointAtLength(f*len)
   path.setAttribute('stroke-dashoffset',1-f)
-  hand.setAttribute('visibility',!reduced&&down>0&&lift<1?'visible':'hidden')
+  hand.setAttribute('visibility',down>0&&lift<1?'visible':'hidden')
   const x=p.x+(1-down)*340+lift*430,y=p.y+(1-down)*92+lift*(100*lift-88)
   hand.setAttribute('transform',`translate(${x} ${y}) rotate(${(100-p.x)*.055+lift*14+Math.sin(u*22)*2})`)
   hand.nextElementSibling.setAttribute('transform',`translate(${-14-170*(1-smooth((t-2630)/930))} -22)`)
-  requestAnimationFrame(tick)
+  frameId=requestAnimationFrame(tick)
  }
- requestAnimationFrame(tick)
+ frameId=requestAnimationFrame(tick)
 }
 let medalId257=0
 function medal257(p){
@@ -158,4 +173,16 @@ function desk258(){
  <path fill="#376448" stroke="#e9be68" stroke-width="2" d="M26 -22L34 -28 42 -24 45 -7 29 -4Z"/>
  <path fill="#ffdd93" d="M35 -10Q27 -17 39 -22Q42 -14 35 -10"/>
  </g></svg>`
+}
+
+function bands272(p){
+ if(!data.club.storedBands)return ''
+ const {armband}=p.style255||{}
+ const button=(choice,remove)=>{
+  const [label,color]=captain266[choice-2001]
+  return `<button onclick="api('moveBand',{player:${p.publicId},choice:${choice},remove:${remove}})"><span style="color:${color};text-shadow:0 0 2px white">●</span> ${remove?'Снять':'Надеть'} капитанскую повязку · ${label}</button>`
+ }
+ const actions=[armband&&button(2000+armband,true),
+  ...data.club.storedBands.filter(c=>!armband&&c>=2001&&c<=2012).map(c=>button(c,false))].filter(Boolean)
+ return actions.length?`<div style="display:grid;gap:6px;margin:10px 0"><small>Межсезонье · Снятую повязку можно надеть в карточке другого игрока без расхода сезонного изменения.</small>${actions.join('')}</div>`:''
 }

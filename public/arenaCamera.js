@@ -4,6 +4,15 @@ function stadiumGrowth150({levels,roof,capacity}){
  return levels.map(n=>n<=5?n*8/140:(40+(n-5)*50/6)/140)
 }
 // A rectangular pitch transitions to a square perimeter over the first tier.
+function canopy281(kind,inner,base,outer,height){
+ const steps=kind===1?8:kind===2?4:1
+ const ridge=Math.min(6,(outer-inner)*.22)
+ return Array.from({length:steps+1},(_,i)=>{
+  const t=i/steps
+  const lift=kind===1?Math.sin(Math.PI*t):kind===2?i%2:0
+  return [inner+(outer-inner)*t,base+(height-base)*t+ridge*lift]
+ })
+}
 function roofEdge225(size){return 59+.18*(16+32*size)}
 function standPoint154(radius,side,t){
  const x=radius,z=radius-19*Math.max(0,1-(radius-56)/14.5)
@@ -34,6 +43,7 @@ function arenaPreview150(canvas,office){
  const ctx=canvas.getContext('2d')
  const {cos,sin,PI}=Math,levels=stadiumGrowth150(office),size=Math.min(...levels)
  const letters=levels.map((_,i)=>seatLetters224(office,i,14))
+ const crowd=office.crowd==null?null:standFill246(office).map((ratio,sector)=>stands239(14,ratio,sector,office.matchSeed||0))
  const lots=[]
  for(let i=-8;i<=8;i++)for(let j=-7;j<=7;j++){
   if(Math.abs(i)<5&&Math.abs(j)<4)continue
@@ -85,6 +95,28 @@ function arenaPreview150(canvas,office){
     band('#9ad0ef',r,h-2,r,h-1)
     if(i%5===0)band('#ffcc66',r,3,r,4)
    }
+   if(crowd){
+    const section=crowd[Math.floor(i/20)]
+    const now=performance.now()/1000
+    for(let j=0;j<14;j++)for(let k=0;k<9;k++){
+     if(!section[j*190+Math.floor(i%20*9.5)+k])continue
+     const [x,y]=p(i+k/9,56+(r-2-56)*j/14,1+(h-2)*j/14)
+     ctx.fillStyle=office.color||'#135fee'
+     ctx.fillRect(x,y-3,3,4)
+     ctx.fillStyle='#deaa84'
+     ctx.fillRect(x+1,y-4,1,1)
+     if(i%4===1&&k===4&&j===6){
+      const wave=4*sin(now*3+i)
+      ctx.fillStyle='#ddd';ctx.fillRect(x,y-17,1,15)
+      ctx.fillStyle=office.color||'#135fee';ctx.fillRect(x,y-17,12+wave,8)
+      ctx.fillStyle='#fff';ctx.fillRect(x,y-14,12+wave,2)
+     }
+     if(i%10===3&&k===3&&j===4){
+      ctx.fillStyle='#ff5121';ctx.fillRect(x,y-9,4,6+sin(now*9))
+      ctx.fillStyle='#fff4a0';ctx.fillRect(x+1,y-8,2,4)
+     }
+    }
+   }
    const letter=letters[Math.floor(i/20)]
    if(letter)for(let col=Math.ceil(i%20*9.5);col<(i%20+1)*9.5;col++)for(let j=0;j<14;j++){
     const c=letter(col,j)
@@ -94,7 +126,8 @@ function arenaPreview150(canvas,office){
     poly('#'+c.toString(16).padStart(6,'0'),seat(u,j),seat(u+.11,j),seat(u+.11,j+1),seat(u,j+1))
    }
    if(office.roof){
-    band(i%2?'#a6bed3':'#dbe6ec',roofEdge225(size),h+2,r,h+5)
+    const profile=canopy281(office.decor?.canopy,roofEdge225(size),h+2,r,h+5)
+    for(let j=1;j<profile.length;j++)band((i+j)%2?'#dbe6ec':'#a6bed3',...profile[j-1],...profile[j])
     if(office.decor?.evening)band(office.decor.lights===2?'#ffce73':'#eaffff',roofEdge225(size),h+2,roofEdge225(size),h+.7)
    }
   }

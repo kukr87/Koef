@@ -1,4 +1,6 @@
-Object.assign(dictionary,Object.fromEntries(`players|Игроки|Players|Joueurs|Jugadores|Spieler|Jogadores
+Object.assign(dictionary,Object.fromEntries(`hat281|Головной убор|Headwear|Couvre-chef|Gorro|Kopfbedeckung|Chapéu
+hats281|Без убора,Бейсболка,Петушок|None,Baseball cap,Winter hat|Aucun,Casquette,Bonnet|Ninguno,Gorra,Gorro de lana|Ohne,Basecap,Mütze|Nenhum,Boné,Gorro
+players|Игроки|Players|Joueurs|Jugadores|Spieler|Jogadores
 nextPlayer|Следующий игрок|Next player|Joueur suivant|Siguiente jugador|Nächster Spieler|Próximo jogador
 temperaments|Приятный,Скользкий,Спокойный,Вспыльчивый,Амбициозный,Общительный|Pleasant,Devious,Calm,Hot-headed,Ambitious,Sociable|Agréable,Sournois,Calme,Impulsif,Ambitieux,Sociable|Agradable,Astuto,Tranquilo,Impulsivo,Ambicioso,Sociable|Angenehm,Hinterlistig,Ruhig,Reizbar,Ehrgeizig,Gesellig|Agradável,Astuto,Calmo,Impulsivo,Ambicioso,Sociável
 fans|Фан-клуб|Fan club|Fan-club|Peña|Fanclub|Clube de fãs
@@ -24,7 +26,7 @@ outfit|Одежда|Outfit|Tenue|Ropa|Kleidung|Roupa
 color|Цвет одежды|Outfit colour|Couleur de la tenue|Color de ropa|Kleidungsfarbe|Cor da roupa
 shapes|Худое,Среднее,Полное|Slim,Medium,Full|Fin,Moyen,Rond|Delgada,Media,Redonda|Schmal,Mittel,Rund|Fino,Médio,Cheio
 moods|Весёлый,Спокойный,Хмурый,Злой|Happy,Calm,Gloomy,Angry|Joyeux,Calme,Sombre,En colère|Alegre,Tranquilo,Serio,Enfadado|Fröhlich,Ruhig,Mürrisch,Wütend|Feliz,Calmo,Sério,Zangado
-outfits|Пиджак,Рубашка,Куртка|Blazer,Shirt,Jacket|Veste,Chemise,Blouson|Chaqueta,Camisa,Cazadora|Sakko,Hemd,Jacke|Blazer,Camisa,Casaco
+outfits|Пиджак,Рубашка,Куртка,Поло,Свитер,Худи|Blazer,Shirt,Jacket,Polo,Sweater,Hoodie|Veste,Chemise,Blouson,Polo,Pull,Sweat|Chaqueta,Camisa,Cazadora,Polo,Jersey,Sudadera|Sakko,Hemd,Jacke,Polo,Pullover,Hoodie|Blazer,Camisa,Casaco,Polo,Suéter,Moletom
 beards34|Без бороды,Щетина,Борода|Clean shaven,Stubble,Beard|Rasé,Barbe courte,Barbe|Afeitado,Barba corta,Barba|Rasiert,Stoppeln,Bart|Sem barba,Barba curta,Barba
 yesno|Нет,Да|No,Yes|Non,Oui|No,Sí|Nein,Ja|Não,Sim`.split('\n').map(line=>{
   const [key,...words]=line.split('|')
@@ -118,8 +120,8 @@ function fitScarf189(){
  if(width>365)text.style.fontSize=44*365/width+'px'
 }
 const options=[
- ['skin',7],['hair',6],['cut',7],['eyes',4],['brow',3],null,
- ['mood',4,'moods'],['beard',3,'beards34'],['mustache',2,'yesno'],['outfit',3,'outfits'],['color',5]
+ ['skin',7],['hair',6],['cut',11],['eyes',4],['brow',3],null,
+ ['mood',4,'moods'],['beard',3,'beards34'],['mustache',2,'yesno'],['outfit',6,'outfits'],['color',5],['hat281',3,'hats281']
 ]
 function changeLook(index,step){
   const n=options[index][1]
@@ -132,12 +134,14 @@ function choiceLabel(i){
   return key?terms(key)[draftLook[i]]:(draftLook[i]+1)+' / '+n
 }
 function managerPage(){
-  draftLook??=[...savedLook()]
+  draftLook??=savedLook().slice(0,12)
+  if(data.club.premium)draftLook[11]??=0
+  else draftLook.length=11
   return `<div class="editor">
     <div class="coach"><div class="coachImage">${portrait(1,0,false,draftLook,'editor')}</div>
     <strong>${esc(data.user)}</strong><small>${esc(data.club.title||'Northbridge FC')}</small>
     <button class="saveLook" onclick="api('club',{field:'appearance',value:draftLook})">${tr('save')}</button></div>
-    <div class="choices"><h3>${tr('look')}</h3>${options.map((option,i)=>!option?"":`
+    <div class="choices"><h3>${tr('look')}</h3>${options.map((option,i)=>!option||i===11&&!data.club.premium?"":`
       <div class="choice"><span>${tr(option[0])}</span><div>
       <button aria-label="${tr(option[0])} −" onclick="changeLook(${i},-1)">‹</button>
       <b id="choice${i}">${choiceLabel(i)}</b>

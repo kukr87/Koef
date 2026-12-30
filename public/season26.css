@@ -10,7 +10,7 @@
 .broadcaster .mouth22{transform-box:fill-box;transform-origin:center 32%;transform:scaleY(.12)}
 .broadcaster.speaker22 .mouth22{animation:voice26 .24s linear var(--cycles) both}
 @keyframes voice26{0%,100%{transform:scale(1,.12)}28%{transform:scale(.9,1.04)}54%{transform:scale(1,.38)}72%{transform:scale(.72,.86)}}
-@media(prefers-reduced-motion:reduce){.broadcaster.speaker22 .mouth22{animation:none}}
+
 .calc26 input[type=range]{height:20px;padding:0}
 .invite26{flex-wrap:wrap}
 .invite26 input,.invite26 select{flex:1 1 130px}

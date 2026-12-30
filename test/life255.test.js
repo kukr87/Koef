@@ -43,11 +43,11 @@ test('premium, ownership, season and stable identity on transfer',()=>{
   assert.equal(life.style(db,'A',false,8,r),false)
   assert.equal(life.style(db,'B',true,8,r),false)
   assert.equal(life.style(db,'A',true,8,r),true)
-  r.choice=17
+  r.choice=2101
   assert.equal(life.style(db,'A',true,8,r),false)
   assert.equal(life.style(db,'A',true,9,r),true)
   db.exec("UPDATE playerRef SET owner='B',local=7")
-  assert.deepEqual(life.styles(db,'B'),{7:{left:4,band:true}})
+  assert.deepEqual(life.styles(db,'B'),{7:{left:4,neck:1}})
  }finally{a.readTeam=old}
 })
 test('head to head reverses scores and excludes unfinished matches',()=>{
@@ -66,11 +66,70 @@ test('Sleeves validate all combinations and persist alongside legacy accessories
  try{
   for(const n of [0,1266,18.1,null,'18'])assert.equal(save(8,n),false)
   const code=codec.encode('right',3,2,5)
-  assert.ok(save(8,3)&&save(9,17)&&save(10,code))
+  assert.ok(save(8,3)&&!save(9,17)&&save(10,code))
   assert.equal(save(10,18),false)
   assert.equal(save(11,code),false)
-  assert.deepEqual(life.styles(db,'A')[1],{left:3,right:code,band:true})
+  assert.deepEqual(life.styles(db,'A')[1],{left:3,right:code})
   assert.ok(save(11,18))
-  assert.deepEqual(life.styles(db,'A')[1],{left:18,right:code,band:true})
+  assert.deepEqual(life.styles(db,'A')[1],{left:18,right:code})
+  assert.equal(save(12,2003),true)
+  assert.equal(save(12,2112),true)
+  assert.equal(save(12,2101),false)
+  assert.equal(save(14,2113),false)
+  assert.equal(save(14,2013),false)
+  assert.deepEqual(life.styles(db,"A")[1],{left:18,right:code,armband:3,neck:12})
+  assert.equal(save(14,2209),false)
+  assert.equal(save(14,2208),false)
+  assert.equal(save(15,17),false)
+ }finally{a.readTeam=old;db.close()}
+})
+test('Only the latest armband in each club is worn, even after transfers',()=>{
+ const db=database(),a=require('../auction'),old=a.readTeam
+ db.exec("INSERT INTO playerRef VALUES(13,'A',2,'Roy')")
+ a.readTeam=()=>new Map([[1,{}],[2,{}]])
+ try{
+  assert.ok(life.style(db,'A',true,8,{player:12,choice:2011}))
+  assert.equal(life.styles(db,'A')[1].armband,11)
+  assert.ok(life.style(db,'A',true,9,{player:13,choice:2012}))
+  assert.deepEqual(life.styles(db,'A'),{2:{armband:12}})
+  db.exec("UPDATE playerRef SET owner='B' WHERE id=13")
+  assert.deepEqual(life.styles(db,'B'),{})
+  assert.deepEqual(life.styles(db,'A'),{})
+ }finally{a.readTeam=old;db.close()}
+})
+test('Interseason equipment retains colours and cannot be duplicated',()=>{
+ const db=database(),a=require('../auction'),old=a.readTeam
+ db.exec("INSERT INTO playerRef VALUES(13,'A',2,'Roy')")
+ a.readTeam=()=>new Map([[1,{}],[2,{}]])
+ try{
+ for(const [season,choice] of [[10,2011],[10,2101]]){
+  assert.ok(life.style(db,'A',true,season,{player:12,choice}))
+ }
+ for(const choice of [2011]){
+  const move=(player,remove,at=10,premium=true)=>life.moveBand(db,'A',premium,{breakStart:10,breakEnd:20},at,{player,remove,choice})
+  assert.ok(!move(12,true,9)&&!move(12,true,20)&&!move(12,true,10,false))
+  assert.ok(move(12,true))
+  assert.deepEqual(life.storedBands(db,'A'),[choice])
+  assert.ok(move(13,false)&&!move(12,false))
+ }
+ assert.deepEqual(life.styles(db,'A'),{1:{neck:1},2:{armband:11}})
+ assert.deepEqual(life.storedBands(db,'A'),[])
+ }finally{a.readTeam=old;db.close()}
+})
+test('Existing tattoos survive migration and leave a captain slot each season',()=>{
+ const db=database(),a=require('../auction'),old=a.readTeam
+ db.exec(`DROP TABLE seasonStyle;
+ CREATE TABLE seasonStyle(owner TEXT,season INTEGER,player INTEGER,choice INTEGER,PRIMARY KEY(owner,season));
+ INSERT INTO seasonStyle VALUES('A',8,12,2101);
+ INSERT INTO playerRef VALUES(13,'A',2,'Roy')`)
+ life.setup(db)
+ life.setup(db)
+ a.readTeam=()=>new Map([[1,{}],[2,{}]])
+ try{
+  const save=(season,player,choice)=>life.style(db,'A',true,season,{player,choice})
+  assert.ok(!save(8,13,2102)&&save(8,13,2004)&&!save(8,12,2003))
+  assert.deepEqual(life.styles(db,'A'),{1:{neck:1},2:{armband:4}})
+  assert.ok(save(9,12,2003)&&save(9,13,2102))
+  assert.deepEqual(life.styles(db,'A'),{1:{neck:1,armband:3},2:{neck:2}})
  }finally{a.readTeam=old;db.close()}
 })

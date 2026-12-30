@@ -30,7 +30,7 @@ async function resolve29(kind,id){
 }
 async function follow29(kind,id){
  if(kind==='match')return openMatch38(id)
- if(kind==='market-player')return viewMarket(id)
+ if(kind==='market-player')return go(3)
  if(kind==='lot')return showLot22(id)
  if(kind==='youth')return inspect27(id)
  try{

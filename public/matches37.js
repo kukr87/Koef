@@ -61,9 +61,6 @@ function profileBody38(){
   if(p)html=privateBody38(p)
  }else if(kind==='youth'){
   if(data.office.trial.includes(id))html=playerCard(youthPlayer(id))+`<button class="more" onclick="signYouth(${id})">${tr('sign19')}</button>`
- }else{
-  const item=available18().find(p=>!p.lot&&p.id===id)
-  if(item)html=playerCard(item.player)+marketRow(item,false,'page')
  }
  return card(tr('player29')+prior,html||row(tr('missing29')),11)
 }

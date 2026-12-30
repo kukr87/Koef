@@ -40,7 +40,10 @@ function stands51(game,sides){
  const host=sides[reversed?1:0]
  const seat=data.office.seats?.find(s=>host.owner?s.owner===host.owner:s.title===host.name)
  const banner=seat?.banner??(host.name===data.club.title||host.name===teams[0]?data.office.decor?.banner:'')
- const times=esc(JSON.stringify(cheerTimes51(game,reversed,banner)))
+ const cues=cheerTimes51(game,reversed,banner)
+ const tifo=game.venue?.decor?.tifo??(host.name===teams[0]||host.name===data.club.title?data.office.decor?.tifo:seat?.tifo)
+ if(tifo)cues.unshift({at:game.started+(game.key?entranceMs41:0),tifo,duration:10000})
+ const times=esc(JSON.stringify(cues))
  const clubs=(reversed?[sides[1],sides[0]]:sides).map((s,sector)=>{
    const color=shirt45({...s,awayKit:sector===1},1).color
    return {color,letter:Array.from(s.name)[0]||'T'}
@@ -337,12 +340,13 @@ else {
    const times=JSON.parse(this.dataset.times)
    const base=seats(clubs),flags=clubs.map(fabric)
    const cloth=surface(630,27)
+   const show=times.find(e=>e.tifo)
+   const tifo=show&&cloth281(show.tifo,clubs[0].color)
    const c=surface(W,H)
    this.replaceChildren(c.canvas)
-   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
    const draw=()=>{
     if(!this.isConnected)return
-    const now=Date.now(),motion=reduced ? .35 : 1
+    const now=Date.now(),motion=1
     const active=activeCheers51(times,now)
     c.drawImage(base,0,0,W,H)
     c.save();c.beginPath();c.rect(0,0,W,68);c.clip()
@@ -355,13 +359,14 @@ else {
       const cue=goal?(flag?reaction:goal.sector===sector?goal:null):flag?active.findLast(e=>e.side===side):null
       const t=cue?(now-cue.at)/1000:0
       const rise=Math.max(0,Math.min(1,(t-(flag?sector*.07:0))*2.3,(4-t)*2.4))
-      const lift=rise*rise*(3-2*rise),seconds=reduced?t*.55:t
+      const lift=rise*rise*(3-2*rise),seconds=t
       if(flag) supporter(c,clubs[side],start+(side?115:95),d,sector,lift,seconds,motion,flags[side])
       else supporter(c,clubs[side],start+(side?173:37),-d,sector+1,lift,seconds,motion,null)
      }
     }
     c.restore()
     if(times.some(e=>e.banner))bannerFans(c,clubs[0],cloth,active.find(e=>e.banner),now,motion)
+    if(tifo&&active.includes(show))wave281(c,tifo,now-show.at)
     if(!active.length){
      const next=times.find(e=>e.at>now)
      if(next)this.timer=setTimeout(draw,next.at-now)

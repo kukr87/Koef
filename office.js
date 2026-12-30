@@ -1,6 +1,6 @@
 const deals=require('./contracts')
 const countries=require('./public/countries')
-const {randomFor,marketPrice}=require('./public/progression')
+const {randomFor}=require('./public/progression')
 const day=86400000,week=7*day
 function setup(db){
  db.exec(`CREATE TABLE IF NOT EXISTS ledger(owner TEXT,kind TEXT,at INTEGER,amount INTEGER,PRIMARY KEY(owner,kind,at));
@@ -154,13 +154,7 @@ function office(db,user,request,now,bot=false,account={net:0,held:0,trades:[]}){
    run("INSERT INTO ledger VALUES(?,'reserve',?,?)",now+1,Math.min(reserve,level*10000000))
    return office(db,user,{},now,bot,account)
  }
- if(action==='bid'){
-   if(!Number.isInteger(id)||id<1||id>60||get('SELECT id FROM purchases WHERE owner=? AND id=?',id))return invalid
-   if(!Number.isSafeInteger(amount)||amount<0||amount>marketPrice(id))return invalid
-   if(amount>available)return {error:6}
-   if(amount)run('INSERT OR REPLACE INTO bids VALUES(?,?,?)',id,amount)
-   else run('DELETE FROM bids WHERE owner=? AND id=?',id)
- }
+ if(action==='bid')return invalid
  const state=db.prepare("SELECT 1 FROM sqlite_master WHERE name='coaching'").get()?JSON.parse(get('SELECT state FROM coaching WHERE owner=?')?.state||'{}'):{}
  const count=state.fans??300
  const fans=state.growth||[]

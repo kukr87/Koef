@@ -31,7 +31,7 @@ function changeLanguage34(value){
  localStorage.lang=lang
  render()
 }
-let selectedFixture34,leaguePage34=0,marketPage34=0
+let selectedFixture34,leaguePage34=null,marketPage34=0
 function nextKey34(cup){
  const games=cup?data.schedule.tuesdays.filter(g=>g.cup):data.schedule.rounds
  return games.find(g=>g.at>Date.now())?.fixture
@@ -89,23 +89,35 @@ function clubCalendar34(visitor=null){
  const path=draw[0].findIndex(g=>g.a.mine||g.b.mine)
  const entries=visitor?[...s.rounds,...s.tuesdays.filter(g=>g.cup&&draw.find(r=>r.length===g.cup)?.some(m=>m.a?.mine||m.b?.mine)),...s.games.map(g=>({...g,fixture:'friendly-'+g.at}))]:[...allGames34(),...s.dates.map(at=>({at,open:true})),...s.games.filter(g=>!g.status).map(g=>({...g,invite:true}))]
  if(!visitor)for(const demo of demoArchive())if(demo.publicId)entries.push({at:demo.started,demo})
+ const cards=[]
  const rows=entries.sort((a,b)=>a.at-b.at).map(g=>{
    const date=new Date(g.at).toLocaleDateString(locale(),{timeZone:s.zone,day:'2-digit',month:'2-digit',year:'2-digit'})
+   let rival,host,watch="",ready=true
    let home,away,score,penalties,id=s.matchIds?.[g.fixture],mark='🤝',title=tr('friendly26'),action=''
    if(g.round){
      const m=rounds[g.round-1][0]
      home=team(m.home);away=team(m.away)
+     host=m.home===0
+     rival=seat48(host?m.away:m.home)
+     if(!visitor&&g.at>data.marketplace.now)watch=watch34(g,m.home,m.away,0)
      if(m.a!=null)score=[m.a,m.b]
      id=s.matchIds?.[g.fixture+'-0']
      mark='🥇';title=t(12)+' · '+t(33)+' '+g.round
    }else if(g.cup){
      const i=draw.findIndex(r=>r.length===g.cup)
      const m=draw[i][Math.floor(path/2**i)]
-     if(visitor)id=s.matchIds[g.fixture+'-'+Math.floor(path/2**i)]
+     const slot=Math.floor(path/2**i)
+     id=s.matchIds?.[g.fixture+'-'+slot]||id
+     host=!!m.a?.mine
+     const other=host?m.b:m.a
+     ready=!!(m.a&&m.b&&!m.a.pending&&!m.b.pending&&(m.a.mine||m.b.mine))
+     rival=other?.id!=null&&other.id<16?seat48(other.id):null
+     if(!visitor&&ready&&g.at>data.marketplace.now)watch=watch34(g,m.a,m.b,slot)
      const name=c=>c?.pending?tr('winnerOf')+' №'+c.source:(visitor?(c?.id!=null?team(c.id):c?.name):cupName127(c))||tr('waiting')
      home=name(m.a);away=name(m.b);score=m.score;penalties=m.penalties
      mark='🏆';title=t(13)+' · '+roundName(g.cup)
    }else if(g.demo){
+     host=true
      const d=g.demo
      ;[home,away]=d.sides.map(side=>side.name)
      score=d.events.at(-1).score;id=d.publicId;mark='⚽';title=tr('pastDemos')
@@ -114,18 +126,30 @@ function clubCalendar34(visitor=null){
      action=`<button class="action18" onclick="choose79(${g.at})">${tr(queued?'waiting79':'pool34')} ›</button>`
    }else{
      home=g.host;away=g.guest;score=g.score||g.live?.score
+     if(!visitor){
+      host=g.host===data.user
+      rival=data.office.seats.find(c=>c.owner===(host?g.guest:g.host))
+      home=host?team127(0):rival?.title||home
+      away=host?rival?.title||away:team127(0)
+      if(!g.invite&&g.at>data.marketplace.now)watch=playIcon20({key:g.fixture,at:g.at,friendly:true},!!watched34()[g.fixture])
+     }
      if(g.invite)action=home===data.user?`<button class="reply26" onclick="api('cancel26',{id:${g.id}})">${tr('cancel19')}</button>`:replies79(g)
    }
    const live=!score&&g.at<=data.marketplace.now&&!g.open&&!g.invite
    const pair=g.open?'':`<span class="home91">${esc(home)}</span><b class="score91">${score?score.join(' : ')+(penalties?'<small>пен. '+penalties.join(':')+'</small>':''):live?'LIVE':'–'}</b><span>${esc(away)}</span>`
-   if(!visitor&&!action&&!score&&!live)action=planButton(!g.round,true,g.fixture)
+   if(!visitor&&ready&&!action&&!score&&!live)action=planButton(!g.round,true,g.fixture)
+   if(!visitor){
+    if((live||g.live)&&ready&&g.at+7200000>data.marketplace.now)watch='<button class="watch20 active34" onclick="go(7,22)" title="Лайв">'+antenna158()+'</button>'
+    cards.push({g,host,rival,watch,ready,action,home,away,mark,title,id,score,penalties,live})
+   }
    return `<div class="game91" ${id?'data-match="'+id+'"':''}>
    <span class="kind91" title="${esc(title)}" aria-label="${esc(title)}">${mark}</span>
    <div class="date91">${date}<small>${time34(g.at,s.zone)}</small></div>
    ${g.open?'<span class="slot91">'+title+'</span>':pair}
-   <div class="controls91">${visitor?(id?icon(15):''):action||(id?matchId37(g.fixture+(g.round?'-0':''))||icon(15):'')}</div></div>`
+   <div class="controls91">${watch}${visitor?(id?icon(15):''):action||(id?matchId37(g.fixture+(g.round?'-0':''))||icon(15):'')}</div></div>`
  }).join('')
- return `<article class="calendar91"><h2>${icon(15)}${tr('calendar26')} · ${season48(s.number)}</h2>
+ if(!visitor&&!list284)return month284(cards,s)
+ return `<article class="calendar91"><h2>${visitor?'':switch284()}${icon(15)}${tr('calendar26')} · ${season48(s.number)}</h2>
  <div class="labels91"><span>${tr('home91')}</span><span>${tr('score91')}</span><span>${tr('away91')}</span></div>
  <div class="games91">${rows}</div>
  </article>`
@@ -190,11 +214,7 @@ function trainingWeek34(skill){
  const label=['Зачтено (на поле) · до игры по плану','Credited (played) · projected before kick-off','Créditées (jouées) · prévision avant match','Acreditados (jugados) · previsión antes del partido','Gewertet (gespielt) · vor Anpfiff geschätzt','Creditados (jogados) · previsão antes do jogo'][lang]
  return row(tr('included'),included.size)+row(label,'')+rows
 }
-function leagueCalendar34(){
- const size=3,start=leaguePage34*size,total=data.schedule.rounds.length
- const end=Math.min(total,start+size)
- return card(tr('calendar26'),pager34('leaguePage34',Math.ceil(total/size),t(33)+' '+(start+1)+' – '+end)+'<div class="weeks34">'+Array.from({length:end-start},(_,i)=>roundPanel(start+i+1,true)).join('')+'</div>',15)
-}
+function leagueCalendar34(){return leagueGrid284()}
 function teamRating34(id){
  const team=id?rivalSheet(id):mySheet()
  return team.lineup.every(Boolean)?MatchEngine.rate(team).total:0
@@ -223,6 +243,10 @@ function watched34(){
  const list=JSON.parse(localStorage['watch34:'+data.user]||'{}')
  const dates=[...data.schedule.rounds,...data.schedule.tuesdays]
  for(const [key,g] of Object.entries(list)){
+   if(g.friendly){
+    if(!data.schedule.games.some(m=>m.status&&m.at===g.at)||g.at+7200000<=Date.now()+clockDelta22)delete list[key]
+    continue
+   }
    if(g.friend){
     if(g.at+7200000<=Date.now()+clockDelta22||!data.friends.some(f=>f.name===g.friend))delete list[key]
     continue
@@ -250,6 +274,7 @@ function toggle34(button){
 function liveList34(){
  const now=Date.now()+clockDelta22
  const items=watched34()
+ for(const k in items)if(items[k].friendly)delete items[k]
  const draw34=cupRounds29(nationalSeeds().map((c,i)=>({...c,seed:i+1,mine:c.id===0})),false)
  for(const g of allGames34().filter(g=>g.at+7200000>now)){
    const key=g.fixture+'-0'
@@ -273,7 +298,7 @@ function liveList34(){
 function friendlyPitch66(game){
  const e=game.events.at(-1)
  const overlay=GoalReplay.eligible(e)||e?.type==='injury'?GoalReplay.overlay(game,e)||highlight45(game,game.events):''
- return sharedPitch(game.sides,game.stats,'friendly',stands51(game,game.sides),overlay)+substitutions75(game.sides,game.events)
+ return sharedPitch(game.sides,game.stats,'friendly',stands51(game,game.sides),overlay+board281(game,game.events))+substitutions75(game.sides,game.events)
 }
 function refreshFriendly66(){
  const root=document.getElementById('friendlyPitch66')
@@ -290,7 +315,8 @@ function refreshFriendly66(){
 }
 function livePanel34(){
  const friend=data.schedule.games.find(g=>g.live)?.live
- const upcoming=data.schedule.games.filter(g=>g.status===1&&g.at>Date.now()).map(g=>row(matchId37('friendly-'+g.at)+tr('friendly26')+' · '+esc(g.host===data.user?g.guest:g.host),date26(g.at)+' · '+time34(g.at))).join('')
+ const pins=watched34()
+ const upcoming=data.schedule.games.filter(g=>g.status===1&&g.at>Date.now()).sort((a,b)=>Number(!!pins['friendly-'+b.at])-Number(!!pins['friendly-'+a.at])).map(g=>row(playIcon20({key:'friendly-'+g.at,at:g.at,friendly:true},!!pins['friendly-'+g.at])+matchId37('friendly-'+g.at)+tr('friendly26')+' · '+esc(data.office.seats.find(c=>c.owner===(g.host===data.user?g.guest:g.host))?.title||(g.host===data.user?g.guest:g.host))+' · '+esc(g.host===data.user?g.guest:g.host),date26(g.at)+' · '+time34(g.at))).join('')
  const friendly=friend?card(tr('friendly26')+' · '+clockLabel47(friend.minute)+'′','<stadium-sound></stadium-sound>'+row(matchId37("friendly-"+data.schedule.games.find(g=>g.live).at)+friend.sides.map(t=>esc(t.name)).join(' – '),friend.score.join(' : '))+'<div id="friendlyPitch66">'+friendlyPitch66(friend)+'</div>'+friend.events.slice().reverse().map(e=>event27(e,friend.sides)).join(''),7):''
  return friendly+card(t(7),upcoming+liveList34().map((g,i)=>row((g.friend?'':matchId37(g.key))+g.pair.map(c=>esc(c.name)).join(' – '),g.at>Date.now()+clockDelta22?date26(g.at)+' · '+time34(g.at):`<button class="action18" onclick="watchNow34(${i})">● LIVE</button>`)).join(''),7)
 }

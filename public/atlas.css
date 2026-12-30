@@ -22,6 +22,6 @@ dialog.registration106{box-sizing:border-box;width:min(720px,96vw);max-width:non
 .registration106 .join106{color:#251908;background:linear-gradient(#ffdf8a,#e7ad39);font-weight:800;border-radius:9px;padding:12px}
 .join106:disabled{opacity:.45;cursor:default}
 @media(max-width:520px){.registration106 form{padding:10px}.map106 canvas{width:91px}.map106 small{font-size:7px}.fields106{gap:6px}}
-@media(prefers-reduced-motion:reduce){.map106 svg,.map106 canvas{transition:none}}
+
 dialog.registration106 form [data-close]{display:grid;place-items:center;color:#dbceb1;background:#ffffff08;padding:0;width:32px;height:32px;border:1px solid #ffffff20;border-radius:50%;line-height:1;box-shadow:none}
 @media(max-width:520px){.fields106:has(input[type=password]){grid-template-columns:1fr}.map106 canvas{width:31%}}

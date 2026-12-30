@@ -1,4 +1,4 @@
-const {basePlayer,trainingHours,marketPrice}=require('./public/progression')
+const {basePlayer,trainingHours}=require('./public/progression')
 function setup(db){
  require('./transferSpirit').setup(db)
   db.exec(`
@@ -54,39 +54,7 @@ function benefits(db,user,premium,request,now=Date.now(),coach={},office=null){
   if(action==='release')run('DELETE FROM practice WHERE owner=? AND id=?',user,id)
   const purchases=()=>all('SELECT id,price FROM purchases WHERE owner=?',user)
   const balance=()=>12450000+(office?.adjustment||0)-purchases().reduce((sum,p)=>sum+p.price,0)
-  if(action==='buy'||action==='watch'){
-    if(!Number.isInteger(id)||id<1||id>60||purchases().some(p=>p.id===id))return invalid
-  }
-  if(action==='buy'){
-    const price=marketPrice(id)
-    if(price>balance())return {error:6}
-    const rows=all('SELECT id,num,removed FROM squad WHERE owner=?',user)
-    const used=new Set(Array.from({length:35},(_,i)=>i+1))
-    for(const p of rows)used.delete(p.id)
-    for(const p of rows)if(!p.removed)used.add(p.num)
-    let num=1
-    while(used.has(num))num++
-    if(num>99)return {error:3}
-    db.exec('BEGIN IMMEDIATE')
-    try{
-      run('INSERT INTO purchases VALUES(?,?,?)',user,id,price)
-      require('./transferSpirit').purchase(db,user,'direct',id,now,basePlayer(id+1000000).temper)
-      if(office){
-        run('INSERT INTO receipts VALUES(?,?,?)',user,id,now)
-        run('DELETE FROM bids WHERE owner=? AND id=?',user,id)
-      }
-      run('INSERT INTO squad(owner,id,num) VALUES(?,?,?)',user,id+1000000,num)
-      run('DELETE FROM tracked WHERE owner=? AND id=?',user,id)
-      db.exec('COMMIT')
-    }catch(e){db.exec('ROLLBACK');throw e}
-    if(office)office.bids=office.bids.filter(b=>b.id!==id)
-  }
-  if(action==='watch'){
-    if(!run('DELETE FROM tracked WHERE owner=? AND id=?',user,id).changes){
-      if(get('SELECT count(*) AS n FROM tracked WHERE owner=?',user).n>=50)return {error:4}
-      run('INSERT INTO tracked VALUES(?,?)',user,id)
-    }
-  }
+  if(action==='buy'||action==='watch')return invalid
   if(action==='createCup'){
     if(typeof request.title!=='string'||!request.title.trim()||request.title.length>40)return invalid
     const cup=run('INSERT INTO cups(host,name) VALUES(?,?)',user,request.title.trim()).lastInsertRowid

@@ -103,7 +103,7 @@
 @keyframes waveGoal{0%,100%{transform:rotate(95deg)}35%,70%{transform:rotate(-6deg)}}
 .log16{max-height:310px;overflow:auto}
 
-@media(prefers-reduced-motion:reduce){.celebrate .wave16{animation:none;transform:none}}
+
 .impact16{display:grid;grid-template-columns:repeat(3,1fr);font-size:10px;color:#98abba;background:#0f1822;text-align:center;padding:8px 2px;gap:4px}
 .impact16 b{display:block;color:#e3eef9;font-size:13px}
 .impact16 em{font-weight:800;font-style:normal;font-size:12px}

@@ -35,10 +35,10 @@ function shirt45(side,line){
  const sponsor=club===0?office.sponsor.brand:side.sponsor?.brand||brands?.[(tier-1)%brands.length]
  return {club,color,sponsor,initial:side.name[0],pattern:club===0&&line!==0?data.club.patterns?.[away?1:0]:0}
 }
-function playerCard45(p,kit,slot){
+function playerCard45(p,kit,slot,side){
    const parts=p.name.trim().split(' '),surname=parts.pop()
    return `<div class="star41">
-     ${portrait(p.face||p.id,p.num,false,null,slot,kit,p)}
+     ${matchPortrait280(p,side,kit,slot)}
      <div class="name41"><small>${esc(parts.join(' '))}</small><strong>${esc(surname)}</strong></div>
      <b>${p.num}</b></div>`
  }
@@ -52,7 +52,7 @@ function lineCards41({side,line,index,label,players,coach}){
    return presentation44(index,kitColor(teams.indexOf(side.name))||kitColor(1),fixtureBadge20(side)+' '+esc(side.name),tr('head45'),card)
  }
  const kit=shirt45(side,line)
- const cards=players.map((p,i)=>playerCard45(p,kit,'intro'+index+'-'+i)).join('')||`<strong style="font-size:36px">${esc(side.formation)}</strong>`
+ const cards=players.map((p,i)=>playerCard45(p,kit,'intro'+index+'-'+i,side)).join('')||`<strong style="font-size:36px">${esc(side.formation)}</strong>`
  return presentation44(index,kit.color,fixtureBadge20(side)+' '+esc(side.name),label,cards)
 }
 function presentation44(index,color,title,label,cards){
@@ -152,7 +152,7 @@ function highlight45(game,log){
  const kit=shirt45(side,side.lineup[0]===id?0:1)
  if(e.type==='injury'){
   return `<div class="moment45" style="--shirt:${kit.color};--offset:-${elapsed}ms">
-   ${playerCard45(player,kit,'event45')}
+   ${playerCard45(player,kit,'event45',side)}
    <div class="caption45"><div>${fixtureBadge20(side)} ${esc(side.name)} · ${clockLabel47(e.minute)}′</div>
     <strong class="injury74">${terms('whistles')[5]}</strong>
     <div class="weeks74"><svg viewBox="0 0 84 84" aria-hidden="true"><g transform="rotate(-45 42 42)">
@@ -171,7 +171,7 @@ function highlight45(game,log){
  const total=e.goal?priorGoals45(game,side,player)+goals:0
  const effect=e.goal?`<strong class="shout45">${tr('goal45')}</strong>${flip46(total)}`:e.yellow?warning46(e.second):`<div class="caution45"><div class="red46"><i></i><strong>${tr('red46')}</strong></div></div>`
  return `<div class="moment45" style="--shirt:${kit.color};--offset:-${elapsed}ms">
-   ${playerCard45(player,kit,'event45')}
+   ${playerCard45(player,kit,'event45',side)}
    <div class="caption45"><div>${fixtureBadge20(side)} ${esc(side.name)} · ${clockLabel47(e.minute)}′</div>${effect}</div>
  </div>`
 }
@@ -203,7 +203,7 @@ function awards47(view,elapsed=2000){
    const kit=shirt45(side,side.lineup[0]===id?0:1)
    return `<div class="award47" style="--shirt:${kit.color};--wait:${(i?3800:1450)-elapsed}ms">
    <strong>${tr(i?'best47':'worst47')}</strong>
-   ${playerCard45(player,kit,'award'+i)}
+   ${playerCard45(player,kit,'award'+i,side)}
    <div>${fixtureBadge20(side)} ${esc(side.name)} <b>★ ${stars.toFixed(1)}</b></div></div>`
  }).join('')
  return `<section class="stage41 results47"><header>${tr('complete')}</header><div class="row41">${cards}</div></section>`

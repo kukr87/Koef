@@ -51,3 +51,13 @@ test('Pre-match camera travels 150 degrees in ten seconds without late-load acce
   assert.ok(Math.abs(degrees-(30+Math.min(ms,10000)*.015))<1e-8)
  }
 })
+test('Premium starts with the same ten-second stadium orbit',()=>{
+ const ctx={...context,data:{club:{premium:true}}}
+ vm.runInNewContext(fs.readFileSync(require.resolve('../public/entrance'),'utf8'),ctx)
+ for(const game of [{sides,started:54000},{sides,started:0,key:'league'}]){
+  assert.equal(ctx.entrance41(game,0).index,-2)
+  assert.equal(ctx.entrance41(game,9999).index,-2)
+  assert.equal(ctx.entrance41(game,10000).index,-1)
+  assert.equal(ctx.entrance41(game,14000).index,0)
+ }
+})

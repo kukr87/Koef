@@ -6,7 +6,7 @@
 @keyframes rim{to{--ring:360deg}}
 .playerCard{display:grid;grid-template-columns:44% 1fr;position:relative;margin:16px;width:calc(100% - 32px);border:2px solid transparent;border-radius:18px;overflow:hidden;text-align:left;padding:0;font-weight:400}
 .playerCard,button.playerCard:hover{color:white;background:linear-gradient(120deg,#16253c,#101720 58%,#121a21) padding-box,conic-gradient(from var(--ring),#374f6b,#92bdff 12%,#374f6b 23%,#30455b 48%,#bdff67 62%,#374f6b 73%) border-box}
-@media(prefers-reduced-motion:no-preference){.playerCard{animation:rim 8s linear infinite}}
+.playerCard{animation:rim 8s linear infinite}
 .photo{position:relative;overflow:hidden;min-height:265px;background:repeating-linear-gradient(125deg,transparent 0 17px,#aee2ff0b 18px 19px),radial-gradient(ellipse at 50% 60%,#5c9dfe,#164689 56%,#07192d)}
 .photo .portrait{position:absolute;height:95%;width:100%;bottom:5%}
 .bio{padding:12px 18px;display:grid;align-content:space-evenly;gap:10px}

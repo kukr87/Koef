@@ -67,7 +67,8 @@ function awayColor(db,name,at){
 function lineup(db,name,at,fixture='friendly-'+at,excluded=[]){
  const team=require('./auction').readTeam(db,name,at)
  for(const id of excluded)team.delete(id)
- const players=Object.fromEntries([...team].map(([id,p])=>[id,{...p,specialty:p.specialty===undefined?specialtyFor(p.face,p.role):p.specialty}]))
+ const styles266=db.prepare("SELECT 1 FROM sqlite_master WHERE name='seasonStyle'").get()?require("./clubLife").styles(db,name):{}
+ const players=Object.fromEntries([...team].map(([id,p])=>[id,{...p,style255:styles266[id],specialty:p.specialty===undefined?specialtyFor(p.face,p.role):p.specialty}]))
  const order=JSON.parse(db.prepare("SELECT plan FROM orders WHERE owner=? AND fixture=?").get(name,fixture)?.plan||'null')
  const state=JSON.parse(db.prepare('SELECT state FROM coaching WHERE owner=?').get(name)?.state||'{}')
  const origin=db.prepare('SELECT kickoff FROM calendar WHERE season=8').get()

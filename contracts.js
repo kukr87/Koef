@@ -23,6 +23,14 @@ function candidates(user,job,country,original){
  const a=original||make(),b=make()
  if(a.name===b.name)b.name=first[(first.indexOf(b.name.split(' ')[0])+1)%first.length]+' '+b.name.split(' ').pop()
  if(a.look[2]===b.look[2])b.look[2]=(b.look[2]+1)%7
+ if([0,1,3,4].includes(job)){
+  const names=({RU:'Anna Elena Alina Daria Irina Marina Kira Olga',UA:'Olena Sofia Daria Kateryna Oksana Yana',BY:'Alina Hanna Vera Maryna Yana',ES:'Lucia Alba Sofia Carmen Elena Marta',FR:'Camille Lea Clara Manon Elise Ines',DE:'Lena Marie Greta Ida Hannah Emma',IT:'Giulia Alice Sara Sofia Emma Chiara',BR:'Ana Julia Beatriz Luiza Clara Lara',JP:'Yui Hana Aoi Mei Yuna Sakura',CN:'Li Mei Lin Xin Yan Jia'})[country]||'Emma Olivia Mia Sofia Maya Anna Eva Nora Lara Sara Amelia Ella'
+  const pool=names.split(' ')
+  let family=b.name.split(' ').slice(1).join(' ')
+  if(['RU','BY','UA'].includes(country))family=family.replace(/(ov|ev|in)$/i,'$1a').replace(/skiy$/i,'skaya')
+  b.name=pool[rand(pool.length)]+' '+family
+  b.look=[b.look[0],rand(6),[5,6,10,4][rand(4)],rand(4),rand(2),1,rand(2),0,0,[0,1,3,5][rand(4)],rand(5),'female']
+ }
  return [a,b]
 }
 function active(db,user,at){

@@ -76,7 +76,7 @@ function community(db,user,premium,bot,request,now,chatKey='#league',visitor=nul
   const participants=all('SELECT owner FROM identity WHERE premiumUntil>? ORDER BY owner',now).map(r=>r.owner)
   const leagueChat=all("SELECT id,author,msg,time FROM posts WHERE target=? ORDER BY id DESC LIMIT 80",chatKey)
   const authors=new Set([...leagueChat,...posts,...posts.flatMap(p=>p.replies)].map(r=>r.author))
-  const faces=Object.fromEntries([...authors].map(name=>[name,JSON.parse(get('SELECT appearance FROM clubs WHERE owner=?',name)?.appearance||'null')]))
+  const faces=Object.fromEntries([...authors].map(name=>[name,require('./managerLook')(db,name,get('SELECT appearance FROM clubs WHERE owner=?',name)?.appearance)]))
   return {orders:Object.fromEntries(all('SELECT * FROM orders WHERE owner=?',user).map(o=>[o.fixture,JSON.parse(o.plan)])),releases,visitorReleases,order:readOrder('league-8-13'),cupOrder:readOrder('cup-8-64'),kickoff,participants,leagueChat,faces}
 }
 module.exports={setup,community}

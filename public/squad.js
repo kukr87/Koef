@@ -112,9 +112,10 @@ function releasePlayer(id){
   if(confirm(tr('remove')+' · '+roster().find(p=>p.id===id).name+'?'))api('release',{id})
 }
 function actions(p){
-  return `<div class="actions">
+  return `<div class="actions playerTools286">
     <button onclick="list22(${p.id})">${icon(3)}${p.listed?tr('listed'):tr('offer')}</button>
     <button onclick="changeShirt(${p.id},${p.num})">${icon(11)}${tr('number')}</button>
+    ${styleButton255(p)}
     <button ${p.listed?'disabled':''} onclick="releasePlayer(${p.id})"><svg class="icon" viewBox="0 0 24 24"><path d="M3 6H21M9 6V3H15V6M5 6L7 21H17L19 6M10 10V17M14 10V17"/></svg>${tr('release')}</button>
   </div>`
 }
@@ -158,7 +159,7 @@ function squadView(visitors=null){
   const controls=`<div class="playerNav">
     <button onclick="showPlayer(0)">← ${tr('back')}</button>
     <button onclick="showPlayer(${next.id})">${tr('nextPlayer')} →</button></div>`
-  return controls+playerCard(player)+actions(player)+styleButton255(player)+career(player)
+  return controls+playerCard(player)+actions(player)+(data.club.premium?bands272(player):"")+career(player)
 }
 function squadPanel(){
   const team=roster()

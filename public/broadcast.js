@@ -139,7 +139,7 @@ function demoLaunch16(){
 }
 function liveView16(){
  const game=currentDemo()
- if(!game||afterWhistle47(game)>=13000)return {minute:null}
+ if(!game||afterWhistle47(game)>=finalDuration281(game))return {minute:null}
  const minute=minute16(game)
  const view=MatchEngine.atMinute(game.sides,game.events,minute)
  const pending=pending20(game,minute)
@@ -154,6 +154,7 @@ function liveMain16(state=liveView16()){
  const {minute,view}=state,{sides,stats,log}=view
  if(log.at(-1).type==='end'){
    const elapsed=afterWhistle47(state.game)
+   if(elapsed>=13000&&title281(state.game))return celebration281(state.game,view,minute,elapsed-13000)
    return `<article id="demo16" data-minute="${minute}" data-intro="10" data-pending="false:0">${liveScore16(view,minute)}${awards47(view,elapsed)}${speech20(state.game,view,false)}${matchPicker20()}</article>`
  }
  const tabs=[t(11),tr('comparison7')]
@@ -163,7 +164,7 @@ function liveMain16(state=liveView16()){
  else if(intro)body=intro.side?lineCards41(intro):intro.index===-2?`<div class="flight235"><b>${esc(state.game.stadium)} · ${state.game.temp} °C</b></div>`:refereeCards44(state.game)
  else{
    const highlight=review48(state.game,log.at(-1))||GoalReplay.overlay(state.game,log.at(-1))||highlight45(state.game,log)
-   body=sharedPitch(sides,stats,'live',stands51(state.game,sides),highlight)
+   body=sharedPitch(sides,stats,'live',stands51(state.game,sides),highlight+board281(state.game,log))
  }
  const quiet=minute-log.at(-1).minute>=2
  const history=(quiet?log.slice():log.slice(0,-1)).reverse()
@@ -208,7 +209,8 @@ setInterval(()=>{
  }
  if(page===15&&finished47(game)&&document.querySelector('.demoLaunch16')===null&&document.querySelector('.center .liveLink16'))render()
  const main=document.getElementById('demo16')
- if(page===22&&main&&afterWhistle47(game)>=13000&&main.dataset.minute!=='null')return render()
+ if(page===22&&main&&afterWhistle47(game)>=finalDuration281(game)&&main.dataset.minute!=='null')return render()
+ if(page===22&&main&&afterWhistle47(game)>=13000&&afterWhistle47(game)<finalDuration281(game)&&!main.querySelector('title-show'))return refresh16()
  if(page===22&&main&&main.dataset.minute!=='null'&&(main.dataset.intro!==String(entrance41(game)?.index??10)||(!document.activeElement.matches('.pick20 select')&&main.dataset.minute+':'+main.dataset.pending!==tick)))refresh16()
 },100)
 

@@ -1,0 +1,93 @@
+.month284{container-type:inline-size;overflow:hidden}
+.month284 h2 .watch20,.mode284{margin-left:auto}
+.mode284,.nav284 button,.nav284 select{color:#ffdc89;background:#332c22;border:1px solid #886d3c;border-radius:7px;padding:6px 10px;font-size:13px}
+.nav284{display:flex;align-items:center;justify-content:center;gap:14px;padding:12px;flex-wrap:wrap;text-transform:capitalize}
+.nav284 button{font-size:23px;line-height:1;width:36px}
+.nav284 button:disabled{opacity:.35}
+.nav284 b{font-size:15px}
+.grid284,.games284{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:0 8px 12px}
+.games284{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.weekday284,.legend284{text-align:center;text-transform:uppercase;font-size:11px;color:#c0c6d0;padding:7px 0}
+.legend284{padding:3px 8px 13px;line-height:1.8}
+.date284,.game284{border:1px solid #ffffff12;border-radius:8px;padding:5px;background:#191b20;font-size:12px;min-width:0;color:#adb4c1}
+.date284{min-height:clamp(86px,13cqw,140px)}
+.slot284{display:grid;gap:4px;min-width:0}
+.game284{display:flex;flex-direction:column;text-align:center;gap:4px;color:white}
+.league284{background:radial-gradient(ellipse at top,#30425e,#192230);border-color:#445771}
+.cup284{background:radial-gradient(ellipse at top,#62482d,#28211d);border-color:#886638}
+.friendly284{background:linear-gradient(#25443e,#152523);border-color:#40645d}
+.today284{outline:1px solid #a2cc78;border-radius:8px}
+.mine284{border-color:#ffce60;box-shadow:inset 0 0 16px #ffcf6624}
+.time284{display:flex;align-items:center;justify-content:space-between;gap:3px;flex-wrap:wrap}
+.time284 strong,.teams284 b{color:#ffda80;font-variant-numeric:tabular-nums}
+.info284{display:flex;flex:1;flex-direction:column;gap:4px;align-items:center;justify-content:center;overflow-wrap:anywhere;min-width:0}
+.info284[data-match]{cursor:pointer}
+.info284[data-match]:hover{color:#ffdc86}
+.info284>strong{font-size:clamp(11px,1.45cqw,14px)}
+.info284 small,.kind284{font-size:10px;color:#c9d1df;line-height:1.25}
+.kind284{color:#ffe2a2}
+.month284 .info284 .crest{width:31px;height:34px;display:block;margin:0 auto 3px}
+.tools284{display:flex;gap:4px;align-items:center;justify-content:center;flex-wrap:wrap}
+.month284 .tools284 button.watch20,.month284 .tools284 button.action18{display:flex;align-items:center;justify-content:center;margin:0;min-width:26px;min-height:26px;padding:3px;max-width:100%;white-space:normal;font-size:11px}
+.tools284 .watch20 .antenna158{width:18px;height:18px}
+.tools284 .watch20.active34{background:#705327;color:#ffdc81;border-radius:6px}
+body .month284 .tools284 button.plan.matchOrder232[onclick]{font-size:11px;padding:4px 3px;gap:3px;min-height:28px;overflow-wrap:anywhere}
+body .month284 .tools284 button.plan.matchOrder232 svg.icon{width:14px;height:14px}
+.tie284{padding:9px;gap:7px}
+.teams284{display:grid;width:100%;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px}
+.teams284 b{font-size:16px}
+.teams284 strong{font-size:13px}
+.tie284 .info284 small{font-size:12px}
+@container (min-width:940px){.games284{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@container (max-width:630px){
+.grid284{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.empty284,.weekday284{display:none}
+.date284{padding:8px}
+.month284 .tools284 button.watch20{min-width:34px;min-height:34px}
+}
+@container (max-width:410px){.games284{grid-template-columns:1fr}.nav284{gap:7px}}
+@media(min-width:1280px){
+ #app:has(.grid284)>header,#app:has(.grid284)>.footer126,main:has(.grid284){width:min(96%,1580px)}
+ main:has(.grid284){grid-template-columns:minmax(220px,17fr) minmax(0,62fr) minmax(250px,21fr);gap:14px}
+}
+@container (min-width:800px){
+ .date284{padding:7px}
+ .info284 small,.kind284{font-size:11px}
+ .month284 .info284 .crest{width:36px;height:39px}
+}
+.calendar91 .controls91:has(.watch20){display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+@media (pointer:coarse) and (orientation:portrait){
+ .grid284{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .grid284 .weekday284,.grid284 .empty284{display:none}
+ .grid284 .game284{padding:12px;font-size:17px}
+ .grid284 .info284>strong{font-size:19px}
+ .grid284 .info284 small,.grid284 .kind284{font-size:15px}
+ .month284 .tools284 button.watch20{min-width:44px;min-height:44px}
+ body .month284 .tools284 button.plan.matchOrder232[onclick]{font-size:15px;min-height:44px}
+}
+/* Match days share a square footprint. Extra fixtures can still expand a week. */
+.grid284 .date284{aspect-ratio:1;width:100%;min-height:min-content;align-self:stretch;padding:4px;gap:2px}
+.grid284 .game284{container-type:inline-size}
+.grid284 .time284{flex-wrap:nowrap;font-size:clamp(10px,11cqw,15px)}
+.grid284 .time284 button.watch20{display:grid;place-items:center;width:23px;height:20px;min-width:0;padding:0;margin:0}
+.grid284 .time284 .antenna158{width:16px;height:16px}
+.grid284 .info284{gap:2px}
+.grid284 .info284 .crest{height:clamp(19px,23cqw,42px);width:29%;margin:0}
+.grid284 .info284>strong{font-size:clamp(11px,10.8cqw,18px)}
+.grid284 .kind284,.grid284 .info284 small{font-size:clamp(9px,9cqw,15px);line-height:1.1}
+body .grid284 .tools284 button.plan.matchOrder232[onclick]{width:100%;min-height:clamp(21px,20cqw,40px);white-space:nowrap;flex-wrap:nowrap;gap:2px;padding:2px 1px;font-size:clamp(9px,9.25cqw,16px);letter-spacing:-.25px}
+body .grid284 .tools284 button.plan.matchOrder232 svg.icon{width:11cqw;height:11cqw;max-width:20px;max-height:20px}
+body .grid284 .tools284 button.plan.ordered[onclick]{font-size:clamp(9px,8.6cqw,16px);letter-spacing:-.38px}
+@container (max-width:105px){
+ body .grid284 .tools284 button.plan.matchOrder232[onclick] svg.icon{display:none}
+ .grid284 .info284 .crest{height:17px}
+}
+@media(pointer:coarse) and (orientation:portrait){
+ .grid284 .time284 button.watch20{width:44px;height:44px}
+ .grid284 .time284 .antenna158{width:26px;height:26px}
+ .grid284 .date284{padding:12px}
+}
+.grid284 .game284{gap:1px;min-height:fit-content}
+.grid284 .info284{gap:1px}
+.grid284 .info284 .crest{height:clamp(16px,19cqw,42px)}
+.grid284 .game284:has(.plan){min-height:max(100%,112px)}

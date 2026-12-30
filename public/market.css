@@ -65,7 +65,7 @@ aside .lot22 time{font-size:11px}
 .speaker22 .mouth22{transform-box:fill-box;transform-origin:center;animation:talk22 .24s ease-in-out infinite alternate}
 @keyframes talk22{from{transform:scale(1.08,.32)}to{transform:scale(.78,1.16)}}
 .words20 .typed22{animation:speak20 .06s both}
-@media(prefers-reduced-motion:reduce){.speaker22 .mouth22{animation:none}.words20 .typed22{animation-duration:0s}}
+
 
 .speaker22 .mouth22{animation-iteration-count:var(--cycles)}
 

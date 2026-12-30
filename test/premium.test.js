@@ -15,11 +15,11 @@ test('retired monthly bonus, training, transfers, tournament and inactivity rule
   assert.ok(apply('boost',pick).error)
   assert.ok(apply('boost',pick,true,Date.UTC(2026,1,1)).error)
   assert.ok(apply('watch',{id:2},false).error)
-  for(let id=1;id<=50;id++)assert.equal(apply('watch',{id}).watched.length,id)
-  assert.equal(apply('watch',{id:51}).error,4)
-  assert.equal(apply('buy',{id:1},false).balance,11450000)
-  assert.ok(apply('buy',{id:1}).error)
-  assert.equal(apply('check').watched.length,49)
+  for(const premium of [true,false]){
+    assert.ok(apply("watch",{id:1},premium).error)
+    assert.ok(apply("buy",{id:1},premium).error)
+  }
+  assert.equal(apply("check").balance,12450000)
   const training=apply('train',{...pick,intensity:100},false).training
   assert.equal(training.finish,undefined)
   const finish=apply('check').training.finish

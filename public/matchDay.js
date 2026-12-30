@@ -113,30 +113,47 @@ async function mountFlight235(){
  root.dataset.busy=1
  const game=currentDemo(),home=game.sides.find(s=>!s.awayKit)||game.sides[0]
  const owner=home.bot?null:home.owner||(home.name===teams[0]?data.user:data.office.seats.find(s=>s.title===home.name)?.owner||seat48(teams.indexOf(home.name))?.owner)
- let model
+
+ const start=performance.now()-(entrance41(game)?.elapsed??0)
+ const office={levels:[0,0,0,0],title:home.name,...attendanceFor(game),color:home.homeColor||shirt45({...home,awayKit:false},1).color,matchSeed:game.started}
+ if(owner===data.user&&!game.key)game.venue={...office,levels:data.office.levels,roof:data.office.roof,capacity:data.office.capacity,decor:data.office.decor,stadium:data.club.stadium||game.stadium,color:shirt45({...home,awayKit:false},1).color}
+ const preview=document.createElement('canvas')
+ root.prepend(preview)
+ let draw,model,failed=false
+ function fallback(){
+  model?.canvas.replaceWith(preview)
+  model?.dispose()
+  model=null
+  failed=true
+  if(root.isConnected)(draw??=arenaPreview150(preview,office))(flightAngle263(performance.now()-start),.5,.92)
+ }
+ function frame(now){
+  if(!root.isConnected){model?.dispose();return}
+  const f=Math.min(1,Math.max(0,(now-start)/flightMs248))
+  const args=[flightAngle263(f*flightMs248),.5,.92-.08*Math.sin(Math.PI*f)]
+  if(model){
+   try{model.draw(...args)}catch{fallback()}
+  }
+  if(!model)(draw??=arenaPreview150(preview,office))(...args)
+  if(f<1)requestAnimationFrame(frame)
+  else if(model)setTimeout(frame,300,performance.now())
+ }
+ const load=import('./stadium3d.js?v=281').catch(()=>null)
  try{
-  const load=import('./stadium3d.js?v=248')
   const venue=game.venue||(owner?await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'venue235',owner})}).then(r=>r.json()):{})
   if(!root.isConnected)return
-  const office={levels:[0,0,0,0],title:home.name,color:shirt45(home,1).color,...attendanceFor(game),...venue,matchSeed:game.started}
+  Object.assign(office,venue)
+  game.venue={...office}
   if(venue.capacity)Object.assign(game,{stadium:venue.stadium,capacity:venue.capacity,crowd:venue.crowd})
   const percent=(100*office.crowd/office.capacity).toLocaleString(locale(),{maximumFractionDigits:1})
   root.querySelector('b').textContent=game.stadium+' · '+money(office.crowd)+' / '+money(office.capacity)+' · '+percent+'% · '+terms('weather26')[game.weather??0]+' '+game.temp+' °C'
-  const mod=await load
-  if(!root.isConnected)return
-  model=mod.mount(root,office);root.prepend(model.canvas)
-  const start=performance.now()-(entrance41(game)?.elapsed??0)
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
-  function frame(now){
-   if(!root.isConnected){model.dispose();return}
-   const f=reduced?1:Math.min(1,Math.max(0,(now-start)/flightMs248))
-   model.draw(flightAngle263(f*flightMs248),.5,.92-.08*Math.sin(Math.PI*f))
-   if(f<1)requestAnimationFrame(frame)
-   else setTimeout(()=>{if(!root.isConnected)model.dispose();else requestAnimationFrame(frame)},300)
-  }
-  requestAnimationFrame(frame)
- }catch{
-  model?.dispose()
-  if(root.isConnected)root.outerHTML=weather47(game)
- }
+ }catch{/* Keep the fixture's attendance and kit when venue data is unavailable. */}
+ const mod=await load
+ if(!root.isConnected||performance.now()-start>=flightMs248)return
+ try{
+  model=mod.mount(root,office)
+  model.canvas.addEventListener('webglcontextlost',()=>{if(root.isConnected&&!failed)fallback()},{once:true})
+  preview.replaceWith(model.canvas)
+ }catch{fallback()}
+ frame(performance.now())
 }

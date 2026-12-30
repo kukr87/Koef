@@ -15,7 +15,7 @@ function issue(db,country,now,offset){
  const people=new Map(),slots=new Map()
  for(const c of all(`SELECT o.owner,o.country,p.title,c.appearance,s.slot,s.season FROM offices o
  JOIN clubPeople p USING(owner) JOIN clubs c USING(owner) LEFT JOIN leagueSeats s USING(owner) WHERE o.guest=0`)){
-  people.set(c.owner,{owner:c.owner,title:c.title||c.owner,country:c.country,look:JSON.parse(c.appearance||'null')})
+  people.set(c.owner,{owner:c.owner,title:c.title||c.owner,country:c.country,look:require('./managerLook')(db,c.owner,c.appearance)})
   slots.set([c.country,c.season,c.slot].join(),c.owner)
  }
  const club=name=>people.get(name)||{title:name}

@@ -12,10 +12,10 @@ function save(db,fixture,crew,view,attendance){
  const sides=view.sides.map(s=>{
   const {lineup,moves,bookings,dismissed,formation}=s
   const players=Object.fromEntries(Object.entries(s.players).map(([key,p])=>{
-   const {id,name,num,face,role,specialty,age,bot}=p
-   return [key,{id,name,num,face,role,specialty,age,bot}]
+   const {id,name,num,face,role,specialty,age,bot,style255}=p
+   return [key,{id,name,num,face,role,specialty,age,bot,style255}]
   }))
-  return {coachTemper:s.coachTemper,bot:s.bot,zones:s.zones,lineup,moves,bookings,dismissed,formation,players}
+  return {captain:s.captain,coachTemper:s.coachTemper,bot:s.bot,zones:s.zones,lineup,moves,bookings,dismissed,formation,players}
  })
  db.prepare('INSERT OR IGNORE INTO finalReports VALUES(?,?)').run(fixture,JSON.stringify({crew,attendance,view:{timeline,score,log,stats,attempts,possession,sides}}))
 }
@@ -45,9 +45,9 @@ function broadcast(live){
   })
  })
  return {...live,events,sides:sides.map((s,i)=>({
-  neutral:s.neutral||engine.venue(sides)[0]===1,awayKit:s.awayKit,coachTemper:s.coachTemper,homeColor:s.homeColor,awayColor:s.awayColor,formation:s.formation,zones:s.zones,lineup:s.lineup,moves:s.moves,bot:s.bot,tactic:s.tactic,
+   captain:s.captain,neutral:s.neutral||engine.venue(sides)[0]===1,awayKit:s.awayKit,coachTemper:s.coachTemper,homeColor:s.homeColor,awayColor:s.awayColor,formation:s.formation,zones:s.zones,lineup:s.lineup,moves:s.moves,bot:s.bot,tactic:s.tactic,
   keepAttacking:s.effort===2,frames:frames.map(f=>f[i]),
-  players:Object.fromEntries(Object.values(s.players).map(({id,num,age,name,face,role,specialty,bot})=>[id,{id,num,age,name,face,role,specialty,bot}]))
+  players:Object.fromEntries(Object.values(s.players).map(({id,num,age,name,face,role,specialty,bot,style255})=>[id,{id,num,age,name,face,role,specialty,bot,style255}]))
  }))}
 }
 module.exports.broadcast=broadcast

@@ -157,3 +157,33 @@ test('Sale shares follow first and previous club, combine and return to the sell
  assert.equal(['A','B','C'].reduce((s,c)=>s+market.finance(db,c).net,0),-8000)
  db.close()
 })
+
+test('Two auctions give their winner separate letters, each with its own morale outcome',()=>{
+ const {db,act}=fixture()
+ trim(db,'B',25)
+ for(const i of [1,2]){
+  assert.deepEqual(act('A','list',9+i,40000),{})
+  assert.deepEqual(act('B','raise',i,40000+i*2000),{})
+ }
+ market.settle(db,end)
+ market.settle(db,end)
+ db.exec("UPDATE spiritDeals SET loss=(deal=2) WHERE owner='B'")
+ const morale=require('../transferSpirit')
+ const clock={number:8,start:now}
+ morale.update(db,'B',{spirit:5},clock,end,true)
+ const inbox=owner=>{
+  const social={unread:0}
+  require('../transferMail').inbox(db,owner,{mailPage:true},social)
+  return social
+ }
+ assert.equal(inbox('A').unread,0)
+ const {unread,transfers}=inbox('B')
+ assert.equal(unread,2)
+ assert.deepEqual(transfers.map(r=>[r.price,r.loss]),[[44000,1],[42000,0]])
+ assert.ok(transfers.every(r=>r.name&&r.num))
+ db.exec('UPDATE transferMail SET loss=NULL')
+ morale.update(db,'B',{spirit:1},clock,end,true)
+ assert.ok(inbox('B').transfers.every(r=>r.loss===0))
+ morale.cancel(db,'auction',1)
+ assert.equal(inbox('B').unread,1)
+})

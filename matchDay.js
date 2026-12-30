@@ -86,7 +86,7 @@ function preview(db,ref,user,now,message){
    const j=starters.findIndex(p=>p.role===team.players[id].role)
    if(starters.length)team.players[id]={...starters.splice(Math.max(0,j),1)[0],id}
   }
-  return {owner,title:x.title||'Northbridge FC',look:JSON.parse(x.appearance||'null'),joined:x.joined,place,tier:tier(x.slot||0),group:(x.slot||0)>>4,
+  return {owner,title:x.title||'Northbridge FC',look:require('./managerLook')(db,owner,x.appearance),joined:x.joined,place,tier:tier(x.slot||0),group:(x.slot||0)>>4,
    shield:x.shield,letter:x.letter,design:JSON.parse(x.design||'null'),rating:Math.round(engine.rate(team).total),
    coach:JSON.parse(c?.person||'null')||JSON.parse(x.staff||'[]')[0],level:c?.level||1,leader:c?.leader||1,temper:c?.temper??engine.coachTemper(owner),
    message:db.prepare('SELECT message FROM interviews235 WHERE game=? AND owner=?').get(key,owner)?.message}

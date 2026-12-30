@@ -98,10 +98,11 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
    let changes=subs.filter(s=>!s.when),score=null,crew
    if(order?.bench||scheduled){
      const bench=order?.bench?.map(id=>ids.includes(id)?id:null)||ids.filter(id=>!lineup.includes(id)).slice(0,6)
+     const styles266=db.prepare("SELECT 1 FROM sqlite_master WHERE name='seasonStyle'").get()?require("./clubLife").styles(db,user):{}
      const players={}
      for(const id of [...lineup,...bench.filter(Boolean)]){
        const p=resolve(id)
-       players[id]={...p,name:p.name||playerName(id),num:squad.find(q=>q.id===id)?.num||id,...ageAt(p,state.start[id],at),xp:state.xp[id]??p.xp??0,fitness:Math.min(25,p.fitness+(state.form[id]||0)),skills:p.skills.map((_,k)=>skillValue(p,k)),stamina:state.stamina[id]??p.stamina,specialty:p.specialty===undefined?specialtyFor(p.face||id,p.role):p.specialty}
+       players[id]={...p,style255:styles266[id],name:p.name||playerName(id),num:squad.find(q=>q.id===id)?.num||id,...ageAt(p,state.start[id],at),xp:state.xp[id]??p.xp??0,fitness:Math.min(25,p.fitness+(state.form[id]||0)),skills:p.skills.map((_,k)=>skillValue(p,k)),stamina:state.stamina[id]??p.stamina,specialty:p.specialty===undefined?specialtyFor(p.face||id,p.role):p.specialty}
      }
      const side={coachTemper:state.temper??engine.coachTemper(user),homeColor:fixtures.homeColor(db,user,at-fixtures.duration),awayColor:fixtures.awayColor(db,user,at-fixtures.duration),formation,lineup,moves:Array(11).fill(0),effort:0,tactic:0,...order,players,bench,subs,experience:state.experience[formation]||0,doctor:staff[1],assistant:staff[2],spirit:Math.min(10,state.spirit+spiritGain[staff[0]])}
      const weather=engine.weatherAt(at,opponent)
@@ -236,7 +237,7 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
  let processed=state.lastFixture??Math.max(firstGame-1,(profile?.joined||0)-1,Math.min(now,state.next)-7*dayMS)
  function atTime(at){
    const active=fixtures.calendar(kickoff,at,zone)
-   require('./transferSpirit').update(db,user,state,active,at)
+   require('./transferSpirit').update(db,user,state,active,at,true)
    if(scheduled){
      pyramid.attach(db,seat,active,at)
      const games=[...active.rounds,...active.tuesdays.filter(g=>g.cup)].sort((a,b)=>a.at-b.at)

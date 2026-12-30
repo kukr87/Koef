@@ -29,6 +29,14 @@ function honoursPage(n=0){
 dictionary.pattern46=['Рисунок','Pattern','Motif','Diseño','Muster','Padrão']
 dictionary.stripes46=['Без полос,Тонкие горизонтальные,Тонкие вертикальные,Диагональ ↘','Plain,Horizontal,Thin vertical,Diagonal ↘','Uni,Horizontales,Verticales fines,Diagonale ↘','Lisa,Horizontales,Verticales finas,Diagonal ↘','Einfarbig,Waagerecht,Dünn senkrecht,Diagonal ↘','Lisa,Horizontais,Verticais finas,Diagonal ↘']
 // Recolour the silver fabric while retaining shadows, highlights and gold piping.
+function shirtMarks270(color,ink,style,player){
+ return ` <g style="filter:drop-shadow(0 1px 1px #0005)">
+ <g transform="translate(88 36) scale(.28)">${shieldArt(player?.club??0,style)}</g>
+ <text x="54" y="52" text-anchor="middle" fill="${ink==='#ffffff'?'#ffda80':ink}" font-family="Arial" font-weight="900" font-size="17">${player?Number(player.num)||"":10}</text>
+
+ ${sponsorMark(76,84,59,ink,player?.sponsor||style?.brand)}
+ </g>`
+}
 function displayShirt190(color,pattern,style,rack=false,player=null){
  const id='jersey190_'+(++stripeId46)
  const ink=kitInk(color)
@@ -51,12 +59,7 @@ function displayShirt190(color,pattern,style,rack=false,player=null){
  <g clip-path="url(#${id}Waist)"><use href="#${id}Fabric" transform="translate(-6.08 0) scale(1.08 1)"/></g>`:''}
  <image id="${id}Fabric" href="/jersey190.webp?v=191" width="152" height="152" filter="url(#${id})"/>
  ${stripes46(pattern,color,panel,true)}
- <g style="filter:drop-shadow(0 1px 1px #0005)">
- <g transform="translate(88 36) scale(.28)">${shieldArt(player?.club??0,style)}</g>
- <text x="54" y="52" text-anchor="middle" fill="${ink==='#ffffff'?'#ffda80':ink}" font-family="Arial" font-weight="900" font-size="17">${player?Number(player.num)||"":10}</text>
-
- ${sponsorMark(76,84,59,ink,player?.sponsor||style?.brand)}
- </g></svg>${rack?`<svg class="rack191" viewBox="0 0 1024 1536" aria-hidden="true">
+ ${shirtMarks270(color,ink,style,player)}</svg>${rack?`<svg class="rack191" viewBox="0 0 1024 1536" aria-hidden="true">
  <image href="/rack191.webp" width="1024" height="1536" filter="url(#${id})"/>
  </svg>`:''}`
 }
@@ -86,13 +89,18 @@ function trainingSelection(cup,plan=selectedPlan34(cup),team=roster()){
  if(plan?.lineup?.every(id=>ids.includes(id)))return {formation,zones:plan.zones,lineup:plan.lineup,subs:plan.subs?.filter(s=>ids.includes(s.in))||[]}
  return {formation,lineup:autoEleven(ids,formation,id=>team.find(p=>p.id===id))}
 }
+function matchPortrait280(p,team,kit,slot){
+ const originalClub=kit.club
+ kit={...kit,field228:true}
+ if(kit.club<0||kit.club>=teams.length)kit.club=1
+ kit.crest228=team.design?{design:team.design}:kit.club?originalClub<0?{title:team.name}:seat48(kit.club)||{}:data.club
+ const style=p.style255||(!kit.club&&data.club.styles?.[p.id])
+ return portrait(p.face||p.id,p.num,false,null,slot,kit,style?{...p,style255:{...style,armband:team.captain===p.id?style.armband:null}}:p)
+}
 function pitchPortrait228(p,team,line,away,slot){
  const name=team.name||teams[0]
  const kit=shirt45({...team,name,awayKit:team.awayKit??away},line)
- kit.field228=true
- if(kit.club<0||kit.club>=teams.length)kit.club=1
- kit.crest228=team.design?{design:team.design}:kit.club?seat48(kit.club)||{}:data.club
- const face=portrait(p.face||p.id,p.num,false,null,'field'+slot+p.id,kit,p)
+ const face=matchPortrait280(p,team,kit,'field'+slot+p.id)
  const red=team.dismissed?.includes(p.id)
  const card=red?'red':team.bookings?.[p.id]?'yellow':''
  return '<span class="bust228">'+face.replace('-134 0 268 348','-115 0 230 234')+'</span>'+

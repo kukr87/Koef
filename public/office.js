@@ -34,8 +34,7 @@ priceTop|Самые дорогие игроки|Most expensive players|Joueurs l
 listed18|На рынке|On market|Sur le marché|En el mercado|Auf dem Markt|No mercado
 found18|Найдено|Results|Résultats|Resultados|Treffer|Resultados
 offer18|Ставка|Bid|Enchère|Oferta|Gebot|Lance
-cancelBid|Отозвать ставку|Withdraw bid|Retirer|Retirar|Zurückziehen|Retirar
-bidHint|Списание только при покупке по указанной цене|Charged only on purchase at list price|Débit uniquement à l’achat au prix affiché|Solo se cobra al comprar al precio indicado|Zahlung erst beim Kauf zum Listenpreis|Cobrança apenas na compra pelo preço anunciado`.split('\n').map(line=>{const [key,...words]=line.split('|');return [key,words]})))
+cancelBid|Отозвать ставку|Withdraw bid|Retirer|Retirar|Zurückziehen|Retirar`.split('\n').map(line=>{const [key,...words]=line.split('|');return [key,words]})))
 const date18=(ms,time=false)=>new Date(ms).toLocaleString(locale(),{day:'numeric',month:'short',year:'numeric',...(time?{hour:'2-digit',minute:'2-digit'}:{})})
 const face18=(id,look,slot)=>`<span class="face">${portrait(id,0,true,look,slot)}</span>`
 const progress18=(n,max)=>`<div class="progress18"><div style="width:${100*n/max}%"></div></div>`
@@ -228,29 +227,11 @@ function saveNation(){
    if(!select.value)return select.focus()
    if(confirm(tr('region18')+' · '+n.name+' · '+select.selectedOptions[0].textContent+'?'))api('location',{country:code,region:select.value,city:cityView89.city??null})
 }
-let query18=null,filters236=true,demo236=false
+let query18=null,filters236=true
 function available18(){
- return data.marketplace.lots.map(l=>({...l,lot:true,name:l.player.name})).concat(listings.filter(p=>!data.perks.purchases.some(v=>v.id===p.id)).map(p=>({...p,player:purchasedPlayer(p)})))
+ return data.marketplace.lots.map(l=>({...l,lot:true,name:l.player.name}))
 }
-function marketRow(p,compact=false,slot='market'){
- if(p.lot)return auctionRow22(p,compact)
- const q=p.player,bid=data.office.bids.find(b=>b.id===p.id),watched=data.perks.watched.includes(p.id)
- if(compact)return `<button class="rank18" onclick="viewMarket(${p.id})">${miniPlayer(q,slot)}<span>${p.name}<small>${position(q)} · DEMO</small></span><b>${money(p.price)}</b></button>`
- return `<div class="listing18"><button class="marketName" onclick="viewMarket(${p.id})">${miniPlayer(q,slot)}<span>${p.name}<small>${position(q)} · ${ageText(q.age)} · DEMO</small></span></button>
- <b>${money(p.price)}</b>
- <button class="bid18" onclick="offerPlayer(${p.id})">${bid?money(bid.amount):tr('offer18')}</button>
- <button class="action18" onclick="buyPlayer(${p.id})">${tr('buy')}</button>
- ${data.club.premium?`<button title="${tr('watch')}" class="watchStar" onclick="api('watch',{id:${p.id}})">${watched?'★':'☆'}</button>`:''}</div>`
-}
-function viewMarket(id){
- openProfile38('market-player',id)
-}
-function offerPlayer(id){
- const old=data.office.bids.find(b=>b.id===id)
- const price=listings[id-1].price
- const box=popup(tr('offer18')+' · '+listings[id-1].name,`<form><input required type="number" min="1" max="${price}" value="${old?.amount||price}"><button>${tr('offer18')}</button><small>${tr('bidHint')}</small></form>${old?`<button class="more" onclick="api('bid',{id:${id},amount:0})">${tr('cancelBid')}</button>`:''}`)
- box.querySelector('form').onsubmit=e=>{e.preventDefault();api('bid',{id,amount:+box.querySelector('input').value})}
-}
+function marketRow(p,compact=false){return auctionRow22(p,compact)}
 function matches18(p){
  if(!query18)return true
  const {ranges,max}=query18
@@ -274,22 +255,21 @@ function range20(k,i,q){
 }
 function exchange(watched){
  const q=query18||{ranges:[...skillKeys.map(()=>[1,25]),[0,25],[18,28]],max:''}
- const list=available18().filter(p=>watched||!!p.lot!==demo236).filter(p=>watched?(p.lot?p.myBid||p.seller===data.user:data.perks.watched.includes(p.id)||data.office.bids.some(b=>b.id===p.id)):matches18(p))
- const live=list.filter(p=>p.lot),demo=list.filter(p=>!p.lot)
+ const list=available18().filter(p=>watched?p.myBid||p.seller===data.user:matches18(p))
  const pages=Math.ceil(list.length/12)
  marketPage34=Math.max(0,Math.min(marketPage34,pages-1))
- const results=list.length?'<div class="market35">'+[...live,...demo].slice(marketPage34*12,marketPage34*12+12).map(marketCard35).join('')+'</div>'+(pages>1?pager34('marketPage34',pages,(marketPage34+1)+' / '+pages):''):''
+ const results=list.length?'<div class="market35">'+list.slice(marketPage34*12,marketPage34*12+12).map(marketCard35).join('')+'</div>'+(pages>1?pager34('marketPage34',pages,(marketPage34+1)+' / '+pages):''):''
  const filters=`<form class="filters18" onsubmit="searchMarket(event)">
  <div class="skills18">${[...skillKeys,'xp34','age'].map((k,i)=>range20(k,i,q)).join('')}</div>
  <div class="price18">
  <label>${tr('price18')}<input name="price" min="1" type="number" value="${q.max||''}" placeholder="∞"></label></div>
  <button type="button" onclick="query18=null;render()">${tr('clear18')}</button><button>${icon(2)} ${tr('search18')}</button></form>`
  if(!watched&&filters236)return filters
- const tools=watched?'':`<button onclick="filters236=true;render()">${icon(2)} Изменить поиск</button><button onclick="demo236=!demo236;marketPage34=0;render()">${demo236?'Аукционы':'DEMO'}</button>`
- return `<div class="tools"><strong>${watched?t(19):demo236?'DEMO':tr('found18')} · ${list.length}</strong>${tools}<button onclick="${watched?'go(3)':'go(0,19)'}">${watched?t(3):t(19)} →</button></div>${results||row(t(52))}`
+ const tools=watched?'':`<button onclick="filters236=true;render()">${icon(2)} Изменить поиск</button>`
+ return `<div class="tools"><strong>${watched?t(19):tr('found18')} · ${list.length}</strong>${tools}<button onclick="${watched?'go(3)':'go(0,19)'}">${watched?t(3):t(19)} →</button></div>${results||row(t(52))}`
 }
 function searchMarket(e){
- filters236=false;demo236=false
+ filters236=false
  marketPage34=0
  e.preventDefault()
  const form=e.target
@@ -299,7 +279,7 @@ function searchMarket(e){
 function marketAside(){
  const all=available18(),limit=data.club.premium?10:5
  return  card(tr('priceTop')+' · '+limit,all.sort((a,b)=>b.price-a.price).slice(0,limit).map(p=>marketRow(p,true,'top')).join(''),13)+
- card(tr('stats'),row(tr('listed18'),all.length)+row(tr('watch'),data.perks.watched.length)+row(tr('offer18'),data.office.bids.length+data.marketplace.lots.filter(l=>l.myBid).length)+row(tr('held22'),money(data.office.account.held)),12)
+ card(tr('stats'),row(tr('listed18'),all.length)+row(tr('offer18'),data.marketplace.lots.filter(l=>l.myBid).length)+row(tr('held22'),money(data.office.account.held)),12)
 }
 function officeAside(){
  switch(page){
@@ -316,10 +296,8 @@ function officeAside(){
 function marketCard35(item){
  const p=item.player
  const specialty=p.specialty===undefined?specialtyFor(p.face||p.id,p.role):p.specialty
- const open=(item.lot?'showLot22':'viewMarket')+'('+item.id+')'
- const watched=data.perks.watched.includes(item.id)
- const bid=data.office.bids.find(b=>b.id===item.id)
- const action=item.lot?item.seller===data.user?tr('open'):tr('offer18'):tr('buy')
+ const open='showLot22('+item.id+')'
+ const action=item.seller===data.user?tr('open'):tr('offer18')
  const stat=(key,value)=>`<div class="stat35"><span>${tr(key)}</span><b>${Math.round(value)}</b><i style="--value:${Math.round(value)*4}%"></i></div>`
  return `<section class="listing37">
  <button class="profile35" onclick="${open}">
@@ -331,10 +309,8 @@ function marketCard35(item){
  ${item.lot?`<div class="bids236"><span>${tr('seller22')} · ${esc(item.seller)}</span><span>До конца ${clock22(item.ends)}</span>
  <strong>${item.leader?tr('leader22')+' · '+esc(item.leader):'Ставок пока нет'}</strong>
  ${item.bidders?.length>1?`<details><summary>Все участники · ${item.bidders.length}</summary>${item.bidders.map(esc).join(', ')}</details>`:''}</div>`:''}
- <div class="trade35"><div><small>${item.lot?(item.leader?'Текущая ставка':tr('opening22')):'DEMO'}</small><b>${money(item.price)}</b></div>
- ${!item.lot&&data.club.premium?`<button class="star35" title="${tr('watch')}" onclick="api('watch',{id:${item.id}})">${watched?'★':'☆'}</button>`:''}
- ${item.lot?'':`<button class="bid35" onclick="offerPlayer(${item.id})" title="${bid?money(bid.amount):tr('offer18')}">${bid?'✓ ':''}${tr('offer18')}</button>`}
- <button onclick="${item.lot?open:'buyPlayer('+item.id+')'}">${action}</button></div></section>`
+ <div class="trade35"><div><small>${item.leader?'Текущая ставка':tr('opening22')}</small><b>${money(item.price)}</b></div>
+ <button onclick="${open}">${action}</button></div></section>`
 }
 
 function leagueArrows(code,g){
@@ -451,7 +427,7 @@ function mountArena142(previous,office=data.office){
   model?.dispose()
   return state
  }
- import('./stadium3d.js?v=248').then(({mount})=>{
+ import('./stadium3d.js?v=281').then(({mount})=>{
   if(!live||!root.isConnected)return
   model=mount(root,office)
   const state=stop()

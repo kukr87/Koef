@@ -186,7 +186,7 @@ function mailPage(){
  const older=contact?.total>letters.length&&letters.length?`<button class="more" onclick="mailLimit126+=50;refreshPanel126()">${tr('more34')} ↓</button>`:''
  const counts={all:letters.length,in:letters.filter(p=>p.author!==data.user).length}
  counts.out=counts.all-counts.in
- return (mailPeer126?'':academyNote181()+tourMail92()+conversations126(conversations))+`<article><h2>${icon(9)}${mailPeer126?esc(mailPeer126):tr('new124')}${mailPeer126?`<button class="back126" onclick="openMail126('')">← ${t(9)}</button>`:''}</h2>
+ return (mailPeer126?'':transferInbox266()+academyNote181()+tourMail92()+conversations126(conversations))+`<article><h2>${icon(9)}${mailPeer126?esc(mailPeer126):tr('new124')}${mailPeer126?`<button class="back126" onclick="openMail126('')">← ${t(9)}</button>`:''}</h2>
  <form class="editor29 compose124" onsubmit="submitData(event,'post')">
  <label>${tr('to124')}<input name="target" required maxlength="16" placeholder="${t(48)}" value="${esc(recipient)}" ${mailPeer126?'readonly':''} oninput="recipient=this.value"></label>
  ${referenceTools124()}
@@ -196,9 +196,9 @@ function mailPage(){
  ${letters.map(letter124).join('')}<div class="empty124" ${counts[mailFilter124]?'hidden':''}>${row(t(52))}</div>${older}</article>`:''}`
 }
 function markRead19(){
- if(page!==9||!data.social?.unread||document.hidden)return
+ if(page!==9||!data.social?.personalUnread||document.hidden)return
  const lastID=data.posts.filter(p=>p.target===data.user).at(-1)?.id
- if(lastID)setTimeout(()=>{if(!busy&&page===9&&data.social?.unread)api('readMail',{lastID})},80)
+ if(lastID)setTimeout(()=>{if(!busy&&page===9&&data.social?.personalUnread)api('readMail',{lastID})},80)
 }
 
 function socialIcons126(){

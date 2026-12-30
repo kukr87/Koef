@@ -109,6 +109,7 @@ function settle(db,now){
      }
      const morale=require('./transferSpirit')
      settleShares(db,lot)
+     require('./transferMail').create(db,leader,'auction',id,ends,price,{...p,id:newId,face:p.face||player},num)
      morale.sold(db,seller,id,ends)
      morale.purchase(db,leader,'auction',id,ends,p.temper)
      db.prepare('UPDATE auctions SET closed=1,playerName=? WHERE id=?').run(p.name,id)
@@ -163,7 +164,7 @@ function view(db,user,manager,now){
        const {name:fullName,num,age,days,xp,fitness,stamina,role,face,specialty,temper,pay,total}=p
        return {style255:styles[p.id],lot:lot?.id,publicId:p.publicId,name:fullName,num,age,days,xp,fitness,stamina,role,face,specialty,temper,pay,total}
      })
-     visitor={clubId:directory.club(db,name),name,players,look:JSON.parse(db.prepare('SELECT appearance FROM clubs WHERE owner=?').get(name)?.appearance||'null')}
+     visitor={clubId:directory.club(db,name),name,players,look:require('./managerLook')(db,name,db.prepare('SELECT appearance FROM clubs WHERE owner=?').get(name)?.appearance)}
    }
  }
  const ids=Object.fromEntries([...team(user)].map(([local,p])=>[local,p.publicId]))

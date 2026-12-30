@@ -40,8 +40,16 @@ const logo=()=>`<button class="logo" onclick="go(0)"><img src="${document.queryS
 const navOrder=[0,2,3,4,5,6,7,8,9,1,10]
 const menus=[[0,11,12,13,14,15,91,16,17,18,19,20],[1,73,72],[21,84,89,82,92],[3],[4,76],[45,46,78],[6],[22],[8],[83,9],[10,91,90,24,25]]
 let orderOrigin117
+let pendingDesign281=null
+const fabric281=new Image()
+fabric281.src='/jersey190.webp?v=191'
+const shirtReady281=fabric281.decode?.().catch(()=>{})
 function go(s,p=s===9?9:menus[s]?.[0],leagueView=null){
  if(!data.user)return
+ if(pendingDesign281&&[11,16,22].includes(p)){
+  pendingDesign281.route=[s,p,leagueView]
+  return
+ }
  if([10,90,91].includes(p))s=10
  if(s===2&&p===82&&!data.club.premium)return
  if(p===25){if(confirm(t(64)))api('logout');return}
@@ -131,7 +139,7 @@ if(page===22&&data.coach.live&&(!currentDemo()||currentDemo().key&&finished47(cu
 }
 flag=nationFlag(data.office.country)
 menus[5]=[45,46,78,...data.social.boards.map(b=>999+b.id)]
-app.innerHTML=`${ad()}<header><div class="top">${logo()}<div class="team">${badge(0)}<div>${esc(data.club.title||'Northbridge FC')}<small>${division(data.office.sponsor.division)} <i></i> ${flag} ${t(27)}</small></div></div><div id="beacon16"></div><div class="status"><u></u>${t(29)} <b id="online">${data.online}</b><i></i>${icon(15)} ${t(30)} <b>${season48()}</b>${languagePicker()}</div></div>
+app.innerHTML=`${ad()}<header><div class="top">${logo()}<div class="team">${badge(0)}<div><span>${esc(data.club.title||'Northbridge FC')}</span><small>${division(data.office.sponsor.division)} <i></i> ${flag} ${t(27)}</small></div></div><div id="beacon16"></div><div class="status"><u></u>${t(29)} <b id="online">${data.online}</b><i></i>${icon(15)} ${t(30)} <b>${season48()}</b>${languagePicker()}</div></div>
 ${navigation126('top')}</header>
 <main class="${[11,86].includes(page)?'squadLayout':page===85?'report38':''}"><aside><article><h3>${section===9?labels[9][lang]:sidebarSection===0?t(31):section===5?tr('board19'):section===10?t(63):t(section)}</h3>${(section===5?[45,87,88,...menus[5].slice(3).sort((a,b)=>+subscribed(b)-subscribed(a))]:menus[sidebarSection]).map(p=>`<button class="option ${page===p||page===77&&p===21?'active':''}" ${p===82?lock33():''} onclick="go(${sidebarSection},${p})">${icon(p===90?0:p===91?10:p)}${p===83?t(83)+count19(data.academyLetter&&!data.academyLetter.opened?1:0):p===90?accountLabel130():p===91?t(10):section===10&&p===10?t(63):t(p)}${section===5&&subscribed(p)?" ★":""}<em>${p===82&&!data.club.premium?icon(1):'›'}</em></button>`).join('')}</article>
 ${page===81&&data.marketplace.visitor?visitorMenu170():''}
@@ -172,8 +180,10 @@ function refreshLeague120(view){
 }
 function submitData(e,a){e.preventDefault();api(a,Object.fromEntries(new FormData(e.target)))}
 async function api(action,fields={}){
+const design=['kit','stadiumStyle'].includes(action)
+if(design)pendingDesign281??={}
 if(busy){
-  if((busy==='check'||busy==='readMail')&&action!=='check')setTimeout(()=>api(action,fields),100)
+  if((design||busy==='check'||busy==='readMail')&&action!=='check')setTimeout(()=>api(action,fields),100)
   return
 }
 busy=action
@@ -181,7 +191,7 @@ const requestedView=viewedLeague119
 const drafts=['vote','reply','publish'].includes(action)?
   [...document.querySelectorAll('.press [name=msg],.press [name=subject]')].filter(el=>!(action==='publish'&&el.name==='subject')&&el.id!==(action==='publish'?'newsDraft':action==='reply'?'reply'+fields.id:'')).map(el=>[el.id,el.value]):[]
 try{
-const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,nominees255:page===92,academyInbox:page===83,profilePage:page===10,friendsPage:page===8,friendStreams:page===22&&data.user&&data.schedule?Object.values(watched34()).filter(g=>g.friend&&g.at<=Date.now()+clockDelta22).map(g=>g.friend):[],mailPage:page===9,mailPeer:mailPeer126,mailLimit:mailLimit126,worldPage:[21,84].includes(page),wealthCountry:page===77?nationCode:null,leaguePage235:page===12,leagueView:page===12||visitingLeague170()?viewedLeague119:null,tourPage:needTours112(page)||[72,22].includes(page)||!!selectedFixture34?.startsWith('private-')||action==='answerTournament',viewOwner:visit22,thread:currentThread,branch:branch39(page),preview:previewGift,ref:new URLSearchParams(location.search).get('ref')||'',...fields})})
+const r=await fetch('/api',{method:'POST',keepalive:design,headers:{'Content-Type':'application/json'},body:JSON.stringify({action,nominees255:page===92,academyInbox:page===83,profilePage:page===10,friendsPage:page===8,friendStreams:page===22&&data.user&&data.schedule?Object.values(watched34()).filter(g=>g.friend&&g.at<=Date.now()+clockDelta22).map(g=>g.friend):[],mailPage:page===9,transferLimit:transferLimit266,mailPeer:mailPeer126,mailLimit:mailLimit126,worldPage:[21,84].includes(page),wealthCountry:page===77?nationCode:null,leaguePage235:page===12,leagueView:page===12||visitingLeague170()?viewedLeague119:null,tourPage:needTours112(page)||[72,22].includes(page)||!!selectedFixture34?.startsWith('private-')||action==='answerTournament',viewOwner:visit22,thread:currentThread,branch:branch39(page),preview:previewGift,ref:new URLSearchParams(location.search).get('ref')||'',...fields})})
 const d=await r.json()
 if(d.denied)return alert(d.denied)
 if(d.stop){
@@ -202,7 +212,7 @@ if(action==='logout'||(action==='post'&&page===9&&fields.msg===mailDraft124)){
  else mailPeer126=d.social.mail?.peer||fields.target
  recipient=mailPeer126;mailFilter124='all'
 }
-if(action==='logout'){query18=null;filters236=true;demo236=false;visit22='';currentThread=0;recipient='';localStorage.out=1;draftLook=null;section=page=0}
+if(action==='logout'){query18=null;filters236=true;visit22='';currentThread=0;recipient='';localStorage.out=1;draftLook=null;section=page=0}
 if(d.user)delete localStorage.out
 if(action==='check'&&section===5&&document.querySelector('.entry30:not([hidden]),.editor29 textarea:valid,.start29:not([hidden])'))return
 if(action==='check'&&(page===12||visitingLeague170())&&d.user&&d.social?.invitations.length===data.social?.invitations.length&&d.social?.unread===data.social?.unread&&d.user===data.user){
@@ -212,7 +222,8 @@ if(action==='check'&&(page===12||visitingLeague170())&&d.user&&d.social?.invitat
   }
 }else if(action==='check'&&document.querySelector('input:focus,textarea:focus,select:focus,.press textarea:valid,.press input:valid'))return
 if(d.user&&d.user===data.user&&!d.club.medals)d.club.medals=data.club.medals
-const refresh=(page===92&&JSON.stringify(data.office?.nominees)!==JSON.stringify(d.office?.nominees))||((page===12||visitingLeague170())&&JSON.stringify(d.office?.news235)!==JSON.stringify(data.office?.news235))||(page===14&&(d.coach?.next!==data.coach?.next||JSON.stringify(d.coach?.week)!==JSON.stringify(data.coach?.week)))||(page===10&&d.club?.medals?.count!==data.club?.medals?.count)||(page===0&&data.club?.rename?.allowed!==d.club?.rename?.allowed)||(page===9&&JSON.stringify(data.social?.mail)!==JSON.stringify(d.social?.mail))||(page===12&&JSON.stringify(data.office?.groupView)!==JSON.stringify(d.office?.groupView))||(needTours112(page)&&!data.tour?.list&&!!d.tour?.list)||(page===15&&JSON.stringify([data.schedule?.dates,data.schedule?.queues])!==JSON.stringify([d.schedule?.dates,d.schedule?.queues]))||(page===17&&JSON.stringify(data.office?.contracts)!==JSON.stringify(d.office?.contracts))||([0,10,12,13,15,72,79,80].includes(page)&&JSON.stringify(data.schedule?.orderable)!==JSON.stringify(d.schedule?.orderable))||([12,13].includes(page)&&JSON.stringify(data.schedule?.rankings)!==JSON.stringify(d.schedule?.rankings))||d.social?.unread!==data.social?.unread||([72,9,22].includes(page)&&JSON.stringify(data.tour)!==JSON.stringify(d.tour))||notices79(d)!==notices79(data)||(page===22&&data.schedule?.games?.find(g=>g.live)?.live.minute!==d.schedule?.games?.find(g=>g.live)?.live.minute)||(page===22&&data.coach?.live?.key!==d.coach?.live?.key)||(page===15&&JSON.stringify(data.schedule?.games)!==JSON.stringify(d.schedule?.games))||([3,11,19,81].includes(page)&&JSON.stringify([data.marketplace?.lots,data.marketplace?.visitor,data.squad])!==JSON.stringify([d.marketplace?.lots,d.marketplace?.visitor,d.squad]))||d.social?.unread!==data.social?.unread||d.social?.invitations.length!==data.social?.invitations.length||
+const appearance281=x=>JSON.stringify([x.club?.colors,x.club?.patterns,x.office?.decor,x.office?.levels])
+const refresh=([0,11,16].includes(page)&&appearance281(data)!==appearance281(d))||(page===9&&JSON.stringify(data.social?.transfers)!==JSON.stringify(d.social?.transfers))||(page===92&&JSON.stringify(data.office?.nominees)!==JSON.stringify(d.office?.nominees))||((page===12||visitingLeague170())&&JSON.stringify(d.office?.news235)!==JSON.stringify(data.office?.news235))||(page===14&&(d.coach?.next!==data.coach?.next||JSON.stringify(d.coach?.week)!==JSON.stringify(data.coach?.week)))||(page===10&&d.club?.medals?.count!==data.club?.medals?.count)||(page===0&&data.club?.rename?.allowed!==d.club?.rename?.allowed)||(page===9&&JSON.stringify(data.social?.mail)!==JSON.stringify(d.social?.mail))||(page===12&&JSON.stringify(data.office?.groupView)!==JSON.stringify(d.office?.groupView))||(needTours112(page)&&!data.tour?.list&&!!d.tour?.list)||(page===15&&JSON.stringify([data.schedule?.dates,data.schedule?.queues])!==JSON.stringify([d.schedule?.dates,d.schedule?.queues]))||(page===17&&JSON.stringify(data.office?.contracts)!==JSON.stringify(d.office?.contracts))||([0,10,12,13,15,72,79,80].includes(page)&&JSON.stringify(data.schedule?.orderable)!==JSON.stringify(d.schedule?.orderable))||([12,13].includes(page)&&JSON.stringify(data.schedule?.rankings)!==JSON.stringify(d.schedule?.rankings))||d.social?.unread!==data.social?.unread||([72,9,22].includes(page)&&JSON.stringify(data.tour)!==JSON.stringify(d.tour))||notices79(d)!==notices79(data)||(page===22&&data.schedule?.games?.find(g=>g.live)?.live.minute!==d.schedule?.games?.find(g=>g.live)?.live.minute)||(page===22&&data.coach?.live?.key!==d.coach?.live?.key)||(page===15&&JSON.stringify(data.schedule?.games)!==JSON.stringify(d.schedule?.games))||([3,11,19,81].includes(page)&&JSON.stringify([data.marketplace?.lots,data.marketplace?.visitor,data.squad])!==JSON.stringify([d.marketplace?.lots,d.marketplace?.visitor,d.squad]))||d.social?.unread!==data.social?.unread||d.social?.invitations.length!==data.social?.invitations.length||
  (d.user&&((section===5||section===8)&&JSON.stringify([data.social,data.friends?.map(f=>[f.name,f.news])])!==JSON.stringify([d.social,d.friends.map(f=>[f.name,f.news])])||
  ((page===84||page===0)&&JSON.stringify(data.releases)!==JSON.stringify(d.releases))||section===2&&JSON.stringify([data.office?.world,data.office?.seats,data.office?.regions])!==JSON.stringify([d.office.world,d.office.seats,d.office.regions])||
  section===4&&JSON.stringify(data.office?.missions)!==JSON.stringify(d.office.missions)))||(d.user&&data.office&&(d.office.roof!==data.office.roof||d.office.capacity!==data.office.capacity||data.office.count!==d.office.count||d.perks.balance!==data.perks.balance))||(page===14&&data.coach?.next!==d.coach?.next)||(page===0&&JSON.stringify(data.releases)!==JSON.stringify(d.releases))||(page===73&&JSON.stringify(data.participants)!==JSON.stringify(d.participants))||data.user!==d.user||d.club?.premium!==data.club?.premium||data.perks?.month!==d.perks?.month||
@@ -226,6 +237,7 @@ if(d.club){
  if(action==='crest'&&d.supportsCrests)localStorage.removeItem('crest83:'+d.user)
  restoreCrest83(d)
 }
+if(!data.user&&d.user)await shirtReady281
 data=d
 if(d.user&&action==='check')header235()
 if(d.club?.staff){
@@ -271,9 +283,16 @@ for(const [id,value] of drafts){
 }
 
 if(['list','raise','delist','buy','watch','bid'].includes(action))document.querySelectorAll('.customDialog[open]').forEach(box=>box.close())
-if(['newTournament','inviteTournament','answerTournament','list','raise','delist','scout','friend','accept','buy','location','hire','build','roof','bid','schedule','order','club','crest','kit','train','boost'].includes(action)){document.querySelector('.customDialog')?.close();savedNotice()}
+if(['newTournament','inviteTournament','answerTournament','list','raise','delist','scout','friend','accept','buy','location','hire','build','roof','bid','schedule','order','club','crest','kit','stadiumStyle','train','boost'].includes(action)){document.querySelector('.customDialog')?.close();savedNotice()}
 }catch(e){console.error(e);if(action!=='check')alert(t(65))}
-finally{busy=false}
+finally{
+ busy=false
+ if(design){
+  const route=pendingDesign281?.route
+  pendingDesign281=null
+  if(route)go(...route)
+ }
+}
 }
 render()
 let pending29=location.hash.match(/^#(club|player|player-id|match|market-player|lot|youth)\/([1-9]\d{0,14})$/)

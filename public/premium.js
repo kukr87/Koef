@@ -90,15 +90,8 @@ Object.assign(dictionary,{
 })
 function purchasedPlayer({id,price}){
   const player=basePlayer(id+1000000)
-  return {...player,name:listings[id-1].name,purchase:price,specialty:specialtyFor(player.id,player.role)}
+  return {...player,name:playerName(id+1000000),purchase:price,specialty:specialtyFor(player.id,player.role)}
 }
-function buyPlayer(id){
-  const p=listings[id-1]
-  if(confirm(tr('buy')+' '+p.name+' · '+money(p.price)+'?'))api('buy',{id})
-}
-const listings=Array.from({length:60},(_,i)=>{
-  return {id:i+1,name:playerName(i+1000001),price:marketPrice(i+1)}
-})
 function pitch(opponent){
   const team=mySheet()
   if(team.lineup.some(id=>!id))return row(t(11)+' < 11')

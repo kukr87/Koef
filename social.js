@@ -68,7 +68,7 @@ function social(db,user,req,now){
  UNION ALL SELECT author,created,'thread',subject FROM threads
  UNION ALL SELECT owner,started,'scout',scout FROM scouting
  ) WHERE author IN (SELECT name FROM friends WHERE owner=?) ORDER BY time DESC LIMIT 40`,user)
- return {boards,createdBoard,invitations,sent,threads,opened,discussion,feed,unread}
+ return {personalUnread:unread,boards,createdBoard,invitations,sent,threads,opened,discussion,feed,unread}
 }
 module.exports={setup,social}
 function mailThreads126(db,user,contact,limit){

@@ -38,4 +38,3 @@ main.orderPage22{display:grid;width:min(96%,1420px);grid-template-columns:minmax
 .young27 .meter>div{font-size:11px}
 .count27{transform-origin:448px 267px;animation:bill27 1.3s ease-in-out infinite}
 @keyframes bill27{0%,100%{transform:rotate(0)}45%{transform:translate(10px,2px) rotate(13deg)}}
-@media(prefers-reduced-motion:reduce){.count27{animation:none}}
