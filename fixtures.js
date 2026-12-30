@@ -34,14 +34,15 @@ function calendar(kickoff,time,zone="UTC"){
  const origin=kickoff-6*week-2*day
  // Start the season at UTC midnight before the first local kickoff in any country.
  const boundary=Math.floor(origin/day)*day
- const offset=Math.max(0,Math.floor((time-boundary)/season))
+ const reset=require('./gameClock').origin(kickoff)
+ const offset=Math.max(reset?reset.number-8:0,Math.floor((time-boundary)/season))
  const start=boundary+offset*season
  const kickoffDay=origin+offset*season
  const number=8+offset
  const ring=[13,12,11,10,9,8,7,6,5,4,3,2,1,14,15]
  const rounds=Array.from({length:30},(_,i)=>({round:i+1,opponent:ring[i%15],fixture:"league-"+number+"-"+(i+1),at:localInstant(kickoffDay+Math.floor(i/2)*week+i%2*4*day,zone)}))
  const tuesdays=Array.from({length:15},(_,i)=>({at:localInstant(kickoffDay+i*week+2*day,zone),fixture:"cup-"+number+"-"+(128>>(i-6)),cup:i>=6&&i<14?128>>(i-6):0}))
- return {zone,number,start,breakStart:start+playing,breakEnd:start+season,rounds,tuesdays}
+ return {zone,number,...(reset?{restart:reset.revision}:{}),start,breakStart:start+playing,breakEnd:start+season,rounds,tuesdays}
 }
 function freeSlot(db,user,at,kickoff,visiting=false){
  const cal=calendar(kickoff,at,zoneOf(db,user))
@@ -175,7 +176,7 @@ module.exports={orderWindow,freeSlot,homeColor,awayColor,lineup,zoneOf,setup,man
 // Only qualified fixtures count toward the three upcoming matches.
 function orderWindow(db,user,now,cal){
  const state=JSON.parse(db.prepare('SELECT state FROM coaching WHERE owner=?').get(user)?.state||'{}')
- const games=cal.rounds.filter(g=>cal.number!==8||g.round>=13)
+ const games=cal.rounds.filter(g=>cal.restart||cal.number!==8||g.round>=13)
  if(!state.eliminated?.[cal.number]){
   const cup=cal.tuesdays.find(g=>g.cup&&!state.appearances?.[cal.number+'-cup'+g.cup])
   if(cup)games.push(cup)

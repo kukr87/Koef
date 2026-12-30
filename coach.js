@@ -185,6 +185,7 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
    }
    if(publicView)require("./reports").save(db,JSON.stringify([user,key]),crew,publicView,attendanceInfo)
    const game={at,formation,zones:order?.zones,lineup,changes,score,index,crew,opponent,...summary}
+   if(order)game.plan={formation,zones:order.zones,lineup,bench:order.bench,moves:order.moves,effort:order.effort,tactic:order.tactic,subs,captain:order.captain,taker:order.taker}
    if(publicView&&db.prepare("SELECT 1 FROM sqlite_master WHERE name='awardGames'").get()){
     const trainer=trainer255||JSON.parse(get('SELECT staff FROM clubPeople WHERE owner=?')?.staff||'[]')[0]
     const ids=Object.fromEntries(all('SELECT id,local FROM playerRef WHERE owner=?').map(p=>[p.local,p.id]))
@@ -233,7 +234,8 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
      entry.energy=stamina
    })
  }
- const firstGame=fixtures.calendar(kickoff,kickoff,zone).rounds[12].at
+ const reset=require('./gameClock').origin(kickoff)
+ const firstGame=fixtures.calendar(kickoff,kickoff,zone).rounds[reset?0:12].at
  let processed=state.lastFixture??Math.max(firstGame-1,(profile?.joined||0)-1,Math.min(now,state.next)-7*dayMS)
  function atTime(at){
    const active=fixtures.calendar(kickoff,at,zone)

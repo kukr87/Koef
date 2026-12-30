@@ -5,6 +5,7 @@ function setup(db){
     CREATE TABLE IF NOT EXISTS releases(id INTEGER PRIMARY KEY,author TEXT,body TEXT,created INTEGER);
     CREATE TABLE IF NOT EXISTS replies(id INTEGER PRIMARY KEY,release INTEGER,author TEXT,body TEXT,created INTEGER);
     CREATE TABLE IF NOT EXISTS votes(release INTEGER,author TEXT,value INTEGER,PRIMARY KEY(release,author));
+    CREATE TABLE IF NOT EXISTS lineupPresets(owner TEXT,title TEXT,plan TEXT,PRIMARY KEY(owner,title));
     CREATE TABLE IF NOT EXISTS orders(owner TEXT,fixture TEXT,plan TEXT,PRIMARY KEY(owner,fixture));
     CREATE TABLE IF NOT EXISTS calendar(season INTEGER PRIMARY KEY,kickoff INTEGER);
   `)
@@ -31,7 +32,13 @@ function community(db,user,premium,bot,request,now,chatKey='#league',visitor=nul
       if(!Array.isArray(lineup)||!Array.isArray(request.bench)||!require('./tournaments').canOrder(db,user,fixture,now,[...lineup,...request.bench]))return invalid
     }
   }
-  if(action==='order'){
+  const presets=()=>all('SELECT title,plan FROM lineupPresets WHERE owner=? ORDER BY rowid DESC',user).map(r=>({title:r.title,plan:JSON.parse(r.plan)}))
+  const title=typeof request.title==='string'?request.title.trim():''
+  if(action==='removePreset'){
+    run('DELETE FROM lineupPresets WHERE owner=? AND title=?',user,title)
+    return {presets:presets()}
+  }
+  if(action==='order'||action==='savePreset'){
     if(bot||!formations.includes(formation)||!Array.isArray(lineup)||lineup.length!==11||new Set(lineup).size!==11)return invalid
     const squad=all('SELECT id,removed FROM squad WHERE owner=?',user)
     const {captain,taker}=request
@@ -43,6 +50,11 @@ function community(db,user,premium,bot,request,now,chatKey='#league',visitor=nul
       if(!engine.valid(plan)||bench.some(id=>id!==null&&(!Number.isSafeInteger(id)||id<1)))return invalid
     }
     if([...lineup,...(plan.bench||[]).filter(Boolean)].some(n=>!Number.isSafeInteger(n)||n<1||(n>35&&!squad.some(r=>r.id===n))||squad.some(r=>r.id===n&&r.removed)))return invalid
+    if(action==='savePreset'){
+      if(!title||title.length>40||!plan.bench)return invalid
+      run('INSERT OR REPLACE INTO lineupPresets VALUES(?,?,?)',user,title,JSON.stringify(plan))
+      return {presets:presets()}
+    }
     run('INSERT OR REPLACE INTO orders VALUES(?,?,?)',user,fixture,JSON.stringify(plan))
   }
   if(action==='publish'||action==='reply'){
@@ -77,6 +89,6 @@ function community(db,user,premium,bot,request,now,chatKey='#league',visitor=nul
   const leagueChat=all("SELECT id,author,msg,time FROM posts WHERE target=? ORDER BY id DESC LIMIT 80",chatKey)
   const authors=new Set([...leagueChat,...posts,...posts.flatMap(p=>p.replies)].map(r=>r.author))
   const faces=Object.fromEntries([...authors].map(name=>[name,require('./managerLook')(db,name,get('SELECT appearance FROM clubs WHERE owner=?',name)?.appearance)]))
-  return {orders:Object.fromEntries(all('SELECT * FROM orders WHERE owner=?',user).map(o=>[o.fixture,JSON.parse(o.plan)])),releases,visitorReleases,order:readOrder('league-8-13'),cupOrder:readOrder('cup-8-64'),kickoff,participants,leagueChat,faces}
+  return {presets:presets(),orders:Object.fromEntries(all('SELECT * FROM orders WHERE owner=?',user).map(o=>[o.fixture,JSON.parse(o.plan)])),releases,visitorReleases,order:readOrder('league-8-13'),cupOrder:readOrder('cup-8-64'),kickoff,participants,leagueChat,faces}
 }
 module.exports={setup,community}

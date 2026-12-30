@@ -85,12 +85,17 @@ function meter(key,value){
   const blocks=Array.from({length:25},(_,i)=>`<span class="${i<value?'lit':''}"></span>`).join('')
   return `<div class="meter"><div>${tr(key)}<b>${value}<sup> / 25</sup></b></div><span class="segments" aria-hidden="true">${blocks}</span></div>`
 }
+function nationBackdrop296(p){
+ const code=p.nationality
+ if(!Object.hasOwn(countries,code))return ''
+ return `<span class="country296" aria-hidden="true" data-nation="${code}"><img alt="" src="/flags/${code}.svg"></span>`
+}
 function playerCard(p){
   return `<div class="profile38">
     <header><div><h4>${esc(p.name)} ${medal257(p)}</h4><span>${position(p)} ${nation261(p,true)}</span></div>
       <div class="traits39">${specialtyBadge(p)}<b title="${tr('total')}" aria-label="${tr('total')} ${p.total}">${p.total}</b></div>
     </header>
-    <div class="photo">${portrait(p.face||p.id,p.num,false,null,'roster',shirt45({name:p.bot?'BOT':teams[0]},p.role),p)}</div>
+    <div class="photo">${nationBackdrop296(p)}${portrait(p.face||p.id,p.num,false,null,'roster',shirt45({name:p.bot?'BOT':teams[0]},p.role),p)}</div>
     <div class="skills">${skillKeys.map((k,i)=>meter(k,p.skills[i])).join('')}</div>
     <div class="bio">
       <div class="facts39">${p.bot?"BOT":copyId34(p.publicId)}
@@ -191,6 +196,7 @@ function fixtures(p,firstSeason=8){
   const games=Object.entries(data.coach.records).filter(([k,g])=>g.score&&g.minutes?.[p.id]&&+k.split('-')[0]>=firstSeason).sort((a,b)=>b[1].at-a[1].at).map(([key,g])=>({
     fixture:key.replace(/^(\d+)-(league|cup)(\d+)$/,(_,s,c,r)=>c+'-'+s+'-'+r+(c==='league'?'-0':'')),club:0,season:+key.split('-')[0],opponent:g.opponent,score:g.score.join(' : '),scored:g.goals.filter(id=>id===p.id).length,assisted:g.assists.filter(id=>id===p.id).length,stars:g.stars[p.id]||0,cup:!!g.index
   }))
+  if(data.schedule.restart)return games
   for(let season=8;season>=Math.max(firstSeason,8-(p.age-16));season--){
     const club=season===8?0:season>=6?6:8
     const rng=randomFor(103*season+club)

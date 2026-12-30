@@ -84,11 +84,11 @@ function handle(db,actor,q,validTitle){
    check(run('UPDATE complaints139 SET closedBy=?,closedAt=? WHERE id=? AND closedAt IS NULL',actor,now,id).changes,'Жалоба уже рассмотрена')
    return view()
  }
- const required=new Map([['role',3],['premium',3],['maintenance',3],['seasonClock',3],['warn',1],['ban',scope==='game'?2:1],['club',2],['player',2],['delete',2],['cash',2],['reverse',2],['refund',2]])
+ const required=new Map([['role',3],['premium',3],['maintenance',3],['seasonClock',3],['seasonStart',3],['warn',1],['ban',scope==='game'?2:1],['club',2],['player',2],['delete',2],['cash',2],['reverse',2],['refund',2]])
  check(required.has(op)&&rank>=required.get(op),'Недостаточно прав')
  check(typeof reason==='string'&&reason.trim().length>=3&&reason.length<=300,'Укажите причину')
  const m=manager
- if(op!=='maintenance'&&op!=='seasonClock'){
+ if(op!=='maintenance'&&op!=='seasonClock'&&op!=='seasonStart'){
   check(m,'Менеджер не найден')
   check(rank===3||levels.indexOf(role(db,m))<rank,'Нельзя изменять равную или старшую роль')
   if(['role','ban','warn'].includes(op))check(m!==actor,'Нельзя применить к себе')
@@ -113,7 +113,13 @@ function handle(db,actor,q,validTitle){
    detail.complaint=report.id
    detail.post=report.post
   }
-  if(op==='seasonClock'){
+  if(op==='seasonStart'){
+   check(Number.isSafeInteger(q.number)&&q.number>=1&&q.number<=999&&Number.isSafeInteger(q.revision),'Укажите номер сезона от 1 до 999')
+   check(q.confirm===String(q.number),'Подтвердите номер сезона')
+   const first=require('./seasonRestart')(db,q.number+7,q.revision,now)
+   check(first,'Состояние сезона изменилось. Обновите панель.')
+   Object.assign(detail,{number:q.number,first})
+  }else if(op==='seasonClock'){
    check(require('./gameClock').toggle(db,q.paused,q.revision),'Состояние сезона изменилось. Обновите панель.')
    detail.paused=q.paused
    detail.wall=Date.now()
@@ -142,8 +148,9 @@ function handle(db,actor,q,validTitle){
    else run('INSERT OR REPLACE INTO blocks129 VALUES(?,?,?,?)',m,scope,amount===-1?forever:now+amount*day,reason)
   }else if(op==='cash'){
    const before=balance(m)
-   check(Number.isSafeInteger(amount)&&amount!==0&&before+amount>=0&&before+amount<=1e9,'Итоговый бюджет должен быть от 0 до 1 млрд')
+   check(Number.isSafeInteger(amount)&&amount!==0&&before+amount>=-require('./budget').limit&&before+amount<=1e9,'Итоговый бюджет должен быть от −10 млн до 1 млрд')
    detail.before=before;ledger(amount)
+   require('./budget').observe(db,m,now,before+amount+market.finance(db,m).held)
   }else if(op==='club'){
    check(validTitle(q.title,m)&&[q.stadium,q.fans].every(v=>typeof v==='string'&&v.trim()&&v.length<=36),'Проверьте название клуба на латинице, стадион и фан-клуб')
    detail.before=get('SELECT title,stadium,fans FROM clubPeople LEFT JOIN clubs USING(owner) WHERE owner=?',m)

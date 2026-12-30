@@ -19,7 +19,7 @@ test('retired monthly bonus, training, transfers, tournament and inactivity rule
     assert.ok(apply("watch",{id:1},premium).error)
     assert.ok(apply("buy",{id:1},premium).error)
   }
-  assert.equal(apply("check").balance,12450000)
+  assert.equal(apply("check").balance,10000000)
   const training=apply('train',{...pick,intensity:100},false).training
   assert.equal(training.finish,undefined)
   const finish=apply('check').training.finish

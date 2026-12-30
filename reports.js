@@ -56,7 +56,9 @@ const rankingCache=new WeakMap()
 function rankings(db,user,cal,seat,now){
  const {currentRound26,teamStars107,cupEvents107}=require('./public/competition')
  const round=currentRound26(cal),stars={},cup={}
- if(!rankingCache.has(db))rankingCache.set(db,new Map())
+ if(!rankingCache.has(db)||rankingCache.get(db).restart!==cal.restart){
+  rankingCache.set(db,Object.assign(new Map(),{restart:cal.restart}))
+ }
  const cache=rankingCache.get(db)
  function cached(key,load){
   if(cache.size>2048)cache.clear()

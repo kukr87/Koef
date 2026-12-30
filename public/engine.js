@@ -1,5 +1,6 @@
 // Pure match model. The same seed and team sheets reproduce the whole broadcast.
 const MatchEngine=(()=>{
+ const maxSubs=3
  const {randomFor:random}=typeof module==='undefined'?{randomFor}:require('./progression')
  const {slotsFor:slots}=typeof module==='undefined'?{slotsFor}:require('./drills')
  const {basePlayer:initialPlayer,specialtyFor:specialty}=typeof module==='undefined'?{basePlayer,specialtyFor}:require('./progression')
@@ -53,7 +54,7 @@ const MatchEngine=(()=>{
    if(!Array.isArray(bench)||bench.length!==6||new Set([...lineup,...bench.filter(Boolean)]).size!==11+bench.filter(Boolean).length)return false
    if(!Number.isInteger(tactic)||tactic<0||tactic>5||![0,1,2].includes(effort))return false
    if(!Array.isArray(moves)||moves.length!==11||!moves.every((m,i)=>positions[i].moves.includes(m)))return false
-   if(!Array.isArray(subs)||subs.length>5)return false
+   if(!Array.isArray(subs)||subs.length>maxSubs)return false
    const used=new Set()
    return subs.every(s=>{
      if(!s||!lineup.includes(s.out)||!s.in||!bench.includes(s.in)||used.has(s.in)||used.has(s.out)||!Number.isInteger(s.minute)||s.minute<1||s.minute>90||![0,1,2,3].includes(s.when))return false
@@ -512,7 +513,7 @@ const MatchEngine=(()=>{
        const available=id=>id&&!used[side].has(id)
        function change(out,id,reason){
          const i=t.lineup.indexOf(out)
-         if(i<0||!available(id)||t.dismissed?.includes(out))return
+         if(used[side].size>=maxSubs||i<0||!available(id)||t.dismissed?.includes(out))return
          used[side].add(id)
          t.lineup[i]=id
          if(t.taker===out)t.taker=id
@@ -691,6 +692,6 @@ const MatchEngine=(()=>{
    if(finished)summary.stats.forEach((s,i)=>s.departed=departed[i])
    return {sides,log,score:log.at(-1).score,attempts,...summary}
  }
- return {venue,penaltyChance,shootout,conversion,coachTemper,touchline,upsetSide,finishingPool,yellowTarget,specialtyPool,xpChance,moodAfter,experienceGain,scheduledFraction,weatherAt,temperatureAt,setWeather,matchSkills,redLimit,stoppage,counterLevel,tacticLevel,centerPercent,directionBonus,counterQuota,playerStars,midfield,standard,rival,playedMinutes,injuryRisk,recoveryHours,layout,valid,rate,preview,simulate,atMinute,share}
+ return {maxSubs,venue,penaltyChance,shootout,conversion,coachTemper,touchline,upsetSide,finishingPool,yellowTarget,specialtyPool,xpChance,moodAfter,experienceGain,scheduledFraction,weatherAt,temperatureAt,setWeather,matchSkills,redLimit,stoppage,counterLevel,tacticLevel,centerPercent,directionBonus,counterQuota,playerStars,midfield,standard,rival,playedMinutes,injuryRisk,recoveryHours,layout,valid,rate,preview,simulate,atMinute,share}
 })()
 if(typeof module!=='undefined')module.exports=MatchEngine

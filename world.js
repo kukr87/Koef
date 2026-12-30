@@ -114,7 +114,7 @@ function richestClubs(db,country=null){
    UNION ALL SELECT leader,-price FROM auctions WHERE closed=1 OR closed IS NULL
  ), totals AS (SELECT owner,sum(amount) net FROM movements GROUP BY owner)
  SELECT o.owner,o.country,coalesce(nullif(c.title,''),o.owner) title,
-        12450000+coalesce(t.net,0) balance
+        ${require('./budget').opening}+coalesce(t.net,0) balance
  FROM offices o JOIN users u ON u.name=o.owner
  LEFT JOIN clubPeople c ON c.owner=o.owner
  LEFT JOIN clubControl cc ON cc.owner=o.owner

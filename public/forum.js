@@ -60,7 +60,7 @@ function post29(p,i){
  return `<section class="post29"><div class="author29">
  <a href="#club/${profile.id}" target="_blank" rel="noopener"><span class="face">${portrait(1,0,true,look,'forum'+p.id)}</span><b>${esc(p.author)}</b>
  <small>${badge(0,profile)} ${owner127(p.author)}</small></a>
- <small>${nationFlag(country)} ${nationName(country)}</small><small>${profile.division>1?t(12)+' '+profile.division:t(28)}</small></div>
+ <small>${nationFlag(country)} ${nationName(country)}</small><small>${division(profile.division||1)}</small></div>
  <div class="body29"><header><time>${stamp29(p.time)}</time><span>#${i+1}</span></header><div>${rich29(p.msg,data.social.links)}</div>${complaintButton139(p)}</div></section>`
 }
 function referenceTools124(){

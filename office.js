@@ -1,3 +1,4 @@
+const budget=require('./budget')
 const deals=require('./contracts')
 const countries=require('./public/countries')
 const {randomFor}=require('./public/progression')
@@ -5,7 +6,9 @@ const day=86400000,week=7*day
 function setup(db){
  db.exec(`CREATE TABLE IF NOT EXISTS ledger(owner TEXT,kind TEXT,at INTEGER,amount INTEGER,PRIMARY KEY(owner,kind,at));
  CREATE TABLE IF NOT EXISTS offices(owner TEXT PRIMARY KEY, country TEXT,region TEXT,guest INTEGER,joined INTEGER,division INTEGER DEFAULT 1,place INTEGER DEFAULT 2,cup INTEGER DEFAULT 2);
- CREATE TABLE IF NOT EXISTS clubCity(owner TEXT PRIMARY KEY,country TEXT,city INTEGER);
+`)
+ budget.setup(db)
+ db.exec(`CREATE TABLE IF NOT EXISTS clubCity(owner TEXT PRIMARY KEY,country TEXT,city INTEGER);
  CREATE TABLE IF NOT EXISTS scouting(id INTEGER PRIMARY KEY,owner TEXT,scout INTEGER,country TEXT,region TEXT,started INTEGER,cost INTEGER,chosen INTEGER);
  CREATE TABLE IF NOT EXISTS grades(owner TEXT PRIMARY KEY,levels TEXT);
  CREATE TABLE IF NOT EXISTS staff(owner TEXT PRIMARY KEY,members TEXT);
@@ -71,7 +74,8 @@ function office(db,user,request,now,bot=false,account={net:0,held:0,trades:[]}){
  const demolition=roof&&capacity<150000?-lastRoof.amount/5:0
  const roofTime=Math.max(now,(lastRoof?.at??0)+1)
  const adjustment=()=>account.net+history.reduce((sum,r)=>sum+r.amount,0)-missions.reduce((n,m)=>n+m.cost,0)+grants.reduce((n,g)=>n+g.amount,0)-builds.reduce((n,b)=>n+b.cost,0)
- let available=12450000+adjustment()-get('SELECT coalesce(sum(price),0) n FROM purchases WHERE owner=?').n
+ let available=budget.opening+adjustment()-get('SELECT coalesce(sum(price),0) n FROM purchases WHERE owner=?').n
+ const spending=available+budget.limit
  const released=history.findLast(r=>r.kind==='reserve'&&r.amount>0&&now-r.at<week)
  const excess=available-1e9-(released?.amount||0)
  if(excess>0){
@@ -84,16 +88,16 @@ function office(db,user,request,now,bot=false,account={net:0,held:0,trades:[]}){
    const job=request.job
    const options=request.mode==='sign'&&request.candidate!==undefined
     ?deals.candidates(user,job,profile.country,require('./people').account(db,user).staff?.[job===5?0:job+4]):null
-   const failure=deals.change(db,user,request,now,available,contracts,options)
+   const failure=deals.change(db,user,request,now,spending,contracts,options)
    return failure||office(db,user,{},now,bot,account)
  }
  if(action==='scout'){
    const {scout}=request
    if(![0,1,2].includes(scout)||!Object.hasOwn(countries[profile.country].regions,region)||missions.some(m=>m.scout===scout&&!m.chosen&&!m.declined))return invalid
    const cost=scoutFees[scout]
-   if(cost>available)return {error:6}
-   const result=run('INSERT INTO scouting(owner,scout,country,region,started,cost) VALUES(?,?,?,?,?,?)',scout,profile.country,region,now,cost)
-   missions.unshift({id:result.lastInsertRowid,scout,country:profile.country,region,started:now,cost})
+   if(cost>spending)return {error:6}
+   run('INSERT INTO scouting(owner,scout,country,region,started,cost) VALUES(?,?,?,?,?,?)',scout,profile.country,region,now,cost)
+   return office(db,user,{},now,bot,account)
  }
  for(const m of missions){
    m.finish=m.started+(m.scout===-1?0:week)
@@ -139,7 +143,7 @@ function office(db,user,request,now,bot=false,account={net:0,held:0,trades:[]}){
    if(![0,1,2,3].includes(stand)||!allowed[stand])return invalid
    if(bot||demolition&&request.demolition!==demolition||request.demolition&&!demolition)return invalid
    const cost=costs[stand]
-   if(cost+demolition>available)return {error:6}
+   if(cost+demolition>spending)return {error:6}
    const started=Math.max(now,(builds.at(-1)?.started??0)+1)
    db.exec('SAVEPOINT expandStand')
    try{
@@ -158,7 +162,7 @@ function office(db,user,request,now,bot=false,account={net:0,held:0,trades:[]}){
  const roofAt=tier*50000,roofCost=tier*4000000
  if(action==='roof'){
    if(roof||capacity!==roofAt||bot||request.roofCost!=null&&request.roofCost!==roofCost)return invalid
-   if(available<roofCost)return {error:6}
+   if(spending<roofCost)return {error:6}
    run("INSERT INTO ledger VALUES(?,'roof',?,?)",roofTime,-roofCost)
    return office(db,user,{},now,bot,account)
  }
@@ -175,6 +179,7 @@ function office(db,user,request,now,bot=false,account={net:0,held:0,trades:[]}){
  const regions=db.prepare('SELECT country,region,count(*) n FROM offices LEFT JOIN clubControl ON offices.owner=clubControl.owner WHERE guest=0 AND coalesce(bot,0)=0 GROUP BY country,region').all()
  const activity=db.prepare(`SELECT country,division,count(*) n FROM offices JOIN users ON owner=name
  LEFT JOIN clubControl USING(owner) WHERE guest=0 AND coalesce(bot,0)=0 AND seen>? GROUP BY country,division ORDER BY n DESC,country LIMIT 10`).all(now-45000)
- return {reserve,canWithdraw:!released,history,roof,roofAt,roofCost,demolition,trial,account,available,activity,grades,missions,scoutFees,country:profile.country,region:profile.region,joined:profile.joined,guest:!!profile.guest,regions,sponsor:contract(profile),next,grants,builds,levels,capacity,increments,allowed,sectorSeats,costs,adjustment:adjustment(),fans,count,contracts,members:contracts.filter(c=>c.job!==5).map(c=>c.job),bids:all('SELECT id,amount FROM bids WHERE owner=?')}
+ const debt=profile.guest?null:budget.observe(db,user,now,available+(account.held||0))
+ return {debt,opening:budget.opening,reserve,canWithdraw:!released,history,roof,roofAt,roofCost,demolition,trial,account,available,activity,grades,missions,scoutFees,country:profile.country,region:profile.region,joined:profile.joined,guest:!!profile.guest,regions,sponsor:contract(profile),next,grants,builds,levels,capacity,increments,allowed,sectorSeats,costs,adjustment:adjustment(),fans,count,contracts,members:contracts.filter(c=>c.job!==5).map(c=>c.job),bids:all('SELECT id,amount FROM bids WHERE owner=?')}
 }
 module.exports={setup,office,contract,week,staffLevels}

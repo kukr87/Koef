@@ -14,7 +14,7 @@ const seasons=[
 const gameNow293=typeof module==='undefined'?()=>Date.now()+clockDelta22:require('../gameClock').now
 function currentRound26(schedule=data.schedule){
  const count=schedule.rounds.filter(g=>g.at+7200000<=gameNow293()).length
- return Math.max(schedule.number===8?12:0,count)
+ return Math.max(schedule.number===8&&!schedule.restart?12:0,count)
 }
 const seasonCache=new Map()
 // Each club meets every other club twice, home and away.
@@ -65,7 +65,7 @@ function leagueData(year,schedule=data.schedule,scores=data.coach.scores){
           else [a,b]=neutralGame34(original(home),original(away),schedule.rounds[r].at,schedule.group).score
         }else if(year===8&&(home===0||away===0)){
           const actual=scores?.['league'+(r+1)]
-          const score=actual?actual.join(':'):schedule.number===8?results[11-r]:null
+          const score=actual?actual.join(':'):schedule.number===8&&!schedule.restart?results[11-r]:null
           const goals=score?score.split(':').map(Number):[2+rng(3),rng(2)]
           a=goals[home===0?0:1]
           b=goals[home===0?1:0]

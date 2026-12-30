@@ -29,7 +29,7 @@ test('Top ten uses available funds and filters clubs before ranking',()=>{
  const top=richestClubs(db)
  assert.equal(top.length,10)
  assert.equal(top[0].owner,'c13')
- assert.deepEqual(richestClubs(db,'FR').map(c=>c.balance),[12451600,12451300])
+ assert.deepEqual(richestClubs(db,'FR').map(c=>c.balance),[10001600,10001300])
  assert.deepEqual(richestClubs(db,'DE'),[])
  db.close()
 })

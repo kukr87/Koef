@@ -11,7 +11,7 @@ Premium|Premium|Premium|Premium|Premium|Premium
 Почта|Mail|Courrier|Correo|Post|Correio
 Менеджер|Manager|Manager|Mánager|Manager|Gestor
 Состав|Squad|Effectif|Plantilla|Kader|Plantel
-Лига|League|Ligue|Liga|Liga|Liga
+League|League|Ligue|Liga|Liga|Liga
 Кубок|Cup|Coupe|Copa|Pokal|Taça
 Тренировка|Training|Entraînement|Entrenamiento|Training|Treino
 Матчи|Matches|Matchs|Partidos|Spiele|Jogos
@@ -27,7 +27,7 @@ Premium|Premium|Premium|Premium|Premium|Premium
 Выход|Log out|Déconnexion|Salir|Abmelden|Sair
 Футбольный менеджер|Football manager|Manager de football|Mánager de fútbol|Fußballmanager|Gestor de futebol
 Англия|England|Angleterre|Inglaterra|England|Inglaterra
-Премьер-лига|Premier League|Premier League|Premier League|Premier League|Premier League
+Premier League|Premier League|Premier League|Premier League|Premier League|Premier League
 Онлайн|Online|En ligne|En línea|Online|Online
 Сезон|Season|Saison|Temporada|Saison|Temporada
 Мой клуб|My club|Mon club|Mi club|Mein Verein|Meu clube

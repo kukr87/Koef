@@ -58,7 +58,7 @@ test('direct buying and legacy bids are closed but old purchases still count aga
  assert.equal(premium.benefits(db,'Max',false,order,start,{},read()).error,1)
  assert.equal(db.prepare('SELECT count(*) n FROM purchases').get().n,0)
  db.prepare('INSERT INTO purchases VALUES(?,?,?)').run('Max',10,10000000)
- assert.equal(premium.benefits(db,'Max',false,{},start,{},read()).balance,2450000)
+ assert.equal(premium.benefits(db,'Max',false,{},start,{},read()).balance,0)
  assert.equal(read({action:'build',stand:1}).adjustment,-2400000)
 })
 test('scouting charges once, reveals two after a week and only signs one',()=>{
@@ -133,8 +133,9 @@ test('Each of one to three scouts offers a separate pair and a single signing',(
  }
 })
 test('Coach price, random temperament, blocked renewal, expiry and dismissal are enforced by the server',()=>{
- const {read}=fixture(),term=require('../fixtures').season
+ const {db,read}=fixture(),term=require('../fixtures').season
  const sign={action:'hire',mode:'sign',level:5,leader:10,job:5,years:2}
+ db.exec("INSERT INTO ledger VALUES('Max','test',1,-6000000)")
  const cash=read().available
  assert.equal(read({...sign,years:3}).error,6)
  assert.equal(read({...sign,leader:11}).error,1)
@@ -190,11 +191,11 @@ test('Insufficient funds for expansion plus removal preserve the existing roof',
  const {db,read}=fixture()
  for(let i=0;i<16;i++)db.prepare("INSERT INTO builds(owner,stand,cost,started,finish) VALUES('Max',1,0,?,?)").run(i,i)
  assert.equal(read({action:'roof'}).roof,true)
- db.prepare("INSERT INTO ledger VALUES('Max','test',1,?)").run(1600000-read().available)
+ db.prepare("INSERT INTO ledger VALUES('Max','test',1,?)").run(-8400000-read().available)
  assert.equal(read({action:'build',stand:0,demolition:800000}).error,6)
  assert.equal(read().roof,true)
  assert.equal(read().capacity,50000)
- assert.equal(read().available,1600000)
+ assert.equal(read().available,-8400000)
  db.close()
 })
 test('Declining both prospects closes only the chosen report and frees the scout',()=>{
@@ -209,5 +210,20 @@ test('Declining both prospects closes only the chosen report and frees the scout
  assert.equal(read(decline,week).error,1)
  for(const player of pair)assert.equal(read({action:'signYouth',id:player},week).error,1)
  assert.equal(read(scout,week).missions.length,2)
+ db.close()
+})
+
+test('Legacy opening grant is preserved once and new clubs can spend down to the debt limit',()=>{
+ const {db,read}=fixture()
+ db.exec("DROP TABLE debtCases")
+ setup(db)
+ setup(db)
+ assert.equal(read().available,12450000)
+ db.prepare("INSERT INTO offices(owner,country,guest,joined) VALUES('New','GB',0,?)").run(start)
+ const act=q=>office(db,'New',q,start)
+ assert.equal(act({}).available,10000000)
+ db.exec("INSERT INTO ledger VALUES('New','test',1,-18500000)")
+ assert.equal(act({action:'build',stand:0}).available,-10000000)
+ assert.equal(act({action:'build',stand:1}).error,6)
  db.close()
 })

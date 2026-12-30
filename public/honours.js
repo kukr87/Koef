@@ -93,7 +93,7 @@ function shorts82(color,trim,style){
 
 function division(n){
  const roman=['','I','II','III','IV','V','VI','VII','VIII','IX','X'][n]||n
- return n===1?roman+' · '+t(28):roman+' '+t(12).toLocaleLowerCase(locale())
+ return n===1?'I · Premier League':'League '+roman
 }
 function seasonRow([year,league,place,peak,stage]){
   if(year<8)return year===7?row(t(30)+' '+season48(),t(33)+' '+currentRound26()):''

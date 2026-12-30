@@ -3,6 +3,10 @@ const sections132=['⚽','🏆','📋','👕','🎓','🏟️','🤝','💬','�
 function cities132(code){
  if(!cityLists89.has(code))cityLists89.set(code,fetch('/cities-'+code+'.txt').then(r=>r.json()).then(rows=>{
   for(const row of rows){
+   if(englishCity299[row[0]]){
+    row[3]=[row[3],row[1]].filter(Boolean).join(' ')
+    row[1]=englishCity299[row[0]]
+   }
    const names=adminNames292[code][row[2]]
    row[2]=names?.[0]||''
    row[6]=names?.[1]||''
@@ -11,8 +15,17 @@ function cities132(code){
  }))
  return cityLists89.get(code)
 }
-const district292=r=>!lang&&r[6]?r[6]:r[2]
-const town132=r=>!lang&&r[3]?r[3]:r[1]
+// A handful of GeoNames entries lack a Latin display name. Keep their aliases searchable.
+const englishCity299={
+ 1501296:'Zhana-Aul',8629392:'Kiparisovo-2',12088903:'Mosynopolis',
+ 793113:'Arachinovo',787072:'Petrovec',785515:'Staro Nagorichane',785759:'Slupchane',
+ 790034:'Idrizovo',789734:'Jurumleri',790334:'Gorno Jabolchishte',787923:'Mirkovci',
+ 787670:'Nikishtane',787827:'Mralino',789963:'Izvor',788929:'Kuchkovo',
+ 8256270:'Oktyabrsky',814990:'Ryasno',8256207:'Nikolaevka-2',11703548:'Sidi Senoussi',
+ 13117825:"Sha'biyyat Milehah",7011353:'Chengjiao',8690167:'Kalimpong'
+}
+const district292=r=>r[2]
+const town132=r=>r[1]
 function cityPicker132(){
  const code=data.office.country
  cities132(code).then(rows=>{

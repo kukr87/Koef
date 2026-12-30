@@ -348,7 +348,7 @@ function clubRanks170(owner,details=false){
   const {slot,country,owner}=seat,group=slot>>4
   let result=scores.get(country+':'+slot)
   // The opening season starts with twelve simulated rounds before the first live fixture.
-  if(!result&&data.schedule.number===8){
+  if(!result&&data.schedule.number===8&&!data.schedule.restart){
    const start=leagueData(8,{...data.schedule,seat:0,group,shared:{}},{}).table.find(r=>r.id===slot%16)
    result={won:start.won,drawn:start.drawn,gf:start.for,ga:start.against}
   }

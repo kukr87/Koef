@@ -68,7 +68,7 @@ function lotBody22(l){
 }
 let visitorTab170=10
 function visitorMenu170(){
- return '<article>'+[10,0,11,15,13,12,16].map(id=>`<button class="option ${visitorTab170===id?'active':''}" onclick="switchVisitor170(${id})">${icon(id)}${id===10?t(63):t(id)}<em>›</em></button>`).join('')+'</article>'
+ return [10,0,11,15,13,12,16].map(id=>`<button class="option ${visitorTab170===id?'active':''}" onclick="switchVisitor170(${id})">${icon(id)}${id===10?t(63):t(id)}<em>›</em></button>`).join('')
 }
 function switchVisitor170(tab){
  const o=data.office.visitor
@@ -134,5 +134,5 @@ function viewPrivate22(i){
  openProfile38('player-id',p.publicId)
 }
 function privateBody38(p){
- return nation261(p,true)+medal257(p)+copyId34(p.publicId)+`<div class="visitorTraits170">№ ${p.num} · ${position(p)} ${specialtyBadge(p)} ${tr("rating63")} <b title="${tr("total")}">${p.total}</b></div><div class="private22">${portrait(p.face,p.num,false,null,'visit'+p.publicId,null,{...p,visitorKit:data.office.visitor})}<div>${row(tr('age'),ageText(p.age)+' · '+p.days+' '+tr('days'))}${row(tr('pay'),money(p.pay))}${row(tr('temper'),terms('temperaments')[p.temper]||'—')}${row(tr('xp34'),Math.floor(p.xp)+'/25')}${row(tr('fitness'),p.fitness+'/25')}${row(tr('stamina'),p.stamina+'/25')}</div></div><p class="notice22">${tr('restricted22')}</p>`
+ return nation261(p,true)+medal257(p)+copyId34(p.publicId)+`<div class="visitorTraits170">№ ${p.num} · ${position(p)} ${specialtyBadge(p)} ${tr("rating63")} <b title="${tr("total")}">${p.total}</b></div><div class="private22"><span class="visitorPhoto296">${nationBackdrop296(p)}${portrait(p.face,p.num,false,null,'visit'+p.publicId,null,{...p,visitorKit:data.office.visitor})}</span><div>${row(tr('age'),ageText(p.age)+' · '+p.days+' '+tr('days'))}${row(tr('pay'),money(p.pay))}${row(tr('temper'),terms('temperaments')[p.temper]||'—')}${row(tr('xp34'),Math.floor(p.xp)+'/25')}${row(tr('fitness'),p.fitness+'/25')}${row(tr('stamina'),p.stamina+'/25')}</div></div><p class="notice22">${tr('restricted22')}</p>`
 }

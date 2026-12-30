@@ -13,6 +13,8 @@ sponsor18|Спонсор|Sponsor|Sponsor|Patrocinador|Sponsor|Patrocinador
 weekly18|Выплата за неделю|Weekly payment|Versement hebdomadaire|Pago semanal|Wochenzahlung|Pagamento semanal
 payment18|Следующая выплата|Next payment|Prochain versement|Próximo pago|Nächste Zahlung|Próximo pagamento
 base18|Ставка дивизиона|Division rate|Base de division|Base de división|Ligabasis|Base da divisão
+debt298|Долг достиг 10 млн. К финальному свистку последнего тура баланс должен быть не ниже нуля, иначе клуб перейдёт боту.|Debt reached 10 million. Finish the final round with a non-negative balance or a bot takes over.|Dette de 10 millions atteinte. Revenez à zéro avant le coup de sifflet final ou un bot reprendra le club.|Deuda de 10 millones alcanzada. Termina la última jornada sin deuda o un bot tomará el club.|10 Mio. Schulden erreicht. Bei negativem Saldo nach dem letzten Spiel übernimmt ein Bot.|Dívida de 10 milhões atingida. Termine a última rodada sem dívida ou um bot assumirá o clube.
+failed298|Банкротство · Клуб перешёл под управление бота|Bankruptcy · A bot took over the club|Faillite · Club repris par un bot|Quiebra · Club gestionado por un bot|Insolvenz · Ein Bot übernimmt den Verein|Falência · Clube sob gestão de um bot
 balance18|Начальный баланс|Opening balance|Solde initial|Saldo inicial|Anfangssaldo|Saldo inicial
 money18|Поступления,Расходы,Итого|Income,Expenses,Net|Recettes,Dépenses,Net|Ingresos,Gastos,Neto|Einnahmen,Ausgaben,Saldo|Receitas,Despesas,Líquido
 period18|Эта неделя,Весь сезон,Вся история|This week,Full season,All time|Semaine,Saison,Historique|Semana,Temporada,Historial|Woche,Saison,Gesamt|Semana,Temporada,Histórico
@@ -105,8 +107,8 @@ function sponsorPanel(){
 }
 function ledger(period=1){
  const o=data.office
- const entries=[{time:o.joined,amount:12450000,label:tr('balance18'),opening:true},
- ...o.history.map(h=>({time:h.at||o.joined,amount:h.amount,label:h.kind==='admin'?tr('admin34'):h.kind==="preview" ?"TRIUMPH · DEMO":h.kind==='tickets'?t(16):tr(h.kind+"34")})),
+ const entries=[{time:o.joined,amount:o.opening+o.history.filter(h=>h.kind==="openingGrant").reduce((s,h)=>s+h.amount,0),label:tr('balance18'),opening:true},
+ ...o.history.filter(h=>h.kind!=="openingGrant").map(h=>({time:h.at||o.joined,amount:h.amount,label:h.kind==='admin'?tr('admin34'):h.kind==="preview" ?"TRIUMPH · DEMO":h.kind==='tickets'?t(16):tr(h.kind+"34")})),
  ...o.missions.filter(m=>m.cost).map(m=>({time:m.started,amount:-m.cost,label:tr('trip19')+' · '+scoutNames[m.scout]})),
  ...(o.account.shares||[]).map(r=>({time:r.ends,amount:r.amount,label:t(3)+" · "+esc(r.playerName)+" · "+(lang?"%":r.amount<0?"Отчисления":"Доля от продажи")})),
  ...o.account.trades.map(r=>({time:r.ends,amount:r.price*(r.seller===data.user?1:-1),label:t(3)+' · '+r.playerName+' · '+esc(r.seller)+' → '+esc(r.leader)})),
@@ -119,8 +121,14 @@ function ledger(period=1){
  const income=sum(1),expense=sum(-1)
  return `<div class="sums18">${[income,expense,income+expense].map((v,i)=>`<div>${terms('money18')[i]}<b>${money(v)}</b></div>`).join('')}</div><div class="history18">${rows.map(e=>`<div class="stand18"><div>${e.label}<small>${date18(e.time,true)}</small></div><b class="${e.amount<0?'decrease':'increase'}">${e.amount>0?'+':''}${money(e.amount)}</b></div>`).join('')||row(t(52))}</div>`
 }
+function debtNotice298(){
+ const d=data.office.debt
+ if(!d)return ''
+ const failed=d.bankrupt!=null
+ return `<div role="status" style="margin:12px;padding:14px;border-radius:10px;background:#341d1b;color:#ffcfb5;line-height:1.5">${tr(failed?'failed298':'debt298')}<br><b>${date18(d.deadline,true)} · ${money(failed?d.bankrupt:data.office.available+data.office.account.held)}</b></div>`
+}
 function financePage(){
- return officeArt()+(data.office.reserve?`<button class="more" ${activeGrade(4)&&data.office.canWithdraw?'':'disabled'} onclick="api('withdraw')">${tr("reserve34")} · ${money(data.office.reserve)} →</button>`:"")+`<div class="box18">${row(tr('held22'),money(data.office.account.held))}<div class="metric18">${t(43)}<b class="balance18">${money(data.perks.balance)}</b></div><div class="tools"><b>${tr('history')}</b><select onchange="document.getElementById('ledger18').innerHTML=ledger(+this.value)">${terms('period18').map((label,i)=>option16(i,label,1)).join('')}</select></div><div id="ledger18">${ledger()}</div></div>`
+ return officeArt()+debtNotice298()+(data.office.reserve?`<button class="more" ${activeGrade(4)&&data.office.canWithdraw?'':'disabled'} onclick="api('withdraw')">${tr("reserve34")} · ${money(data.office.reserve)} →</button>`:"")+`<div class="box18">${row(tr('held22'),money(data.office.account.held))}<div class="metric18">${t(43)}<b class="balance18">${money(data.perks.balance)}</b></div><div class="tools"><b>${tr('history')}</b><select onchange="document.getElementById('ledger18').innerHTML=ledger(+this.value)">${terms('period18').map((label,i)=>option16(i,label,1)).join('')}</select></div><div id="ledger18">${ledger()}</div></div>`
 }
 const englishCountries292=new Intl.DisplayNames(['en'],{type:'region'})
 const nationName=code=>code==='GB'?'England':englishCountries292.of(code)
@@ -208,7 +216,7 @@ function worldAside(){
 function nationPage(code){
  if(group59!==null)return groups48(code,worldGroups59(code)[group59]?.g??0)
  const n=nationData(code),c=countries[code]
- const names=Object.entries(c.regions).map(([id,words])=>({id,name:words[lang]})).sort((a,b)=>a.name.localeCompare(b.name,locale()))
+ const names=Object.entries(c.regions).map(([id,words])=>({id,name:words[1]})).sort((a,b)=>a.name.localeCompare(b.name,locale()))
  const regionCount=id=>n.registered.find(r=>r.region===id)?.n||0
  return `<div class="nation18">
  <div class="hero19">${nationFlag(code)}<strong>${n.name}</strong><button onclick="go(2)">← ${tr('countries89')}</button></div>
@@ -380,7 +388,7 @@ function showCities89(rows,code){
  const q=v.query.toLocaleLowerCase().trim()
  const matches=q?rows.filter(r=>(r[1]+' '+(r[3]||'')).toLocaleLowerCase().includes(q)):rows
  const start=v.page*8,chosen=rows.find(r=>r[0]===v.city)
- const label=([id,name,region,ru,,,local])=>esc(!lang&&ru?ru:name)+(region?' · '+esc(!lang&&local?local:region):'')
+ const label=r=>esc(town132(r))+(district292(r)?' · '+esc(district292(r)):'')
  box.innerHTML=`<div class="tools"><span>${tr('city89')} · <b>${chosen?label(chosen):'—'}</b></span><b>${tr('real89')}</b></div>
  <div class="cityGrid89">${matches.slice(start,start+8).map(r=>`<button aria-pressed="${r[0]===v.city}" onclick="pageCities89(${v.page},${v.city===r[0]?null:r[0]})"><span>${label(r)}</span><b>${counts.get(r[0])||0}</b></button>`).join('')}</div>
  <div class="tools"><button ${start?'':'disabled'} onclick="pageCities89(${v.page-1})">←</button>${matches.length?start+1:0}–${Math.min(start+8,matches.length)} / ${matches.length}<button ${start+8>=matches.length?'disabled':''} onclick="pageCities89(${v.page+1})">→</button></div>`

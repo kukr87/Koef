@@ -27,19 +27,19 @@ const scoutNames=['Jack Palmer','Diego Vega','Daniel Stone']
 const scoutLooks=[[5,3,3,2,1,1,1,2,1,2,2],[2,0,1,0,2,1,3,1,1,2,3],[3,1,5,1,1,1,1,0,0,2,4]]
 function youthPlayer(id){
  const p=basePlayer(id)
- return {...p,num:'',specialty:specialtyFor(id,p.role)}
+ return {...p,nationality:data.office.missions?.find(m=>m.candidates?.includes(id))?.country||data.office.country,num:'',specialty:specialtyFor(id,p.role)}
 }
 function missionPlace(m){return nationFlag(m.country)+' '+esc(countries[m.country].regions[m.region][lang])}
 function academy(){
  const o=data.office
- const places=Object.entries(countries[o.country].regions).sort((a,b)=>a[1][lang].localeCompare(b[1][lang],locale()))
+ const places=Object.entries(countries[o.country].regions).sort((a,b)=>a[1][1].localeCompare(b[1][1],'en'))
  return academyNote181()+starter27()+`<div class="academy19"><div class="tools"><b>${tr('scouts')} · 15–18</b><b>${nationFlag(o.country)} ${nationName(o.country)}</b></div>
  <div class="scoutGrid">${scoutNames.map((name,i)=>{
  const m=o.missions.find(m=>m.scout===i&&!m.chosen&&!m.declined)
  return `<div class="scout19"><div class="look19">${portrait(data.club.staff?.[i+1].id||9+i,0,false,scoutLooks[i],'scout'+i)}<span>${icon(2)}</span></div><strong>${name}</strong>
  <small>${tr('mission19')} · ${money(o.scoutFees[i])}</small>
  ${m?`<small>${missionPlace(m)}</small><button class="action18" onclick="go(4,76)">${m.candidates?tr('ready19'):date18(m.finish,true)} →</button>`:
- `<form onsubmit="sendScout(event,${i})"><select name="region" required aria-label="${tr('region18')}"><option value="">${tr('region18')}</option>${places.map(([code,w])=>option16(code,w[lang],o.region)).join('')}</select>
+ `<form onsubmit="sendScout(event,${i})"><select name="region" required aria-label="${tr('region18')}"><option value="">${tr('region18')}</option>${places.map(([code,w])=>option16(code,w[1],o.region)).join('')}</select>
  <button ${o.scoutFees[i]>data.perks.balance?'disabled':''}>${tr('dispatch')}</button></form>`}</div>`
  }).join('')}</div></div>`
 }

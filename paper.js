@@ -26,7 +26,7 @@ function issue(db,country,now,offset){
   const seen=new Set()
   if(kickoff)for(const r of all('SELECT * FROM leagueSeats ORDER BY slot,country')){
    const cal=fixtures.calendar(kickoff,now,fixtures.zoneOf(db,r.owner))
-   const next=cal.rounds.find(g=>g.at>=now&&(cal.number!==8||g.round>=13))
+   const next=cal.rounds.find(g=>g.at>=now&&(cal.restart||cal.number!==8||g.round>=13))
    if(!next||cal.number!==r.season)continue
    const base=r.slot-r.slot%16,pair=pairings48(next.round-1).find(m=>m.home===r.slot%16||m.away===r.slot%16)
    const key=[r.country,base,pair.home,next.round].join()

@@ -47,11 +47,11 @@
 .moves16{border-top:1px solid #344051;gap:5px}
 .moves16 small{margin-right:auto}
 .moves16 button{padding:3px 10px;font-size:18px}
-.choices16,.changes16{max-height:min(51vh,510px);overflow:auto;scrollbar-width:thin}
+.choices16{max-height:min(51vh,510px);overflow:auto;scrollbar-width:thin}
 .choices16 button{cursor:grab;gap:10px;padding:9px 12px;width:100%;border-top:1px solid #283747;font-size:13px;text-align:left}
 .choices16 button b{margin-left:auto;color:#90a7c2}
 .choices16 button.chosen,.bench16 button.chosen{background:#b2fa4917;color:var(--lime);border-color:#aaff5344}
-.changes16{padding:0 10px 14px;max-height:60vh}
+.changes16{padding:0 10px 14px}
 .changes16>div{display:grid;grid-template-columns:1fr 1.45fr auto;gap:6px;padding:12px 0;border-bottom:1px solid #344254}
 .changes16 label{gap:6px;font-size:11px}
 .changes16 label:nth-child(-n+2){grid-column:1/-1;color:var(--lime)}
@@ -112,3 +112,13 @@
 .token16 .face{pointer-events:none}
 
 .editor16 .token16{font-size:11px}
+.plans296{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 32px;gap:7px;padding:12px 16px;background:#141619;border-bottom:1px solid #cda74a32}
+.plans296 [data-preset]{grid-column:span 2}
+.plans296 :is(select,input,button){min-width:0;width:100%;font:inherit;font-size:12px;color:#eee;padding:8px;border-radius:7px;background:#212329;border:1px solid #ffffff1a;text-overflow:ellipsis}
+.plans296 button[data-store]{color:#ffdf87;border-color:#c4a45166;font-weight:bold}
+.plans296 button:not(:disabled):hover{background:#373020}
+.plans296 :disabled{opacity:.55}
+@media(max-height:760px){
+ .changes16>div{padding:6px 0;gap:4px}
+ .changes16 h4{margin:8px 0}
+}

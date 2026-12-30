@@ -16,7 +16,7 @@ dialog.sign255{inset:0;margin:auto;padding:0;width:100vw;height:100dvh;max-width
 .paper255{box-sizing:border-box;left:40%;top:61%;width:20em;height:28.28em;padding:1.7em;text-align:center;background:linear-gradient(125deg,#faf7eb,#eae0ca);color:#18263c;box-shadow:.3em .6em 1em #160b0bb5;animation:sheet255 4s both;overflow-wrap:anywhere}
 .paper255 small{display:block;letter-spacing:.3em;font-size:.57em;border-bottom:1px solid #b79967;padding-bottom:1.5em}
 .paper255>svg:first-of-type,.paper255>:nth-child(2){width:3.6em;height:4em;margin:1.5em auto .4em;display:block}
-.paper255 h1{font:italic bold 1.8em Georgia;margin:.4em 0 1em}
+.paper255 h1{font:italic bold 1.5em Georgia;overflow-wrap:normal;margin:.4em 0 1em}
 .paper255 b{font:700 1.18em Georgia}
 .paper255 p{font-size:.95em}
 .autograph255{position:absolute;width:74%;bottom:3em;left:13%;border-bottom:1px solid #af9466;overflow:visible}

@@ -45,7 +45,7 @@ function registration106(login){
  }
  function filter(){
   const q=search.value.trim().toLowerCase()
-  matches=rows.filter(r=>(r[0]<0)===areas&&(!q||[r[1],r[2],r[3],r[6]].some(s=>s?.toLowerCase().includes(q))))
+  matches=rows.filter(r=>(r[0]<0)===areas&&(!q||[r[1],r[2],r[3],r[6]].some(s=>typeof s==="string"&&s.toLowerCase().includes(q))))
   shown=0
   towns.textContent=matches.length?'':'—'
   towns.scrollTop=0
@@ -74,7 +74,7 @@ function registration106(login){
   try{
    const list=await cities132(code)
    if(country.value!==code||!picker.open)return
-   rows=list.slice().sort((a,b)=>a[0]<0&&b[0]<0?town132(a).localeCompare(town132(b),locale()):0)
+   rows=list.slice().sort((a,b)=>a[0]<0&&b[0]<0?town132(a).localeCompare(town132(b),"en"):0)
    filter()
   }catch{cityLists89.delete(code);if(country.value===code)towns.textContent=t(65)}
  }

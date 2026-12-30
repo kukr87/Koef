@@ -106,7 +106,7 @@ function europe48(){
  const summary=card(t(89),`<div class="intro295"><b>Сезон ${season48(c.number)} · Клубов ${c.clubs.length}</b>
  <p>В следующем сезоне сыграют чемпионы премьер-лиг и обладатели национальных кубков всех стран. Дубль даёт одну путёвку.</p>
  ${c.winner!=null?`<strong>🏆 Победитель · ${esc(c.clubs[c.winner].title)}</strong>`:c.cut?`<strong>${count?'Матчей на клуб в общей таблице · '+count+' &nbsp; / &nbsp; Плей-офф · '+c.cut:'Прямой финал'}</strong>`:'<strong>Для розыгрыша нужны хотя бы два победителя прошлого сезона.</strong>'}
- ${mine>=0?'<p>Ваш клуб квалифицировался · '+c.clubs[mine].titles.map(k=>k==='league'?'Премьер-лига':'Кубок страны').join(' и ')+'</p>':''}</div>`,13)
+ ${mine>=0?'<p>Ваш клуб квалифицировался · '+c.clubs[mine].titles.map(k=>k==='league'?'Premier League':'Кубок страны').join(' и ')+'</p>':''}</div>`,13)
  if(!c.clubs.length)return summary
  const start=Math.min(offset295,Math.floor((c.clubs.length-1)/20)*20)
  const rows=c.table.slice(start,start+20).map((r,i)=>{

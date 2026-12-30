@@ -53,7 +53,7 @@ function benefits(db,user,premium,request,now=require('./gameClock').now(),coach
   }
   if(action==='release')run('DELETE FROM practice WHERE owner=? AND id=?',user,id)
   const purchases=()=>all('SELECT id,price FROM purchases WHERE owner=?',user)
-  const balance=()=>12450000+(office?.adjustment||0)-purchases().reduce((sum,p)=>sum+p.price,0)
+  const balance=()=>require('./budget').opening+(office?.adjustment||0)-purchases().reduce((sum,p)=>sum+p.price,0)
   if(action==='buy'||action==='watch')return invalid
   if(action==='createCup'){
     if(typeof request.title!=='string'||!request.title.trim()||request.title.length>40)return invalid

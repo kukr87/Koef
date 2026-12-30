@@ -50,25 +50,32 @@ function sign255(){
  <path d="M277 43Q260 36 246 43L225 55Q220 60 228 61L235 58L219 70Q216 76 224 75L235 69L227 77Q226 82 233 81L247 73L242 78Q240 84 247 83L261 75Q270 74 283 65Z"/>
  <path fill="none" d="M235 69L248 58M247 73L257 63M261 75L269 68M235 58L244 53"/>
  <path d="M124 42Q136 33 148 40L163 49L166 62Q168 68 161 68L158 73L149 74L138 70L118 65Z"/>
- <path d="M119 8L124 6L163 70L164 79L158 73Z" fill="#141725" stroke="#f4c160"/>
- <path d="M132 45Q142 37 151 43L164 52Q169 57 164 61Q161 63 155 56L147 53Q156 60 155 65Q154 70 148 67L138 58"/>
- <path fill="none" d="M129 59L140 69M140 47L147 53M157 57L160 54"/>
+ <path d="M132 45Q141 37 150 42L159 51Q161 55 158 58Q154 60 151 56L145 51L141 52Q150 58 153 64Q153 69 147 67L137 58"/>
+ <path fill="none" d="M129 59L140 69M140 47L145 51M151 54L155 51"/>
+ <path d="M120 9Q121 5 125 6L164 70L164 79L158 73Z" fill="#141725" stroke="#f4c160"/>
+ <path fill="${skin}" d="M139 63Q141 54 149 56L156 61Q159 66 154 68L145 67"/>
  </g></svg>
- <div class="paper255"><small>TRIUMPH &nbsp; / &nbsp; 01</small>${badge(0)}<h1>Football manager</h1><b>${esc(c.title)}</b><p>${esc(data.user)}</p>
+ <div class="paper255"><small>TRIUMPH &nbsp; / &nbsp; 01</small>${badge(0)}<h1>Football manager</h1><b>${esc(c.title||teams[0])}</b><p>${esc(data.user)}</p>
  <svg class="autograph255" viewBox="0 0 220 70"><path d="M22 51C80 -30 20 24 46 58L87 7Q48 70 87 40T100 49Q114 25 113 42T141 30Q133 58 147 47T170 30Q148 66 191 38L30 62" fill="none" stroke="#15447b" stroke-width="2.4" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
+ <defs><linearGradient id="grip296" x2=".1" y2="1"><stop stop-color="${skin}"/><stop offset=".62" stop-color="${skin}"/><stop offset="1" stop-color="#743c31"/></linearGradient></defs>
  <g visibility="hidden" class="writer261" stroke="#573027" stroke-width="1.1" stroke-linejoin="round">
  <path fill="${skin}" d="M22 -13Q45 -42 74 -24L111 11L147 43L105 102L65 67Q35 59 28 44L18 26Q14 15 24 11L18 8Q10 1 22 -13Z"/>
  <path fill="#562b23" opacity=".32" d="M23 15Q37 30 55 31L85 75L45 56Z"/>
  <path fill="${skin}" d="M38 5Q17 5 21 17L36 31Q25 30 33 42L47 53Q59 59 69 45L61 21Z"/>
  <path fill="none" d="M36 31L49 39M25 14L43 25"/>
- <g transform="rotate(-36)">
- <path d="M0 0L17 -5H157Q165 0 157 5H17Z" fill="#121924" stroke="#735122"/>
- <path fill="#ebbb60" stroke="none" d="M0 0L17 -5V5ZM22 -5H25V5H22ZM119 -5H123V5H119ZM154 -5H158V5H154Z"/>
- <path stroke="#fcdf97" stroke-width="2" d="M128 -3H153M26 -3H117"/>
+ <path fill="${skin}" d="M40 -23Q53 -36 75 -24Q96 -19 105 3L136 31L94 78L68 62Q52 54 48 32L27 14Q22 5 31 -4Z"/>
+ <path fill="url(#grip296)" d="M84 -18Q73 -29 48 -34Q36 -38 29 -32L15 -19C8 -11 15 -3 23 -7L37 -17Q40 -19 45 -15L62 -4"/>
+ <path fill="#fff0e3" stroke="#723b32" stroke-width=".7" opacity=".53" d="M16 -18L22 -24L29 -18L22 -11Q14 -9 16 -18Z"/>
+ <path fill="#47221a" stroke="none" opacity=".32" d="M12 0L67 -32L82 -27L17 6Z"/>
+ <g transform="rotate(-28)">
+ <path d="M0 0L18 -5H152Q165 0 152 5H18Z" fill="#101823" stroke="#513919"/>
+ <path fill="#ecbd68" stroke="none" d="M0 0L18 -5V5ZM22 -5H24V5H22ZM110 -5H114V5H110ZM151 -5Q163 0 151 5Z"/>
+ <path stroke="#fff1cc" stroke-width="1.2" d="M26 -3H109M116 -3H151"/>
+ <path stroke="#c68f43" stroke-width="2.2" fill="none" d="M149 -3L146 -7H122L119 -5"/>
  </g>
- <path fill="${skin}" d="M66 2L38 -15Q31 -18 24 -7C16 1 6 -7 12 -16L25 -31Q32 -37 45 -34L80 -23Q94 -17 104 3L136 31L94 78L68 62Q50 49 47 30L23 14Q14 9 18 2Q21 -6 33 -3L58 5"/>
- <path fill="#fff" opacity=".28" d="M15 -15L22 -23L28 -18L21 -10Q15 -7 15 -15M21 5Q22 -2 31 0L37 4L32 12L24 10Z"/>
- <path fill="none" opacity=".4" d="M43 -27L38 -21M75 -10L82 -14M52 31L62 26"/>
+ <path fill="url(#grip296)" d="M77 17Q59 2 43 -10L30 -16C19 -20 11 -8 21 3L47 22Q52 34 62 39"/>
+ <path fill="#fff0e3" stroke="#723b32" stroke-width=".7" opacity=".53" d="M21 -12Q25 -15 34 -10L30 -2Q17 -4 21 -12Z"/>
+ <path fill="none" opacity=".45" d="M38 -30L36 -24M42 -31L40 -26M45 1L42 8M49 3L46 10M61 32Q73 20 81 20"/>
  <path fill="#faf7e9" d="M89 77L136 20L156 37L105 94Z"/>
  <path fill="${cloth}" stroke="#162335" d="M93 89L148 23L360 194L285 277Z"/>
  </g>
@@ -80,7 +87,7 @@ function sign255(){
  </g></svg></div></div>`
  document.body.append(el)
  el.showModal()
- const path=el.querySelector('.autograph255 path'),hand=path.nextElementSibling,len=path.getTotalLength()
+ const path=el.querySelector('.autograph255 path'),hand=el.querySelector('.writer261'),len=path.getTotalLength()
  el.oncancel=event=>event.preventDefault()
  let start=performance.now(),paused=null,frameId,animations=[]
  function visibility(){

@@ -183,4 +183,4 @@ function read(db,number,now){
  }
  return {...c,table:table(c)}
 }
-module.exports={upcoming,setup,ensure,tick,read,draw,table,advance,create,qualify}
+module.exports={clearSchedule:db=>calendars.delete(db),upcoming,setup,ensure,tick,read,draw,table,advance,create,qualify}

@@ -103,7 +103,7 @@ function premiumAside(){
  return card(tr('participants'),data.participants.map((name,i)=>row(esc(name),i+1)).join('')||row(tr('waiting')),1)
 }
 function cupAside(){
- if(season48()===1){
+ if(data.schedule.restart||season48()===1){
    const matches=Object.entries(data.coach.records).filter(([key,g])=>key.startsWith(data.schedule.number+'-cup')&&g.score)
    return card(tr('cupHistory'),matches.map(([key,g])=>row(matchId37('cup-'+data.schedule.number+'-'+key.split('cup')[1])+roundName(+key.split('cup')[1]),g.score.join(' : '))).join('')||row(t(52)),15)
  }

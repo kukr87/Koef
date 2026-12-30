@@ -1,4 +1,11 @@
-Object.assign(dictionary,Object.fromEntries(`demoGame|Демо-матч|Demo match|Match démo|Partido de prueba|Testspiel|Jogo de demonstração
+Object.assign(dictionary,Object.fromEntries(`past296|Прошлые матчи|Past matches|Matchs passés|Partidos anteriores|Frühere Spiele|Jogos anteriores
+plans296|Мои составы|My lineups|Mes compositions|Mis alineaciones|Meine Aufstellungen|Minhas escalações
+name296|Название состава|Lineup name|Nom de la composition|Nombre de alineación|Name der Aufstellung|Nome da escalação
+save296|Сохранить состав|Save lineup|Sauvegarder|Guardar alineación|Aufstellung speichern|Salvar escalação
+replace296|Заменить сохранённый состав?|Replace saved lineup?|Remplacer la composition ?|¿Reemplazar alineación?|Aufstellung ersetzen?|Substituir escalação?
+delete296|Удалить состав?|Delete lineup?|Supprimer la composition ?|¿Eliminar alineación?|Aufstellung löschen?|Excluir escalação?
+blocked296|Состав не загружен. Недоступны игроки|Unavailable players|Joueurs indisponibles|Jugadores no disponibles|Nicht verfügbare Spieler|Jogadores indisponíveis
+demoGame|Демо-матч|Demo match|Match démo|Partido de prueba|Testspiel|Jogo de demonstração
 startGame|Начать матч|Kick off|Lancer le match|Iniciar partido|Anpfiff|Iniciar jogo
 overview7|Обзор|Overview|Aperçu|Resumen|Übersicht|Resumo
 commands|Указания|Instructions|Consignes|Instrucciones|Anweisungen|Instruções
@@ -41,7 +48,7 @@ function mySheet(cup=false,key){
  const eligible=roster().filter(p=>!bans.includes(p.id))
  const selection=trainingSelection(cup,order,eligible)
  const players=Object.fromEntries(eligible.map(p=>[p.id,p]))
- const side={coachTemper:data.coach.temper??MatchEngine.coachTemper(data.user),name:teams[0],...selection,players,effort:order.effort??0,tactic:order.tactic===6?0:order.tactic??0,moves:order.moves||Array(11).fill(0),subs:structuredClone(order.subs||[]),experience:data.coach.experience[selection.formation]||0}
+ const side={coachTemper:data.coach.temper??MatchEngine.coachTemper(data.user),name:teams[0],...selection,players,effort:order.effort??0,tactic:order.tactic===6?0:order.tactic??0,moves:order.moves||Array(11).fill(0),subs:structuredClone((order.subs||[]).slice(0,MatchEngine.maxSubs)),experience:data.coach.experience[selection.formation]||0}
  side.spirit=data.coach.spirit
  side.assistant=activeGrade(2)
  side.doctor=data.office.members.includes(1)?data.office.grades[1]:0
@@ -106,7 +113,7 @@ function mountTactics(cup){
  main.prepend(menu)
  const root=main.querySelector('.work27')
  const body=root.querySelector('.tacticsBody')
- const team=mySheet(cup)
+ const team=structuredClone(mySheet(cup))
  if(team.lineup.some(id=>!id)){body.innerHTML=row(t(11)+' < 11');return}
  const fixture=allGames34().find(g=>g.fixture===(selectedFixture34||nextKey34(cup)))
  const seeds=cup?nationalSeeds():[]
@@ -119,7 +126,67 @@ function mountTactics(cup){
  const player=i=>team.players[i<11?team.lineup[i]:team.bench[i-11]]
  const choices=(key,current)=>terms(key).map((label,i)=>option16(i,label,current)).join('')
  const selectPlayers=(ids,value)=>ids.filter(Boolean).map(id=>option16(id,team.players[id].name,value)).join('')
- let attempted=false
+ // Only copy instructions. The new fixture retains its own roster, kits and restrictions.
+ const past=new Map()
+ for(const g of allGames34()){
+   const plan=data.orders[g.fixture]
+   const saved=plan||g.record
+   if(g.at+7200000<=gameNow293()&&saved)past.set(g.fixture,{at:g.at,plan:saved,label:g.round?esc(gameName34(g)):gameName34(g)})
+ }
+ for(const [key,g] of Object.entries(data.coach.records)){
+   const m=key.match(/^(\d+)-(league|cup)(\d+)$/)
+   if(!m||!g.score||!g.lineup)continue
+   const fixture=m[2]+'-'+m[1]+'-'+m[3]
+   const label=(g.index?t(13)+' · '+roundName(+m[3]):t(33)+' '+m[3]+' · '+esc(team127(g.opponent)))+' · '+g.score.join(' : ')
+   past.set(fixture,{at:g.at-7200000,label,plan:g.plan||data.orders[fixture]||g})
+ }
+ for(const g of data.office.champions?.games||[]){
+   if(g.score&&data.orders[g.fixture])past.set(g.fixture,{at:g.at,plan:data.orders[g.fixture],label:t(89)+' · '+g.score.join(' : ')})
+ }
+ for(const tournament of data.tour?.list||[])for(const g of tournament.games||[]){
+   if(g.done&&data.orders[g.fixture])past.set(g.fixture,{at:g.at,plan:data.orders[g.fixture],label:esc(tournament.title)+' · '+g.score.join(' : ')})
+ }
+ const games=[...past.values()].sort((a,b)=>b.at-a.at).slice(0,8)
+ let title='',attempted=false
+ function library(){
+   const options=(items,label)=>items.map((item,i)=>'<option value="'+i+'">'+label(item)+'</option>').join('')
+   const presets=data.presets||[]
+   return `<div class="plans296">
+    <select aria-label="${tr('past296')}" data-past ${games.length?'':'disabled'}><option value="">${tr('past296')} · ${games.length}</option>${options(games,g=>date26(g.at)+' · '+g.label)}</select>
+    <select aria-label="${tr('plans296')}" data-preset ${presets.length?'':'disabled'}><option value="">${tr('plans296')} · ${presets.length}</option>${options(presets,p=>esc(p.title)+' · '+p.plan.formation)}</select>
+    <input maxlength="40" data-title aria-label="${tr('name296')}" placeholder="${tr('name296')}" value="${esc(title)}">
+    <button type="button" data-store>${tr('save296')}</button>
+    <button type="button" data-erase title="${tr('delete296')}" aria-label="${tr('delete296')}" ${presets.some(p=>p.title===title)?'':'disabled'}>×</button>
+   </div>`
+ }
+ function restore(source,name=''){
+   const {formation,zones,lineup,bench,moves,effort,tactic,subs,captain,taker}=structuredClone(source)
+   const plan={formation,zones,lineup,bench:bench||reserves16({...team,lineup}),moves:moves||Array(11).fill(0),effort:effort??0,tactic:tactic??0,subs:(subs||[]).slice(0,MatchEngine.maxSubs),captain,taker}
+   while(plan.bench.length<6)plan.bench.push(null)
+   const missing=[...lineup,...plan.bench].filter(id=>id&&!team.players[id])
+   if(missing.length){draw();return alert(tr('blocked296')+' · '+missing.map(id=>roster().find(p=>p.id===id)?.name||'ID '+id).join(', '))}
+   if(!MatchEngine.valid(plan)){draw();return alert(tr('subError'))}
+   Object.assign(team,plan,{experience:data.coach.experience[formation]||0})
+   title=name;tab=0;pick=1;attempted=false
+   draw()
+ }
+ async function store(action,plan={}){
+   try{
+     const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,title,...plan})})
+     const result=await r.json()
+     if(!result.presets)return alert(result.denied||t(59))
+     if(!root.isConnected)return
+     data.presets=result.presets
+     if(action==='removePreset')title=''
+     draw();savedNotice()
+   }catch{alert(t(59))}
+ }
+ root.oninput=e=>{
+   if(e.target.hasAttribute('data-title')){
+    title=e.target.value.trim()
+    root.querySelector('[data-erase]').disabled=!data.presets.some(p=>p.title===title)
+   }
+ }
  function duties(){
    const roles=['captain','taker']
    for(const key of roles)if(!team.lineup.includes(team[key]))team[key]=null
@@ -159,10 +226,10 @@ function mountTactics(cup){
    <div class="impact16">${contributions}</div>${ratings22(team,neutral)}${sort}<div class="choices16">${pool.map(({p,value})=>`<button draggable="true" data-player="${p.id}" class="${p===current?'chosen':''}">${miniPlayer(p,'picker')}<span>${p.name}<small>${p.num} · ${position(p)} · ${tr(key)} ${+value.toFixed(2)}</small></span><b>${status128(team,p.id)}</b></button>`).join('')}</div>`
  }
  function instructions(){
-   return `<div class="changes16"><h4>${tr('changeAt')}</h4>${team.subs.map((s,i)=>`<div data-change="${i}">
+   return `<div class="changes16"><h4>${tr('changeAt')} · ${team.subs.length} / ${MatchEngine.maxSubs}</h4>${team.subs.map((s,i)=>`<div data-change="${i}">
    <label>↓<select name="out">${selectPlayers(team.lineup,s.out)}</select></label><label>↑<select name="in">${selectPlayers(team.bench,s.in)}</select></label>
    <label>min<input type="number" name="minute" min="1" max="90" value="${s.minute}"></label><select name="when">${choices('whenSubs',s.when)}</select><button data-remove="${i}">×</button></div>`).join('')}
-   ${team.subs.length<Math.min(5,team.bench.filter(Boolean).length)?`<button data-add>＋ ${tr('changeAt')}</button>`:''}<small>${tr('automatic')}</small></div>`
+   ${team.subs.length<Math.min(MatchEngine.maxSubs,team.bench.filter(Boolean).length)?`<button data-add>＋ ${tr('changeAt')}</button>`:''}<small>${tr('automatic')}</small></div>`
  }
  function overview(){
    const rival=rivalSheet(opponent)
@@ -182,7 +249,7 @@ function mountTactics(cup){
    const top=root.querySelector('.editorScroll')?.scrollTop||0
    body.innerHTML=`<div class="tabs16">${tabs.map((name,i)=>`<button data-tab="${i}" aria-pressed="${tab===i}">${icon([11,15,12][i])}${name}</button>`).join('')}</div>
    ${roster().filter(p=>(privateGame?.banned||data.schedule.orderable[selectedFixture34]||[]).includes(p.id)).map(p=>'<small class="danger">🟥 '+esc(p.name)+'</small>').join(' ')}
-   ${duties()}<div class="editorScroll">${tab===2?overview():`<div class="editor16"><div><button class="drill20" aria-pressed="${highlight}" data-drill>${icon(14)} ${t(14)} · ${tr(skillKeys[data.coach.skill])} ${data.coach.intensity}%</button>${tab===0?'<small class="hint65">'+tr('zone65')+'</small>':''}${field16(team,true,pick)}${benchRow()}${settings()}</div></div>`}</div>
+   ${library()}${duties()}<div class="editorScroll">${tab===2?overview():`<div class="editor16"><div><button class="drill20" aria-pressed="${highlight}" data-drill>${icon(14)} ${t(14)} · ${tr(skillKeys[data.coach.skill])} ${data.coach.intensity}%</button>${tab===0?'<small class="hint65">'+tr('zone65')+'</small>':''}${field16(team,true,pick)}${benchRow()}${settings()}</div></div>`}</div>
    <div class="tools"><b>${tie295?esc(champions.clubs[tie295.home].title)+' – '+esc(champions.clubs[tie295.away].title)+' · '+date26(tie295.at):privateGame?tourClub96(privateGame.home)+" – "+tourClub96(privateGame.away)+" · "+time34(privateGame.at):fixture?date26(fixture.at)+" · "+gameName34(fixture):t(cup?13:12)} ${cup&&!fixture?.status?cupRival.name:""}</b><button class="saveLook">${tr('save')}</button></div>`
    root.querySelector('.right27').innerHTML=`<article class="rail16"><h2>${icon(tab===1?15:11)}${tabs[tab]}</h2>${tab===2?ratings22(team,baseline128(team)):tab===1?instructions():rosterPanel()}</article>${tab?coachCard():''}${admin128()}`
    root.querySelectorAll('[data-zone]').forEach(el=>el.hidden=tab!==0)
@@ -237,6 +304,8 @@ function mountTactics(cup){
  }
  root.onchange=e=>{
    const el=e.target
+   if(el.hasAttribute('data-past')&&el.value)return restore(games[+el.value].plan)
+   if(el.hasAttribute('data-preset')&&el.value){const p=data.presets[+el.value];return restore(p.plan,p.title)}
    if(el.id==='sort128'){sort128=el.value;draw();root.querySelector('.choices16').scrollTop=0;return}
    if(el.dataset.duty){team[el.dataset.duty]=+el.value||null;draw();return}
    if(el.closest('[data-change]')){team.subs[el.closest('[data-change]').dataset.change][el.name]=Number(el.value);return}
@@ -266,12 +335,13 @@ function mountTactics(cup){
    }
    else if('player' in d)return assign(+d.player,pick)
    else if('move' in d)team.moves[pick]=+d.move
-   else if('add' in d){
+   else if('add' in d&&team.subs.length<MatchEngine.maxSubs){
      const out=[...team.lineup].reverse().find(id=>!team.subs.some(s=>s.out===id))
      const reserve=[...team.bench].reverse().find(id=>id&&!team.subs.some(s=>s.in===id))
      team.subs.push({out,in:reserve,minute:60+team.subs.length*5,when:0})
    }else if('remove' in d)team.subs.splice(+d.remove,1)
-   else if(b.matches('.saveLook')){
+   else if('erase' in d){if(confirm(tr('delete296')))return store('removePreset');return}
+   else if(b.matches('.saveLook')||'store' in d){
      if(!team.captain||!team.taker){
        attempted=true
        draw()
@@ -280,6 +350,11 @@ function mountTactics(cup){
      }
      if(!MatchEngine.valid(team))return alert(tr('subError'))
      const {formation,zones,lineup,bench,effort,tactic,moves,subs,captain,taker}=team
+     if('store' in d){
+       if(!title)return root.querySelector('[data-title]').focus()
+       if(data.presets.some(p=>p.title===title)&&!confirm(tr('replace296')))return
+       return store('savePreset',{formation,zones,lineup,bench,effort,tactic,moves,subs,captain,taker})
+     }
      return api('order',{fixture:selectedFixture34||nextKey34(cup),cup,formation,zones,lineup,bench,effort,tactic,moves,subs,captain,taker})
    }else return
    draw()

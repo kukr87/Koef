@@ -17,7 +17,7 @@ function selection(ids,resolve,state,type,order,at,friendly=[],excluded=[]){
   lineup[i]=spare.splice(Math.max(match,0),1)[0]||null
  })
  const bench=source?.bench?.map(n=>available.includes(n)&&!lineup.includes(n)?n:null)||spare.slice(0,6)
- const subs=(order?.subs||[]).filter(s=>bench.includes(s.in)&&available.includes(s.out))
+ const subs=(order?.subs||[]).filter(s=>bench.includes(s.in)&&available.includes(s.out)).slice(0,require("./public/engine").maxSubs)
  return {...order,tactic:order?.tactic===6?0:order?.tactic??0,formation,zones:source?.zones,lineup,bench,subs,noOrders:!order}
 }
 module.exports=selection

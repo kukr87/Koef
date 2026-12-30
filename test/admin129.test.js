@@ -146,3 +146,71 @@ test('Only owner can stop time, stale commands fail and resume excludes paused i
   assert.equal(act('seasonClock',{paused:false,revision:3}).clock.paused,false)
  }finally{db.close()}
 })
+
+test('Owner can restart a numbered season, including the first, without replaying demo rounds',()=>{
+ const {db,act}=fixture()
+ try{
+  const fixtures=require('../fixtures'),clock=require('../gameClock')
+  for(const mod of ['community','fixtures','pyramid','matchDirectory','matchDay','champions'])require('../'+mod).setup(db)
+  db.exec(`CREATE TABLE awardGames(season INTEGER);
+  INSERT INTO roles129 VALUES('Staff','admin');
+  INSERT INTO orders VALUES('Club','league-8-1','{}');
+  INSERT INTO leagueSeats VALUES('Club','GB',1,8);
+  INSERT INTO nationalTitles VALUES('GB','league',8,'Club','Club');
+  INSERT INTO coaching VALUES('Club','{"played":{"8-league1":1},"appearances":{"8-league1":{"score":[1,0]}},"xp":{"1":15},"live":{},"bans":{"league":[4]}}')`)
+  const start=(number,revision,by='Owner',confirm=String(number))=>act('seasonStart',{manager:'',number,revision,confirm},by)
+  assert.throws(()=>start(1,0,'Staff'))
+  assert.throws(()=>start(2,0,'Owner','1'))
+  assert.throws(()=>start(0,0))
+  assert.throws(()=>start(1.5,0))
+  assert.equal(start(3,0).clock.number,10)
+  assert.throws(()=>start(1,0))
+  assert.equal(db.prepare('SELECT count(*) n FROM nationalTitles').get().n,1)
+  assert.equal(start(1,1).clock.number,8)
+  clock.setup(db)
+  const cal=fixtures.calendar(db.prepare('SELECT kickoff FROM calendar WHERE season=8').get().kickoff,clock.now())
+  assert.equal(cal.number,8)
+  assert.equal(require('../public/competition').currentRound26(cal),0)
+  assert.ok(require('../public/competition').leagueData(8,cal,{}).table.every(r=>!r.played&&!r.pts))
+  assert.ok(cal.rounds[0].at>clock.now())
+  assert.equal(fixtures.calendar(db.prepare('SELECT kickoff FROM calendar WHERE season=8').get().kickoff,cal.breakEnd).number,9)
+  const s=JSON.parse(db.prepare('SELECT state FROM coaching').get().state)
+  assert.deepEqual(s.appearances,{})
+  assert.equal(s.live,undefined)
+  assert.equal(s.xp[1],15)
+  assert.equal(db.prepare('SELECT count(*) n FROM nationalTitles').get().n,0)
+  assert.equal(db.prepare('SELECT count(*) n FROM orders').get().n,0)
+  assert.equal(db.prepare('SELECT count(*) n FROM audit129').get().n,2)
+ }finally{db.close()}
+})
+
+test('Debt threshold sticks until the last league whistle, zero saves the club and a smaller debt alone is safe',()=>{
+ const {db}=fixture()
+ try{
+  for(const mod of ['community','fixtures','pyramid'])require('../'+mod).setup(db)
+  const budget=require('../budget'), office=require('../office'),f=require('../fixtures')
+  const at=budget.deadline(db,'Club',Date.now())
+  db.prepare('UPDATE offices SET joined=?').run(at-60000)
+  db.exec("INSERT INTO leagueSeats VALUES('Club','GB',2,8); INSERT INTO orders VALUES('Club','league-9-1','{}')")
+  const pay=db.prepare("INSERT INTO ledger VALUES(?,'test',?,?)")
+  const read=name=>office.office(db,name,{},at-1000)
+  for(const name of ['Club','Staff','Owner']){
+   assert.equal(read(name).available,10000000)
+   pay.run(name,at-3000,name==='Owner'?-19999999:-20000000)
+   if(name==='Owner'){assert.ok(!read(name).debt);continue}
+   assert.equal(read(name).debt.deadline,at)
+   pay.run(name,at-2000,name==='Club'?9999999:10000000)
+   assert.ok(read(name).debt)
+  }
+  budget.settle(db,at-1)
+  assert.equal(require('../premium').control(db,'Club',true,at-1),false)
+  budget.settle(db,at)
+  budget.settle(db,at+1)
+  assert.equal(require('../premium').control(db,'Club',true,at+1),true)
+  assert.equal(db.prepare('SELECT bankrupt FROM debtCases').get().bankrupt,-1)
+  assert.equal(db.prepare('SELECT count(*) n FROM leagueSeats').get().n,0)
+  assert.equal(db.prepare('SELECT count(*) n FROM orders').get().n,0)
+  for(const n of ['Owner','Staff'])assert.equal(require('../premium').control(db,n,true,at+1),false)
+  assert.ok(budget.deadline(db,'Staff',at)>at)
+ }finally{db.close()}
+})

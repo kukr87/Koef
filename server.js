@@ -86,7 +86,8 @@ setInterval(()=>{try{champions.tick(db,gameClock.now())}catch(e){console.error(e
 tournaments.setup(db)
 tournaments.tick(db,gameClock.now())
 setInterval(()=>{try{tournaments.tick(db,gameClock.now())}catch(err){console.error(err)}},1000).unref()
-setInterval(()=>auction.settle(db,gameClock.now()),1000).unref()
+const budget=require('./budget')
+setInterval(()=>{try{budget.settle(db,gameClock.now())}catch(e){console.error(e)}},1000).unref()
 const token=()=>randomBytes(24).toString('hex')
 require('http').createServer(async(req,res)=>{
 try{
@@ -133,6 +134,7 @@ const send=o=>{res.setHeader('Content-Type','application/json');res.end(JSON.str
 const find=n=>get('SELECT name,hash FROM users WHERE name=?',n)
 if(typeof action!=='string'||typeof name!=='string'||typeof password!=='string'||typeof target!=='string')return send({error:1})
 if(action==='desk'){
+ budget.settle(db,gameClock.now())
  res.setHeader('Cache-Control','no-store')
  const q=JSON.parse(raw)
  let key=req.headers['x-staff-session']
@@ -219,7 +221,7 @@ if(!user)return send({})
 const now=gameClock.now(),request=JSON.parse(raw)
 if(action==='readTransfer')return send({ok:Number.isSafeInteger(request.letter)&&!!run('UPDATE transferMail SET opened=1 WHERE owner=? AND id=?',user,request.letter).changes})
 if(action==='complain')return send(admin.complain(db,user,request,now))
-auction.settle(db,now)
+budget.settle(db,now)
 if(action==='demoRef')return send({id:matchDirectory.demo(db,user,request.started,now)})
 if(action==='venue235'&&typeof request.owner==='string')return send(matchDay.venueInfo(db,request.owner,now)||{})
 if(['matchReport','interview235'].includes(action)&&Number.isSafeInteger(request.id)){
@@ -385,7 +387,7 @@ office.leagueArchive=all('SELECT season,standings FROM leagueArchive WHERE owner
 if(request.viewOwner&&typeof request.viewOwner==='string'){
  const v=find(request.viewOwner)?.name
  if(v){
-   const o=offices.office(db,v,{},now)
+   const o=offices.office(db,v,{},now,false,auction.finance(db,v))
    const c=get('SELECT stadium,fans FROM clubs WHERE owner=?',v)||{}
    const look=get('SELECT shield,letter,kit FROM identity WHERE owner=?',v)||{}
    const state=JSON.parse(get('SELECT state FROM coaching WHERE owner=?',v)?.state||'{}')
@@ -441,7 +443,7 @@ if(!(topic||other)||!msg.trim()||msg.length>500)return send({error:1})
 run('INSERT INTO posts(author,target,msg,time) VALUES(?,?,?,?)',user,target==='#league'?chatKey:other||target,msg.trim(),now)
 }
 const community=communityTools.community(db,user,premium,bot,JSON.parse(raw),now,chatKey,office.visitor?.owner)
-if(community.error)return send(community)
+if(community.error||action==='savePreset'||action==='removePreset')return send(community)
 const friends=all('SELECT users.name,seen FROM users JOIN friends ON friends.name=users.name WHERE owner=?',user)
 if(request.friendsPage)for(const f of friends)f.news=require('./friendNews').news(db,f.name,now)
 if(Array.isArray(request.friendStreams)){

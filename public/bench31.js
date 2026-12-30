@@ -19,7 +19,7 @@ function recovery31(weeks){
 }
 // National name banks. Countries with a shared language use separate registries.
 const pools31={}
-for(const line of `RU|Алексей Илья Дмитрий Сергей Максим Роман Никита Артём|Лебедев Власов Крылов Орлов Соколов Морозов Волков Зуев
+for(const line of `RU|Alexey Ilya Dmitry Sergey Maxim Roman Nikita Artyom|Lebedev Vlasov Krylov Orlov Sokolov Morozov Volkov Zuev
 GB|James Oliver Martin Alan Michael Thomas Ryan Daniel|Taylor Cooper Walker Wood Wilson Clark Shaw Webb
 ES AR UY CO EC CL PE PY VE BO MX CR PA HN SV GT|Diego Juan Pablo Luis Sergio Carlos Miguel Mateo|García López Sánchez Romero Ruiz Torres Vega Ramos
 DE AT CH|Lukas Max Felix Stefan Leon Erik Markus Paul|Schmidt Keller Bauer Wagner Fischer Braun Koch Mayer
@@ -30,7 +30,7 @@ BE NL|Jan Bram Lucas Tom Joris Daan Pieter Dirk|Bos Peeters Smit Jacobs Visser B
 HR RS BA ME MK SI|Marko Nikola Luka Ivan Petar Milan Filip Stefan|Jović Ilić Popović Kovač Babić Tomić Marić Savić
 DK SE NO|Erik Jens Lars Nils Sven Karl Henrik Ole|Lund Berg Dahl Holm Lind Hansen Strand Nord
 PL|Jan Piotr Adam Tomasz Marek Paweł Filip Jakub|Nowak Kowalski Mazur Lis Zieliński Wójcik Dudek Kaczmarek
-UA BY|Андрій Іван Максим Роман Олег Сергій Данило Петро|Бондар Коваль Шевченко Мороз Гончар Мельник Кравчук Савчук
+UA BY|Andriy Ivan Maksym Roman Oleh Serhiy Danylo Petro|Bondar Koval Shevchenko Moroz Honchar Melnyk Kravchuk Savchuk
 TR AZ|Ali Emre Murat Can Deniz Orhan Kemal Onur|Yılmaz Demir Kaya Aslan Arslan Aydın Kurt Çelik
 CZ SK|Jan Marek Pavel Tomáš Roman Petr Adam Martin|Novák Svoboda Horák Dvořák Veselý Procházka Černý Kučera
 HU|István László Ádám Tamás Zoltán Péter Ferenc Gábor|Nagy Kovács Tóth Szabó Horváth Varga Kiss Molnár
@@ -43,7 +43,7 @@ AL|Arben Ilir Dritan Alban Erion Altin Besnik Artan|Hoxha Dema Kola Meta Leka Gj
 BG|Ivan Georgi Petar Dimitar Stefan Nikola Boris Stoyan|Ivanov Georgiev Petrov Dimitrov Nikolov Todorov Stoyanov Kolev
 GE|Giorgi Irakli Levan Nika Davit Luka Gela Zaza|Beridze Kapanadze Gelashvili Maisuradze Kvaratskhelia Lomidze Kiknadze Dvali
 AM|Aram Armen Tigran Hayk Levon Vahan Karen Artur|Sargsyan Grigoryan Petrosyan Harutyunyan Hakobyan Mkrtchyan Avagyan Manukyan
-KZ UZ|Али Тимур Руслан Данияр Арман Марат Азиз Рустам|Ахметов Алиев Каримов Рахимов Султанов Исмаилов Омаров Абдуллаев
+KZ UZ|Ali Timur Ruslan Daniyar Arman Marat Aziz Rustam|Akhmetov Aliev Karimov Rakhimov Sultanov Ismailov Omarov Abdullaev
 IL|David Yossi Omer Daniel Aviv Eyal Noam Eli|Cohen Levi Mizrahi Peretz Katz Azoulay David Shalev
 LV LT|Jonas Andris Tomas Edgars Darius Marius Arturs Lukas|Kalniņš Ozols Bērziņš Liepa Kazlauskas Petrauskas Jankauskas Žukauskas
 LU|Luc Paul Marc Tom Ben Louis Max Nico|Weber Klein Muller Schmit Hoffmann Hansen Becker Wagner
@@ -66,7 +66,7 @@ function ref31(c,index,role){
  if(move){index=move.originIndex;c={...c,tier:move.originTier}}
  const [first,last]=pools31[c.country]||pools31.GB
  const n=(index*3+role)*37%64
- const alphabet=c.country==='RU'?'АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЭЮЯ':'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+ const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ'
  const offset=c.country.charCodeAt(1)+c.tier*5
  const extra=index*3+role<64?'':alphabet[Math.floor((index*3+role)/64)-1]||String(index)
  const name=first[(n+offset)%8]+' '+(extra?extra+'. ':'')+last[(Math.floor(n/8)+offset)%8]
@@ -123,7 +123,7 @@ function crew27(game,log){
    return `<div>${face}<strong>${r.name}</strong><span class="grade31" title="${tr('grade31')}">${grade==null?'—':grade.toFixed(2)} / 10</span></div>`
  }
  const ref=ref31(c,c.index,0)
- const body=`<div class="crew27"><div class="country31">${nationFlag(c.country)} ${nationName(c.country)} · ${c.tier===1?t(28):t(12)+' '+c.tier}</div>
+ const body=`<div class="crew27"><div class="country31">${nationFlag(c.country)} ${nationName(c.country)} · ${division(c.tier)}</div>
  <small>${tr('main27')}</small>${portrait31(0)}<small>${tr('assist27')}</small><div class="assist27">${portrait31(1)}${portrait31(2)}</div></div>
  <div class="ref31">
  ${row(tr('grade31'),current.grades[0].grade?.toFixed(2)??'—')}
