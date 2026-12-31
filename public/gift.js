@@ -41,7 +41,7 @@ function giftLetters(){
  return `<div class="letter289">
  <div class="sender289">${icon(4)} Академия · ${esc(data.club.title||teams[0])}<time>${stamp29(l.created)}</time></div>
  <h3>Первый вызов в основу</h3>
- <p>${esc(data.user)}, тренеры рекомендуют трёх воспитанников. Вы можете бесплатно подписать одного из них. После подтверждения изменить выбор нельзя.</p>
+ <p>${nick305(data.user)}, тренеры рекомендуют трёх воспитанников. Вы можете бесплатно подписать одного из них. После подтверждения изменить выбор нельзя.</p>
  <div class="prospects289">${cards}</div>
  <button class="more" onclick="if(confirm('Не подписывать никого из трёх? Вернуться к выбору будет нельзя.'))api('academyDecline')">Не подписывать никого</button>
  </div>`

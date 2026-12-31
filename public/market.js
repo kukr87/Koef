@@ -29,7 +29,7 @@ function list22(id){
  const p=roster().find(p=>p.id===id)
  const box=popup(tr('offer'),`<div class="lotHero22">${miniPlayer(p,'sell')}<b>${p.name}<small>${position(p)}</small></b></div>
  <p class="notice22">${lang?"Agent 5% · Previous club 3% · First club 5%":"Агенту 5%, предыдущему клубу 3%, первому клубу 5%. Доли одного клуба суммируются. Ваши доли и 3% при отсутствии предыдущего клуба остаются у вас."}</p>
- <form class="raise22"><label>${tr('opening22')} · min 40 000<input type="number" required min="40000" max="1000000000000" value="40000"></label><button>${tr('offer')}</button></form><p class="notice22">${tr('rules22')}</p>`)
+ <form class="raise22"><label>${tr('opening22')} · min ${priceT(40000)}<input type="number" required min="40000" max="1000000000000" value="40000"></label><button>${tr('offer')}</button></form><p class="notice22">${tr('rules22')}</p>`)
  box.querySelector('form').onsubmit=e=>{e.preventDefault();if(!confirm(tr('final34')))return;api('list',{id,amount:+box.querySelector('input').value})}
 }
 function timer22(ends){
@@ -50,8 +50,8 @@ function updateTimers22(){
 setInterval(updateTimers22,500)
 function auctionRow22(l,compact){
  const p=l.player
- return `<button class="rank18 lot22" onclick="showLot22(${l.id})">${miniPlayer(p,'lot'+l.id+(compact?'side':'main'))}<span>${nation261(p)}${p.name}<small>${compact?position(p):esc(l.seller)+' · '+ageText(p.age)}</small></span>
- <b>${money(l.price)}${clock22(l.ends)}</b>${compact?'':icon(19)}</button>`
+ return `<button class="rank18 lot22" onclick="showLot22(${l.id})">${miniPlayer(p,'lot'+l.id+(compact?'side':'main'))}<span>${nation261(p)}${p.name}<small>${compact?position(p):nick305(l.seller)+' · '+ageText(p.age)}</small></span>
+ <b>${priceT(l.price)}${clock22(l.ends)}</b>${compact?'':icon(19)}</button>`
 }
 function showLot22(id){
  openProfile38('lot',id)
@@ -61,10 +61,10 @@ function lotBody22(l){
  const own=l.seller===data.user
  const bid=own?'':
  l.leader===data.user?`<div class="leading22">✓ ${tr('lead22')}</div>`:
- `<form class="raise22" onsubmit="event.preventDefault();api('raise',{id:${l.id},amount:+this.elements.amount.value})"><label>${tr('minimum22')} ${l.leader?'+8%':''}<input name="amount" type="number" min="${l.minimum}" max="1000000000000" value="${l.minimum}" required></label><button>${tr('offer18')}</button></form>`
- return `<div class="lotHead22"><button class="managerLink22" onclick="visitManager22('${esc(l.seller)}')">${tr('seller22')} · ${esc(l.seller)} ›</button>${clock22(l.ends)}</div>
+ `<form class="raise22" onsubmit="event.preventDefault();api('raise',{id:${l.id},amount:+this.elements.amount.value})"><label>${tr('minimum22')} ${l.leader?'+8%':''}${coinT}<input name="amount" type="number" min="${l.minimum}" max="1000000000000" value="${l.minimum}" required></label><button>${tr('offer18')}</button></form>`
+ return `<div class="lotHead22"><button class="managerLink22" onclick="visitManager22('${esc(l.seller)}')">${tr('seller22')} · ${nick305(l.seller)} ›</button>${clock22(l.ends)}</div>
  ${playerCard({...p,specialty:p.specialty===undefined?specialtyFor(p.face,p.role):p.specialty},true)}
- ${row(tr(l.leader?'leader22':'opening22')+(l.leader?` · <button onclick="visitManager22('${l.leader}')">${badge(0)} Northbridge FC · ${esc(l.leader)} ›</button>`:''),money(l.price))}${bid}<p class="notice22">${tr('rules22')}</p>`
+ ${row(tr(l.leader?'leader22':'opening22')+(l.leader?` · <button onclick="visitManager22('${l.leader}')">${badge(0)} Northbridge FC · ${nick305(l.leader)} ›</button>`:''),priceT(l.price))}${bid}<p class="notice22">${tr('rules22')}</p>`
 }
 let visitorTab170=10
 function visitorMenu170(){
@@ -113,13 +113,13 @@ function visitorPage22(){
  if(!v)return row(t(52))
  const o=data.office.visitor
  if(!o)return row(t(52))
- const heading=`<article class="visitHead170"><button class="more" onclick="switchVisitor170(10)">← ${esc(v.name)} · ${esc(o.title)}</button></article>`
+ const heading=`<article class="visitHead170"><button class="more" onclick="switchVisitor170(10)">← ${nick305(v.name)} · ${esc(o.title)}</button></article>`
  if(visitorTab170===12)return heading+leaguePage()
  if(visitorTab170===15)return heading+clubCalendar34(o)
  if(visitorTab170===13)return heading+cupPage(stage34,o)
  if(visitorTab170===16)return heading+card(esc(o.stadium||o.title+' Arena'),stadiumView142(o)+row(t(67),money(o.capacity))+row(tr('roof34'),o.roof?'✓':'—')+o.levels.map((n,i)=>row(tr('sector34')+' '+'ABCD'[i],tr('coachLvl')+' '+(n+1))).join(''),16)
  if(visitorTab170===11)return card(t(11)+' · '+esc(o.title)+' · '+v.players.length,
-  `<button class="more" onclick="switchVisitor170(10)">← ${esc(v.name)}</button>`+squadView(v.players),11)
+  `<button class="more" onclick="switchVisitor170(10)">← ${nick305(v.name)}</button>`+squadView(v.players),11)
  if(visitorTab170===0)return visitorClub34(v)+pressPage(v.name)
  return managerProfile132(v,o.title)
 }
@@ -134,5 +134,5 @@ function viewPrivate22(i){
  openProfile38('player-id',p.publicId)
 }
 function privateBody38(p){
- return nation261(p,true)+medal257(p)+copyId34(p.publicId)+`<div class="visitorTraits170">№ ${p.num} · ${position(p)} ${specialtyBadge(p)} ${tr("rating63")} <b title="${tr("total")}">${p.total}</b></div><div class="private22"><span class="visitorPhoto296">${nationBackdrop296(p)}${portrait(p.face,p.num,false,null,'visit'+p.publicId,null,{...p,visitorKit:data.office.visitor})}</span><div>${row(tr('age'),ageText(p.age)+' · '+p.days+' '+tr('days'))}${row(tr('pay'),money(p.pay))}${row(tr('temper'),terms('temperaments')[p.temper]||'—')}${row(tr('xp34'),Math.floor(p.xp)+'/25')}${row(tr('fitness'),p.fitness+'/25')}${row(tr('stamina'),p.stamina+'/25')}</div></div><p class="notice22">${tr('restricted22')}</p>`
+ return nation261(p,true)+medal257(p)+copyId34(p.publicId)+`<div class="visitorTraits170">№ ${p.num} · ${position(p)} ${specialtyBadge(p)} ${tr("rating63")} <b title="${tr("total")}">${p.total}</b></div><div class="private22"><span class="visitorPhoto296">${nationBackdrop296(p)}${portrait(p.face,p.num,false,null,'visit'+p.publicId,null,{...p,visitorKit:data.office.visitor})}</span><div>${row(tr('age'),ageText(p.age)+' · '+p.days+' '+tr('days'))}${row(tr('pay'),priceT(p.pay))}${row(tr('temper'),terms('temperaments')[p.temper]||'—')}${row(tr('xp34'),Math.floor(p.xp)+'/25')}${row(tr('fitness'),p.fitness+'/25')}${row(tr('stamina'),p.stamina+'/25')}</div></div><p class="notice22">${tr('restricted22')}</p>`
 }

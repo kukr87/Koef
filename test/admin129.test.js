@@ -38,9 +38,10 @@ test('roles, scoped bans, staff premium, maintenance and audit',()=>{
  assert.ok(admin.restriction(db,'Club','post','Staff').denied)
  act('ban',{scope:'mail',amount:0},'Staff')
  assert.equal(admin.restriction(db,'Club','post','Staff'),undefined)
- act('role',{manager:'Staff',role:'admin'})
- act('ban',{scope:'game',amount:7},'Staff')
+ assert.throws(()=>act('role',{manager:'Staff',role:'admin'}))
+ act('ban',{scope:'game',amount:7})
  assert.ok(admin.restriction(db,'Club','check','').stop)
+ act('ban',{scope:'game',amount:0})
  assert.throws(()=>act('ban',{manager:'Owner',scope:'game',amount:7},'Staff'))
  act('maintenance',{active:true})
  assert.ok(admin.restriction(db,'Staff','check','').stop)
@@ -78,6 +79,7 @@ test('budget, squad edits and transfer rollback preserve player and both balance
 test('Complaints expose only reported posts to staff and close for all reviewers',()=>{
  const {db,act}=fixture()
  db.exec(`INSERT INTO roles129 VALUES('Staff','moderator');
+ INSERT INTO staffCountries VALUES('Staff','GB');
  CREATE TABLE IF NOT EXISTS posts(id INTEGER PRIMARY KEY,author TEXT,target TEXT,msg TEXT,time INTEGER);
  INSERT INTO posts VALUES(1,'Club','#t1','public',1),(2,'Club','Owner','private',2),(3,'Club','Staff','other',3)`)
  const send=(user,post)=>admin.complain(db,user,{post,reason:'Review'},4)
@@ -95,20 +97,21 @@ test('Complaints expose only reported posts to staff and close for all reviewers
 test('Report sanctions target the original message author and channel exactly once',()=>{
  const {db,act}=fixture()
  db.exec(`INSERT INTO roles129 VALUES('Staff','moderator');
+ INSERT INTO staffCountries VALUES('Staff','GB');
  CREATE TABLE IF NOT EXISTS posts(id INTEGER PRIMARY KEY,author TEXT,target TEXT,msg TEXT,time INTEGER);
  INSERT INTO posts VALUES(1,'Club','#t1','public',1),(2,'Club','Owner','private',2)`)
  for(const post of [1,2])admin.complain(db,'Owner',{post},4)
  db.exec('DELETE FROM posts')
  const ban={complaint:2,scope:'mail',amount:3}
  assert.throws(()=>act('ban',{...ban,scope:'forum'},'Staff'))
- assert.throws(()=>act('ban',{...ban,amount:8},'Staff'))
+ assert.throws(()=>act('ban',{...ban,amount:1.5},'Staff'))
  assert.throws(()=>act('warn',{complaint:1,manager:'Staff'}))
  assert.equal(act('view').complaints[0].msg,'private')
  assert.equal(act('ban',ban,'Staff').pending,1)
  assert.ok(admin.restriction(db,'Club','post','Staff').denied)
  assert.throws(()=>act('warn',{complaint:2},'Staff'))
  assert.equal(act('warn',{complaint:1},'Staff').pending,0)
- assert.equal(act('view').club.warnings.length,1)
+ assert.equal(act('view').club.warnings.length,2)
  db.close()
 })
 test('Reversing a resale restores the first club share and both trading balances',()=>{
@@ -212,5 +215,171 @@ test('Debt threshold sticks until the last league whistle, zero saves the club a
   assert.equal(db.prepare('SELECT count(*) n FROM orders').get().n,0)
   for(const n of ['Owner','Staff'])assert.equal(require('../premium').control(db,n,true,at+1),false)
   assert.ok(budget.deadline(db,'Staff',at)>at)
+ }finally{db.close()}
+})
+
+test('Country appointments are owner-only, unique and revoked with the staff role',()=>{
+ const {db,act}=fixture()
+ try{
+  const assign=countries=>act('assignCountries',{manager:'Staff',countries})
+  assert.throws(()=>assign(['RU']))
+  act('role',{manager:'Staff',role:'moderator'})
+  assign(['RU','GB','RU'])
+  const assigned=()=>admin.officials(db).find(s=>s.owner==='Staff')?.countries
+  assert.deepEqual(assigned(),['GB','RU'])
+  assert.throws(()=>assign(['RU','XX']))
+  assert.throws(()=>act('assignCountries',{manager:'Staff',countries:[]},'Staff'))
+  assert.deepEqual(assigned(),['GB','RU'])
+  assert.throws(()=>act('role',{manager:'Staff',role:'admin'}))
+  assert.deepEqual(assigned(),['GB','RU'])
+  assert.throws(()=>act('assignCountries',{manager:'Staff',countries:[]},'Staff'))
+  assign([])
+  assert.deepEqual(assigned(),[])
+  assign(['GB'])
+  act('role',{manager:'Staff',role:'user'})
+  assert.equal(assigned(),undefined)
+  act('role',{manager:'Staff',role:'moderator'})
+  assert.deepEqual(assigned(),[])
+  assert.equal(act('assignCountries',{manager:'Owner',countries:['RU']}).officials[0].countries[0],'RU')
+ }finally{db.close()}
+})
+
+test('Staff can lock and reopen topics, the owner can rename them and all edits are logged',()=>{
+ const {db,act}=fixture(),network=require('../social')
+ try{
+  db.exec('CREATE TABLE posts(id INTEGER PRIMARY KEY,author,target,msg,time);CREATE TABLE friends(owner,name);CREATE TABLE releases(author,created,subject)')
+  network.setup(db)
+  const ask=q=>network.social(db,'Club',q,Date.now())
+  const id=ask({action:'thread',branch:0,msg:'First',subject:'Topic'}).opened
+  const reply=()=>ask({action:'respond',thread:id,msg:'Second'})
+  act('role',{manager:'Staff',role:'moderator'})
+  assert.throws(()=>act('threadTitle',{id,subject:'New'},'Staff'))
+  assert.throws(()=>act('threadLock',{manager:'Owner',id,locked:true}))
+  act('threadLock',{id,locked:true},'Staff')
+  assert.equal(reply().error,1)
+  assert.equal(ask({thread:id}).discussion.length,1)
+  act('threadLock',{id,locked:false},'Staff')
+  assert.equal(reply().discussion.length,2)
+  assert.throws(()=>act('role',{manager:'Staff',role:'admin'}))
+  act('threadTitle',{id,subject:'New'})
+  assert.equal(ask({}).threads[0].subject,'New')
+  assert.equal(db.prepare("SELECT count(*) n FROM audit129 WHERE op LIKE 'thread%'").get().n,3)
+ }finally{db.close()}
+})
+
+test('Review follows reporter country, live moderator assignments and one penalty per decision',()=>{
+ const {db,act}=fixture()
+ try{
+  db.exec(`CREATE TABLE posts(id INTEGER PRIMARY KEY,author,target,msg,time);
+   INSERT INTO posts VALUES(1,'Club','Owner','Private',1),(2,'Club','#t1','Forum',2);
+   UPDATE offices SET country='RU' WHERE owner='Owner'`)
+  const paid=act('premium',{manager:'Staff',amount:1}).club.premiumUntil
+  const end=act('role',{manager:'Staff',role:'moderator'}).club.premiumUntil
+  assert.ok(end>paid)
+  const assign=countries=>act('assignCountries',{manager:'Staff',countries})
+  assign(['GB'])
+  admin.complain(db,'Owner',{post:1,reason:'spam'},5)
+  db.exec("UPDATE offices SET country='GB' WHERE owner='Owner'")
+  admin.complain(db,'Owner',{post:2},6)
+  const review=(extra={})=>admin.review(db,'Staff',{id:1,decision:'ban',amount:12,scope:'both',reason:'spam',manager:'Owner',...extra})
+  assert.equal(admin.queue(db,'Club',20),undefined)
+  assert.equal(admin.queue(db,'Owner').pending,2)
+  assert.deepEqual(admin.queue(db,'Staff',20).items.map(x=>x.msg),['Forum'])
+  assert.throws(()=>review())
+  assert.throws(()=>review({decision:'resolve'}))
+  assign(['RU','GB'])
+  assert.equal(admin.queue(db,'Staff',20).items[1].reason,'spam')
+  for(const extra of [{scope:'game'},{amount:0},{amount:-2},{amount:1.2},{reason:''}])assert.throws(()=>review(extra))
+  assert.equal(admin.queue(db,'Staff').pending,2)
+  assert.ok(review().ok)
+  assert.throws(()=>review())
+  const {blocks,warnings}=act('view').club
+  assert.equal(blocks.length,2)
+  assert.equal(warnings.length,1)
+  assert.equal(blocks[0].until-warnings[0].stamp,12*86400000)
+  assert.ok(review({id:2,scope:'mail',amount:-1}).ok)
+  assert.equal(act('view').club.blocks.find(b=>b.scope==='mail').until,253402300799000)
+  act('role',{manager:'Staff',role:'user'})
+  admin.renew(db,end)
+  assert.equal(act('view',{manager:'Staff'}).club.premiumUntil,end)
+  assert.throws(()=>review())
+ }finally{db.close()}
+})
+
+test('Review keeps full mail and forum evidence, author profile and links after post deletion',()=>{
+ const {db,act}=fixture()
+ try{
+  db.exec(`ALTER TABLE identity ADD COLUMN shield INTEGER;
+   ALTER TABLE identity ADD COLUMN letter INTEGER;
+   CREATE TABLE posts(id INTEGER PRIMARY KEY,author,target,msg,time);
+   UPDATE offices SET country='RU',division=2 WHERE owner='Club'`)
+  act('role',{manager:'Staff',role:'moderator'})
+  act('assignCountries',{manager:'Staff',countries:['GB']})
+  const id=directory.club(db,'Club')
+  const text=n=>'[club:'+id+']\n'+'я'.repeat(n-('[club:'+id+']\n').length)
+  for(const [post,target,length] of [[1,'#t9',1000],[2,'Owner',500]]){
+   db.prepare("INSERT INTO posts VALUES(?,'Club',?,?,1)").run(post,target,text(length))
+   assert.ok(admin.complain(db,'Owner',{post,reason:'Check '+post},2).ok)
+  }
+  db.exec('DELETE FROM posts')
+  const {items}=admin.queue(db,'Staff',20)
+  const social={discussion:[]}
+  directory.decorate(db,social,items)
+  assert.deepEqual(items.map(c=>[c.msg,c.reason]),[[text(500),'Check 2'],[text(1000),'Check 1']])
+  assert.equal(social.profiles.Club.id,id)
+  assert.equal(social.profiles.Club.country,'RU')
+  assert.equal(social.profiles.Club.division,2)
+  assert.equal(social.links['club:'+id].owner,'Club')
+ }finally{db.close()}
+})
+
+test('Complaint decisions send a single private notice and resolving without measures sends none',()=>{
+ const {db,act}=fixture()
+ try{
+  act('role',{manager:'Staff',role:'moderator'})
+  act('assignCountries',{manager:'Staff',countries:['GB']})
+  db.exec("CREATE TABLE posts(id INTEGER PRIMARY KEY,author,target,msg,time)")
+  for(const id of [1,2,3]){
+   db.prepare("INSERT INTO posts VALUES(?,'Club','Owner','message',1)").run(id)
+   admin.complain(db,'Owner',{post:id,reason:'private details'},2)
+  }
+  const review=(id,decision)=>admin.review(db,'Staff',{id,decision,scope:'both',amount:6,reason:'Moderator text'})
+  review(1,'resolve')
+  assert.equal(admin.notices(db,'Club',false).unread,0)
+  assert.equal(act('view').club.warnings.length,0)
+  review(2,'warn')
+  assert.throws(()=>review(2,'ban'))
+  assert.equal(act('view').club.blocks.length,0)
+  review(3,'ban')
+  assert.equal(admin.notices(db,'Owner',false).unread,0)
+  assert.equal(admin.notices(db,'Club',false).unread,2)
+  const {items}=admin.notices(db,'Club',true)
+  assert.deepEqual(items.map(i=>[i.scope,i.days,i.reason]),[['both',6,'Moderator text'],[null,null,'Moderator text']])
+  assert.doesNotMatch(JSON.stringify(items),/private details|Owner|Staff/)
+  assert.equal(admin.notices(db,'Club',false).unread,0)
+  assert.equal(act('view').club.warnings.length,2)
+ }finally{db.close()}
+})
+
+test('Assigned moderator can review owner and peer posts without game or role privileges',()=>{
+ const {db,act}=fixture()
+ try{
+  db.exec(`INSERT INTO roles129 VALUES ('Staff','moderator'),('Club','moderator');
+   INSERT INTO staffCountries VALUES ('Staff','GB');
+   CREATE TABLE posts(id INTEGER PRIMARY KEY,author,target,msg,time);
+   INSERT INTO posts VALUES(1,'Owner','#t1','a',1),(2,'Club','#t1','b',1),(3,'Owner','Club','c',1),(4,'Staff','#t1','d',1)`)
+  for(const post of [1,2,3,4])assert.ok(admin.complain(db,post===2?'Owner':'Club',{post},2).ok)
+  const review=(id,decision,scope='both')=>admin.review(db,'Staff',{id,decision,scope,amount:2,reason:'test'})
+  assert.throws(()=>review(1,'ban','game'))
+  assert.throws(()=>act('ban',{manager:'Owner',amount:2,scope:'mail'},'Staff'))
+  assert.ok(review(1,'resolve').ok)
+  assert.ok(review(2,'warn').ok)
+  assert.ok(review(3,'ban').ok)
+  assert.equal(admin.notices(db,'Owner',false).unread,1)
+  for(const target of ['Club','#league'])assert.ok(admin.restriction(db,'Owner','post',target).denied)
+  assert.equal(admin.restriction(db,'Owner','desk',''),undefined)
+  assert.equal(admin.role(db,'Owner'),'owner')
+  for(const decision of ['resolve','warn','ban'])assert.throws(()=>review(4,decision))
+  assert.equal(admin.queue(db,'Staff').pending,1)
  }finally{db.close()}
 })

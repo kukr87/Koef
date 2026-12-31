@@ -1,7 +1,7 @@
 Object.assign(dictionary,Object.fromEntries(`hatColor288|Цвет головного убора|Headwear colour|Couleur du couvre-chef|Color del gorro|Mützenfarbe|Cor do chapéu
 hatColors288|Цвет формы,Чёрный,Белый,Красный,Синий,Зелёный|Kit colour,Black,White,Red,Blue,Green|Maillot,Noir,Blanc,Rouge,Bleu,Vert|Camiseta,Negro,Blanco,Rojo,Azul,Verde|Trikotfarbe,Schwarz,Weiß,Rot,Blau,Grün|Camisola,Preto,Branco,Vermelho,Azul,Verde
 hat281|Головной убор|Headwear|Couvre-chef|Gorro|Kopfbedeckung|Chapéu
-hats281|Без убора,Бейсболка,Петушок|None,Baseball cap,Winter hat|Aucun,Casquette,Bonnet|Ninguno,Gorra,Gorro de lana|Ohne,Basecap,Mütze|Nenhum,Boné,Gorro
+hats281|Без убора,Бейсболка,Шапка|None,Baseball cap,Winter hat|Aucun,Casquette,Bonnet|Ninguno,Gorra,Gorro de lana|Ohne,Basecap,Mütze|Nenhum,Boné,Gorro
 players|Игроки|Players|Joueurs|Jugadores|Spieler|Jogadores
 nextPlayer|Следующий игрок|Next player|Joueur suivant|Siguiente jugador|Nächster Spieler|Próximo jogador
 temperaments|Приятный,Скользкий,Спокойный,Вспыльчивый,Амбициозный,Общительный|Pleasant,Devious,Calm,Hot-headed,Ambitious,Sociable|Agréable,Sournois,Calme,Impulsif,Ambitieux,Sociable|Agradable,Astuto,Tranquilo,Impulsivo,Ambicioso,Sociable|Angenehm,Hinterlistig,Ruhig,Reizbar,Ehrgeizig,Gesellig|Agradável,Astuto,Calmo,Impulsivo,Ambicioso,Sociável
@@ -101,7 +101,7 @@ function clubPage(visitor=null){
     <span class="identity231">
      <button class="manager212" onclick="${visitor?'switchVisitor170(10)':'go(0,10)'}">
       ${visitor?`<span class="face">${portrait(1,0,true,visitor.look||looks18[0],'visitor231')}</span>`:avatar('home')}
-      <span>${esc(visitor?visitor.name:data.user)}</span>
+      <span>${nick305(visitor?visitor.name:data.user)}</span>
      </button>
      ${copyId34(visitor?visitor.clubId:data.marketplace.clubId)}
     </span></h2>
@@ -143,7 +143,7 @@ function managerPage(){
   else draftLook.length=11
   return `<div class="editor">
     <div class="coach"><div class="coachImage">${portrait(1,0,false,draftLook,'editor')}</div>
-    <strong>${esc(data.user)}</strong><small>${esc(data.club.title||'Northbridge FC')}</small>
+    <strong>${nick305(data.user)}</strong><small>${esc(data.club.title||'Northbridge FC')}</small>
     <button class="saveLook" onclick="api('club',{field:'appearance',value:draftLook})">${tr('save')}</button></div>
     <div class="choices"><h3>${tr('look')}</h3>${options.map((option,i)=>!option||i>=11&&!data.club.premium?"":`
       <div class="choice" ${i===12&&!draftLook[11]?'style="display:none"':''}><span>${tr(option[0])}</span><div>

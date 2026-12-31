@@ -1,0 +1,7 @@
+t-coin {
+ display:inline-block;vertical-align:-.14em;margin-inline-start:.25em;
+ width:1.14em;height:1.05em;flex:none;font-size:clamp(13px,1em,22px);
+}
+t-coin>svg {display:block;width:100%;height:100%;filter:drop-shadow(0 1px 1px #0005)}
+t-coin.icon {margin-inline-start:0}
+t-cash {white-space:nowrap;font-variant-numeric:tabular-nums}

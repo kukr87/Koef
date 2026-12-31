@@ -1,0 +1,14 @@
+role-mark {
+ display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;
+ width:1.42em;height:1.42em;box-sizing:border-box;flex:none;
+ margin:-.12em .38em 0 0;cursor:help;border-radius:50%;
+ font:850 clamp(10px,.82em,13px)/1 system-ui;letter-spacing:0;
+ background:linear-gradient(145deg,#39301e,#100e0a 75%);color:#ffe186;
+ border:1px solid #e8be55;box-shadow:inset 0 0 0 1px #0008,0 1px 3px #0004;
+}
+role-mark.admin{background:linear-gradient(140deg,#fff5ba,#f9d55d 55%,#d6a638);color:#201903;border-color:#ffed97}
+.staffCountry305{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:11px 14px;border-bottom:1px solid #ffffff10;text-align:left;width:100%;font-weight:700}
+.staffCountry305:hover{background:#efc46011;color:#ffe791}
+.staffCountry305 small{font-weight:500;color:#cabd98;font-size:11px}
+.manager .profilePremium {display:inline-flex;vertical-align:middle;margin:-.15em 0 0 .32em;color:#ffdc71;filter:drop-shadow(0 1px 3px #ffca4544)}
+.manager .profilePremium .icon {width:1em;height:1em;margin:0}

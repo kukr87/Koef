@@ -13,7 +13,7 @@ function matchFacts44(game,ref){
  const id=ref?.id??(game?.key?data.schedule.matchIds[game.key]:game?.publicId)
  return card(nationFlag(country)+' '+nationName(country),
    `<div class="matchFacts44"><strong>${competition}</strong>${phase?'<span>'+phase+'</span>':''}</div>`+
-   row(tr('match37'),copyId34(id))+(ref?.manager?row(t(10),esc(ref.manager)):''),15)
+   row(tr('match37'),copyId34(id))+(ref?.manager?row(t(10),nick305(ref.manager)):''),15)
 }
 async function registerDemo37(game){
  try{

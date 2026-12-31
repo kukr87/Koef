@@ -44,7 +44,7 @@ function preview235(ref,clubs,header,buttons){
   const tier=c.tier||(ref.kind==='league'?clubs.find(side=>side.tier)?.tier:1)||1
   const group=c.group??(ref.kind==='league'?clubs.find(side=>side.tier)?.group:null)
   const league=division(tier)+(tier>1&&group!=null?' · '+(group+2-2**(tier-1)):'')
-  return `<section><div><span class="face">${face}</span><div><strong class="role247">Менеджер</strong><b>${esc(c.owner||'BOT')}</b><small>${c.joined?'В игре с '+date18(c.joined):'Бот'}</small><small>${league}</small><small>Место · ${c.place||'—'}</small></div></div>
+  return `<section><div><span class="face">${face}</span><div><strong class="role247">Менеджер</strong><b>${nick305(c.owner||'BOT')}</b><small>${c.joined?'В игре с '+date18(c.joined):'Бот'}</small><small>${league}</small><small>Место · ${c.place||'—'}</small></div></div>
    <div><span class="face">${c.bot?robot48(true,null,coach.look):portrait(coach.id,0,true,coach.look,'trainer235'+i)}</span>
     <div><strong class="role247">Тренер</strong><b>${esc(coach.name)}</b><small>Уровень · ${c.level||1}/5</small><small>Лидерство · ${c.leader||1}/10</small><small>Характер · ${terms('temperaments')[c.temper??MatchEngine.coachTemper(c.title)]}</small></div></div></section>`
  }

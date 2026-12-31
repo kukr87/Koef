@@ -12,7 +12,7 @@ function transferInbox266(){
  if(!list.length)return ''
  return card('Офис-менеджер',list.map(r=>`<details class="purchase266" ontoggle="readPurchase266(this,${r.id})">
  <summary>${r.opened?'':'<i></i>'}<b>Новый игрок · ${esc(r.name)}</b><small>${date18(r.stamp)}</small></summary>
- <div><p>Мы выиграли аукцион! К клубу ${esc(r.title)} присоединился ${esc(r.name)}. Сумма трансфера — <strong>${money(r.price)}</strong>. Новичок получил футболку с номером ${r.num}.</p>
+ <div><p>Мы выиграли аукцион! К клубу ${esc(r.title)} присоединился ${esc(r.name)}. Сумма трансфера — <strong>${priceT(r.price)}</strong>. Новичок получил футболку с номером ${r.num}.</p>
  ${r.loss>0?`<p>${reasons266[(r.id-1)%reasons266.length]} <strong>Командный дух −${r.loss.toLocaleString(locale())}</strong></p>`:''}
  <div class="studio235 arrival266"></div></div></details>`).join('')+(data.social.moreTransfers?'<button onclick="transferLimit266+=10;refreshPanel126()">Ещё письма ↓</button>':''),9)
 }

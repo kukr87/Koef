@@ -28,7 +28,7 @@ function extraPerks(){
 function byline(p,kind){
  const look=data.faces[p.author]||[0,1,0,1,1,1,0,1,0,0,0]
  const time=new Date(p.time||p.created).toLocaleString(locale(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
- return `<div class="byline"><span class="face">${portrait(1,0,true,look,kind+p.id)}</span><b class="managerLink22" onclick="event.stopPropagation();visitManager22('${esc(p.author)}')">${esc(p.author)}</b><time>${time}</time></div>`
+ return `<div class="byline"><span class="face">${portrait(1,0,true,look,kind+p.id)}</span><b class="managerLink22" onclick="event.stopPropagation();visitManager22('${esc(p.author)}')">${nick305(p.author)}</b><time>${time}</time></div>`
 }
 function pressPage(visitor,news=false){
  const composer=data.club.premium?`<form onsubmit="submitData(event,'publish')"><input required name="subject" id="subjectDraft" maxlength="100" placeholder="${tr('subject')}"><textarea id="newsDraft" name="msg" required maxlength="900" placeholder="${tr('newsHint')}"></textarea><button>${tr('publish')}</button></form>`:
@@ -100,7 +100,7 @@ function cupPage(stage=page===73?0:stage34,visitor=null){
  return `<article class="drawBox"><h2>${icon(13)}${title}</h2>${friendly}${intro}${premium?'':'<div class="tools">'+roundName(games.length)+' · '+date26(at,schedule.zone)+' · '+time34(at,schedule.zone)+'</div>'}<div class="roundTabs">${tabs}</div>${groups.join('')}</article>`
 }
 function premiumAside(){
- return card(tr('participants'),data.participants.map((name,i)=>row(esc(name),i+1)).join('')||row(tr('waiting')),1)
+ return card(tr('participants'),data.participants.map((name,i)=>row(nick305(name),i+1)).join('')||row(tr('waiting')),1)
 }
 function cupAside(){
  if(data.schedule.restart||season48()===1){

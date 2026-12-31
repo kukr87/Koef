@@ -142,7 +142,7 @@ if(action==='desk'){
  if(q.op==='login'){
   const account=find(name),limit=failures.get(name.toLowerCase())
   if(limit?.until>Date.now()&&limit.count>=6)return send({login:true,message:'Повторите вход через минуту'})
-  if(!account||admin.role(db,account.name)==='user'||!timingSafeEqual(account.hash,scryptSync(password,account.name,32))){
+  if(!account||admin.role(db,account.name)!=='owner'||!timingSafeEqual(account.hash,scryptSync(password,account.name,32))){
    if(account)failures.set(name.toLowerCase(),{count:(limit?.until>Date.now()?limit.count:0)+1,until:Date.now()+60000})
    return send({login:true,message:'Проверьте данные и права доступа'})
   }
@@ -152,7 +152,7 @@ if(action==='desk'){
   q.op='view'
  }
  const session=staffSessions.get(key)
- if(!session||session.until<Date.now()||session.role!==admin.role(db,session.name)||admin.restriction(db,session.name,'desk','')){
+ if(!session||session.role!=='owner'||session.until<Date.now()||session.role!==admin.role(db,session.name)||admin.restriction(db,session.name,'desk','')){
   staffSessions.delete(key)
   return send({login:true,message:'Нет доступа или сеанс завершён'})
  }
@@ -220,6 +220,10 @@ user=name
 if(!user)return send({})
 const now=gameClock.now(),request=JSON.parse(raw)
 if(action==='readTransfer')return send({ok:Number.isSafeInteger(request.letter)&&!!run('UPDATE transferMail SET opened=1 WHERE owner=? AND id=?',user,request.letter).changes})
+if(action==='reviewComplaint'){
+ try{return send(admin.review(db,user,request))}
+ catch(e){if(!e.expected)throw e;return send({denied:e.message})}
+}
 if(action==='complain')return send(admin.complain(db,user,request,now))
 budget.settle(db,now)
 if(action==='demoRef')return send({id:matchDirectory.demo(db,user,request.started,now)})
@@ -321,7 +325,8 @@ club.premium=premium
 club.bot=bot
 club.rename=clubRename.status(db,user,now,schedule)
 club.staffRole=admin.role(db,user)
-club.moderators=all("SELECT owner,role FROM roles129 WHERE role IN ('admin','moderator') ORDER BY role,owner")
+if(club.staffRole!=='user')club.reports=admin.queue(db,user,request.reportPage===true?20:0,Number.isSafeInteger(request.reportIndex)&&request.reportIndex>=0?request.reportIndex:0)
+club.moderators=admin.officials(db)
 Object.assign(club,premium?uniform46(user):{colors:null,patterns:[0,0]})
 club.kit=premium?style.kit:null
 
@@ -437,7 +442,14 @@ const social=network.social(db,user,JSON.parse(raw),now)
 require('./transferMail').inbox(db,user,request,social)
 if(mailbox.academyLetter&&!mailbox.academyLetter.opened)social.unread++
 if(social.error)return send(social)
-directory.decorate(db,social)
+social.notices=admin.notices(db,user,request.academyInbox===true)
+social.unread+=social.notices.unread+(club.reports?.pending||0)
+const reviewItems=club.reports?.items||[]
+directory.decorate(db,social,reviewItems)
+for(const [owner,profile] of Object.entries(social.profiles)){
+ profile.title=get("SELECT title FROM clubPeople WHERE owner=?",owner)?.title
+ profile.design=design83(owner)
+}
 if(action=='post'){
 if(!(topic||other)||!msg.trim()||msg.length>500)return send({error:1})
 run('INSERT INTO posts(author,target,msg,time) VALUES(?,?,?,?)',user,target==='#league'?chatKey:other||target,msg.trim(),now)
@@ -460,7 +472,7 @@ if(request.mailPage){
  social.mail=network.mailThreads126(db,user,typeof peer==='string'?peer:'',Number.isSafeInteger(request.mailLimit)?Math.max(50,Math.min(5000,request.mailLimit)):50)
  directory.addLinks(db,social.mail.letters,social.links)
 }
-const authors=new Set([...posts,...social.discussion,...social.threads,...social.feed].map(p=>p.author))
+const authors=new Set([...reviewItems,...posts,...social.discussion,...social.threads,...social.feed].map(p=>p.author))
 for(const name of [...authors,...(social.mail?.conversations||[]).map(r=>r.peer),...social.invitations,...social.sent,...friends.map(f=>f.name)])community.faces[name]=require('./managerLook')(db,name,get('SELECT appearance FROM clubs WHERE owner=?',name)?.appearance)
 const panel=require('./officials')
 if(action==='committee'){

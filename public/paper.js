@@ -32,14 +32,14 @@ function newspaper181(){
   ${key.startsWith('shock')?'<p>На старте соперник был сильнее на '+g.surprise+'% по сумме семи зон. Победа осталась за '+title(winner)+'.</p>':''}</div>
   ${lead&&g.star?photo(g.star,key):lead&&winner?.look?photo(winner,key):''}</div>`
  }
- const debut=(c,key)=>`<div class="cut181"><div><h3>${link(c)} выходит на поле</h3><p>${nationFlag(c.country)} ${nationName(c.country)} · Менеджер ${esc(c.owner)} зарегистрировал команду на этой неделе.</p></div>${photo(c,key)}</div>`
+ const debut=(c,key)=>`<div class="cut181"><div><h3>${link(c)} выходит на поле</h3><p>${nationFlag(c.country)} ${nationName(c.country)} · Менеджер ${nick305(c.owner)} зарегистрировал команду на этой неделе.</p></div>${photo(c,key)}</div>`
  const t=p.trade,g=p.best,m=g?.sides[g.win]
  const prospects=p.talents.length?p.talents:p.academy.length?p.academy:p.watch
  const preview=(g,key)=>{
   if(!g)return ''
   const manager=g.sides.find(c=>c.look)
   const time=new Date(g.at).toLocaleString('ru',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})
-  return `<div class="cut181"><div><small>${nationFlag(g.country)} АНОНС · ${division(g.tier)} · Тур ${g.round}</small><h3>${link(g.sides[0])} — ${link(g.sides[1])}</h3><p>${time} · ${nationName(g.country)}</p>${manager?'<p>Команду '+title(manager)+' на матч выведет '+esc(manager.owner)+'.</p>':''}</div>${manager?photo(manager,key):''}</div>`
+  return `<div class="cut181"><div><small>${nationFlag(g.country)} АНОНС · ${division(g.tier)} · Тур ${g.round}</small><h3>${link(g.sides[0])} — ${link(g.sides[1])}</h3><p>${time} · ${nationName(g.country)}</p>${manager?'<p>Команду '+title(manager)+' на матч выведет '+nick305(manager.owner)+'.</p>':''}</div>${manager?photo(manager,key):''}</div>`
  }
  const home=p.countryStats
  const national='<h4>'+nationFlag(p.country)+' '+nationName(p.country)+'</h4>'+(match(p.local,'local')||preview(p.localPreview,'localPreview'))+
@@ -51,11 +51,11 @@ function newspaper181(){
  ${clip(1,national)}
  ${clip(2,p.upsets.map((x,i)=>match(x,'shock'+i)).join(''),'Побед над более сильным соперником на этой неделе пока нет.')}
  <div class="columns181">
- ${clip(3,t&&`<div class="cut181"><div><h3>${esc(t.name)}</h3><b class="cash181">${money(t.price)}</b><p>${link(t.from)} → ${link(t.to)}</p></div>${t.face?photo(t,'deal'):''}</div>`,'Закрытых сделок между клубами пока нет.')}
+ ${clip(3,t&&`<div class="cut181"><div><h3>${esc(t.name)}</h3><b class="cash181">${priceT(t.price)}</b><p>${link(t.from)} → ${link(t.to)}</p></div>${t.face?photo(t,'deal'):''}</div>`,'Закрытых сделок между клубами пока нет.')}
  ${clip(4,p.departures.map((d,i)=>`<div class="cut181"><div><h3>${link(d.club)} меняет тренера</h3><p>Клуб досрочно расстался с главным тренером уровня ${d.level}.</p></div>${photo(d,'coach'+i)}</div>`).join(''),'Досрочных увольнений главных тренеров не зарегистрировано.')}
  </div>
  ${clip(5,prospects.length?`${p.watch.length?'<h4>На радаре · игроки до 21 года</h4>':''}<div class="prospects181">${prospects.map((x,i)=>`<div>${photo(x,'talent'+i)}${link(x.club)}<p>${ageText(x.age)} · ${x.goals?'Голы в матче — '+x.goals:x.total?'Рейтинг '+x.total:'Из академии в основу'}</p></div>`).join('')}</div>`:'','Ждём первых голов игроков до 21 года включительно или подписаний из стартового выпуска академии.')}
- ${clip(6,m&&`<div class="cut181"><div><h3>${esc(m.owner)} · ${link(m)}</h3><p>Тур ${g.round} · ${nationName(m.country)}. Победа над ${title(g.sides[1-g.win])} со счётом ${g.score[g.win]}:${g.score[1-g.win]}.</p><p class="quiet181">Выбор редакции по разнице мячей в последнем туре с победами менеджеров. При равенстве учитываем забитые мячи, дивизион и силу соперника.</p></div>${photo(m,'boss')}</div>`,'Пока нет побед команд менеджеров.')}
+ ${clip(6,m&&`<div class="cut181"><div><h3>${nick305(m.owner)} · ${link(m)}</h3><p>Тур ${g.round} · ${nationName(m.country)}. Победа над ${title(g.sides[1-g.win])} со счётом ${g.score[g.win]}:${g.score[1-g.win]}.</p><p class="quiet181">Выбор редакции по разнице мячей в последнем туре с победами менеджеров. При равенстве учитываем забитые мячи, дивизион и силу соперника.</p></div>${photo(m,'boss')}</div>`,'Пока нет побед команд менеджеров.')}
  ${clip(7,p.bans.map(({crew,ban,country},i)=>{
  const ref=ref31(crew,crew.index,0)
  return `<div class="cut181"><div><h3>${esc(ref.name)} отстранён</h3><p>${nationName(country)} · ${division(crew.tier)}. Комитет зафиксировал серьёзную неисправленную ошибку. Пропуск матчей — ${ban}.</p></div>${photo({...ref,face:ref.seed},'ref'+i,true)}</div>`

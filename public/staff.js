@@ -34,6 +34,6 @@ function staffEffect21(i,level){
   tr('heal21')+' <b>−'+rate+'</b><br>'+tr('risk21')+' <b>−'+rate+'</b>',
   tr('speed21')+' <b>+'+rate+'</b> · '+tr('risk21')+' +'+[0,3,5,7,10,12][level]+'%',
   tr('form21')+' <b>+'+formLimit[level]+'</b>',
-  tr('reserve34')+' · '+money(level*10000000)+' / '+tr('week')
+  tr('reserve34')+' · '+priceT(level*10000000)+' / '+tr('week')
  ][i]
 }

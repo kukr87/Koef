@@ -1,13 +1,13 @@
 'use strict'
 const $=s=>document.querySelector(s),root=$('#root')
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
-const roles={owner:'Владелец',admin:'Администратор',moderator:'Модератор',user:'Менеджер'}
+const roles={owner:'Владелец',moderator:'Модератор',user:'Менеджер'}
 const scopes={game:'Вход в игру',mail:'Личная почта',forum:'Форум и публикации'}
-const titles={seasonStart:'Начать сезон с нуля',seasonClock:'Управление сезоном',role:'Назначение роли',premium:'Продление премиума',maintenance:'Технический режим',warn:'Предупреждение',ban:'Ограничение доступа',club:'Настройки клуба',player:'Редактирование игрока',delete:'Удаление игрока',cash:'Изменение бюджета',reverse:'Аннулирование трансфера',refund:'Отмена покупки'}
+const titles={assignCountries:'Страны сотрудника',threadLock:'Доступ к теме',threadTitle:'Заголовок темы',seasonStart:'Начать сезон с нуля',seasonClock:'Управление сезоном',role:'Назначение роли',premium:'Продление премиума',maintenance:'Технический режим',warn:'Предупреждение',ban:'Ограничение доступа',club:'Настройки клуба',player:'Редактирование игрока',delete:'Удаление игрока',cash:'Изменение бюджета',reverse:'Аннулирование трансфера',refund:'Отмена покупки'}
 const countries=new Intl.DisplayNames(['en'],{type:'region'})
 const country=k=>k==="GB"?"England":countries.of(k)||k
 const date=x=>x>=253402300799000?'Навсегда':new Date(x).toLocaleString('ru')
-const num=n=>n.toLocaleString('ru')
+const num=n=>'<t-cash>'+Number(n).toLocaleString('ru')+coinT+'</t-cash>'
 const option=(items,v)=>Object.entries(items).map(([k,t])=>`<option value="${esc(k)}" ${String(v)===k?'selected':''}>${esc(t)}</option>`).join('')
 const field=(label,k,v='',extra='')=>`<label>${label}<input required name="${k}" value="${esc(v)}" ${extra}></label>`
 const select=(label,k,items,v)=>`<label>${label}<select name="${k}">${option(items,v)}</select></label>`
@@ -48,14 +48,14 @@ async function request(q={}){
  finally{busy=false}
 }
 function records(logs){
- return logs.map(l=>row(`<b>${esc(l.actor)}</b> · ${titles[l.op]} · ${esc(l.subject)}<small>${date(l.at)}</small>${esc(l.reason)}<details><summary>Подробности</summary>${esc(l.detail)}</details>`)).join('')||'<p>Изменений пока нет</p>'
+ return logs.map(l=>row(`<b>${staffNick305(l.actor)}</b> · ${titles[l.op]} · ${staffNick305(l.subject)}<small>${date(l.at)}</small>${esc(l.reason)}<details><summary>Подробности</summary>${esc(l.detail)}</details>`)).join('')||'<p>Изменений пока нет</p>'
 }
 function home(){
  const staff=d.clubs.filter(c=>c.role)
  const stats=[['Клубы менеджеров',d.clubs.length],['Страны',new Set(d.clubs.map(c=>c.country)).size],['Премиум',d.clubs.filter(c=>c.premiumUntil>d.now).length],['В игре',d.clubs.filter(c=>c.seen>d.now-45000).length]]
  return `<div class="grid">${stats.map(([t,n])=>box(t,'<b class="stat">'+n+'</b>')).join('')}</div>`+
- box('Персонал',staff.map(c=>row(esc(c.owner)+' · '+roles[c.role],`<button data-user="${esc(c.owner)}">Профиль</button>`)).join('')+
- '<p>Модератор выдаёт предупреждения и ограничивает публикации и письма. Администратор также управляет клубами, составами, финансами, сделками и блокировкой входа.</p>'+
+ box('Персонал',staff.map(c=>row(staffNick305(c.owner)+' · '+roles[c.role],`<button data-user="${esc(c.owner)}">Профиль</button>`)).join('')+
+ '<p>Модератор получает в почте жалобы из назначенных стран и может ограничить публикации на форуме и отправку писем. Доступ к панели есть только у владельца.</p>'+
  (d.me==='owner'?'<p>Для назначения откройте «Клубы», найдите менеджера по нику и выберите роль. При назначении добавляется месяц премиума с автоматическим продлением на время работы.</p>':''))+
  (d.clock?box('Сезон '+Math.max(1,d.clock.number-7),`<p>${d.clock.paused?'На паузе':'Идёт'} · Игровое время ${date(d.clock.now)}</p><p>Пауза останавливает игру для всех, включая матчи, аукционы и сроки подписок. После запуска игра продолжится с того же момента.</p>`+form('seasonClock','',d.clock.paused?'Продолжить сезон':'Приостановить сезон',d.clock.paused?'gold':'danger')+
  box('Старт с нуля','<p>Для всех стран. Выбранный и последующие сезоны потеряют результаты лиги, кубка, Лиги чемпионов и сезонную статистику. Турнирные таблицы обнулятся. Указания на официальные матчи будут сняты. Составы клубов и деньги сохранятся. Первый тур — в ближайший следующий вторник.</p>'+
@@ -64,12 +64,32 @@ function home(){
 }
 function list(){
  const arr=d.clubs.filter(c=>(!filter||c.country===filter)&&[c.owner,c.title,c.clubId].join(' ').toLowerCase().includes(search.toLowerCase().trim()))
- $('#clubs').innerHTML=arr.map(c=>`<button data-user="${esc(c.owner)}" class="${manager===c.owner?'chosen':''}">${esc(c.title||'Northbridge FC')}<small>${esc(c.owner)} · ${c.country} · ID ${c.clubId}</small></button>`).join('')||'Ничего не найдено'
+ $('#clubs').innerHTML=arr.map(c=>`<button data-user="${esc(c.owner)}" class="${manager===c.owner?'chosen':''}">${esc(c.title||'Northbridge FC')}<small>${staffNick305(c.owner)} · ${c.country} · ID ${c.clubId}</small></button>`).join('')||'Ничего не найдено'
+}
+function staffNick305(name){
+ return staffBadge305(d?.officials?.find(r=>r.owner===name),0)+esc(name)
+}
+function countryPicker305(c){
+ const selected=d.officials.find(r=>r.owner===c.owner)?.countries||[]
+ const rows=d.countries.slice().sort((a,b)=>country(a).localeCompare(country(b),'en')).map(k=>
+  `<label><input type="checkbox" name="countries" value="${k}" ${selected.includes(k)?'checked':''}><img alt="" src="/flags/${k}.svg">${esc(country(k))}</label>`).join('')
+ return box('Официальное лицо',form('assignCountries',`<p>Выберите страны, где менеджер появится в списке официальных лиц. Снимите все отметки, чтобы убрать его из списков. Права доступа останутся прежними.</p>
+ <input type="search" id="countrySearch305" placeholder="Поиск страны или кода">
+ <strong id="selected305">Выбрано · ${selected.length}</strong>
+ <div class="countryPicker305">${rows}</div>`,'Сохранить страны'))
+}
+function topics305(c){
+ const editable=d.me==='owner'||!c.role
+ return box('Темы менеджера',(c.threads||[]).map(t=>`<div class="item topic305"><b>№ ${t.id} · ${esc(t.subject)}</b>
+ <small>${date(t.created)} · ${t.locked?'Закрыта':'Открыта'}</small>
+ ${editable?form('threadLock',`<input type="hidden" name="locked" value="${t.locked?'0':'1'}">`,t.locked?'Открыть тему':'Закрыть тему','',t.id):''}
+ ${editable&&d.me!=='moderator'?form('threadTitle',field('Заголовок','subject',t.subject,'maxlength="100"'),'Переименовать','gold',t.id):''}</div>`).join('')||'<p>Тем пока нет</p>')
 }
 function profile(c){
  let html=''
  if(d.me==='owner'){
-  if(c.owner!==d.actor)html+=box('Права доступа',form('role',select('Роль','role',{user:'Менеджер',moderator:'Модератор',admin:'Администратор'},c.role||'user'),'Сохранить'))
+  if(c.owner!==d.actor)html+=box('Права доступа',form('role',select('Роль','role',{user:'Менеджер',moderator:'Модератор'},c.role||'user'),'Сохранить'))
+  if(c.role)html+=countryPicker305(c)
   html+=box('Премиум',form('premium',select('Срок','amount',{1:'Месяц',3:'Три месяца',6:'Полгода',12:'Год','-1':'Навсегда'}),'Продлить'))
  }
  if(d.me!=='moderator')html+=box('Клуб',form('club',field(c.allowRename?'Изменить имя клуба':'Клуб · смена в межсезонье','title',c.title||'Northbridge FC',c.allowRename?'maxlength="28"':'readonly')+field('Стадион','stadium',c.stadium||'Northbridge Arena','maxlength="36"')+field('Фан-клуб','fans',c.fans||'Blue Lions','maxlength="36"'),'Сохранить'))
@@ -99,29 +119,29 @@ function clubs(){
  const codes=[...new Set(d.clubs.map(c=>c.country))].sort((a,b)=>country(a).localeCompare(country(b),'ru'))
  const sidebar=box('Клубы по странам',select('Страна','country',{'':'Все страны',...Object.fromEntries(codes.map(k=>[k,country(k)]))},filter)+`<input id="find" placeholder="Ник, клуб или ID" value="${esc(search)}"><div id="clubs"></div>`)
  const c=d.club
- const tabs={profile:'Профиль',moderation:'Модерация',...d.me!=='moderator'?{players:'Игроки',finance:'Финансы',deals:'Трансферы'}:{}}
+ const tabs={profile:'Профиль',moderation:'Модерация',topics305:'Форум',...d.me!=='moderator'?{players:'Игроки',finance:'Финансы',deals:'Трансферы'}:{}}
  if(!tabs[pane])pane='profile'
- const body=c?`<h1>${esc(c.owner)} · ${esc(c.title||'Northbridge FC')}</h1><p>${country(c.country)} · ID ${c.clubId} · ${roles[c.role||'user']} · Премиум ${c.premiumUntil>d.now?date(c.premiumUntil):'не активен'}</p><nav>${Object.entries(tabs).map(([k,t])=>`<button data-pane="${k}" class="${pane===k?'active':''}">${t}</button>`).join('')}</nav>${({profile,moderation,players,finance,deals})[pane](c)}`:box('Выберите менеджера','Найдите клуб по стране, названию или нику.')
+ const body=c?`<h1>${staffNick305(c.owner)} · ${esc(c.title||'Northbridge FC')}</h1><p>${country(c.country)} · ID ${c.clubId} · ${roles[c.role||'user']} · Премиум ${c.premiumUntil>d.now?date(c.premiumUntil):'не активен'}</p><nav>${Object.entries(tabs).map(([k,t])=>`<button data-pane="${k}" class="${pane===k?'active':''}">${t}</button>`).join('')}</nav>${({profile,moderation,topics305,players,finance,deals})[pane](c)}`:box('Выберите менеджера','Найдите клуб по стране, названию или нику.')
  return `<div class="split">${sidebar}<div>${body}</div></div>`
 }
 function complaints139(){
  return box('Жалобы · '+d.pending,d.complaints.map(c=>{
   const mail=c.source==='mail'
   const author=d.clubs.find(a=>a.owner===c.author)
-  const allowed=author&&c.author!==d.actor&&(!author.role||d.me==='owner'||(d.me==='admin'&&author.role==='moderator'))
-  const actions=allowed?form('warn','','Предупредить','gold',c.id)+
+  const allowed=author&&c.author!==d.actor&&(!author.role||d.me==='owner')
+  const actions=allowed?form('warn','','Устное наказание','gold',c.id)+
    form('ban',select('Срок ограничения','amount',{1:'Сутки',3:'3 дня',7:'Неделя',30:'30 дней','-1':'Навсегда'}),mail?'Запретить писать в почте':'Запретить писать на форуме','danger',c.id):''
   return `<article class="item report173" data-report="${c.id}">
-  <div class="between"><b>Жалоба №${c.id} · ${mail?'Личная почта':'Форум '+esc(c.source)} · сообщение №${c.post}</b><small>${date(c.sent)}</small></div>
-  Автор <button data-user="${esc(c.author)}">${esc(c.author)}</button>
+  <div class="between"><b>Жалоба №${c.id} · ${c.country?country(c.country):"—"} · ${mail?'Личная почта':'Форум '+esc(c.source)} · сообщение №${c.post}</b><small>${date(c.sent)}</small></div>
+  Автор <button data-user="${esc(c.author)}">${staffNick305(c.author)}</button>
   <blockquote>${esc(c.msg)}</blockquote>
-  <small>Пожаловался · ${esc(c.reporter)} · ${date(c.created)}</small>
+  <small>Пожаловался · ${staffNick305(c.reporter)} · ${date(c.created)}</small>
   <p>${esc(c.reason||'Причина не указана')}</p>
-  <div class="row">${actions}<button data-resolve="${c.id}">Закрыть без мер</button></div></article>`
+  <div class="row">${actions}${c.author===d.actor?"Жалобу рассмотрит другой сотрудник":`<button data-resolve="${c.id}">Закрыть без мер</button>`}</div></article>`
  }).join('')||'<p>Открытых жалоб нет</p>')
 }
 function render(){
- $('#session').innerHTML=`${esc(d.actor)} · ${roles[d.me]} <button data-exit>Выйти</button>`
+ $('#session').innerHTML=`${staffNick305(d.actor)} · ${roles[d.me]} <button data-exit>Выйти</button>`
  root.innerHTML=`<nav>${tab('home','Обзор')}${tab('clubs','Клубы')}${tab('complaints','Жалобы · '+d.pending)}${tab('logs','Журнал')}<button data-refresh>↻ Обновить</button></nav>`+(page==='complaints'?complaints139():page==='home'?home():page==='logs'?box('Журнал действий',records(d.logs)):clubs())
  if(page==='clubs')list()
 }
@@ -137,6 +157,11 @@ document.addEventListener('click',e=>{
  if(x.user){manager=x.user;page='clubs';pane='profile';request()}
 })
 root.oninput=e=>{
+ if(e.target.id==='countrySearch305'){
+  const q=e.target.value.trim().toLowerCase()
+  for(const label of root.querySelectorAll('.countryPicker305 label'))label.hidden=!(label.textContent+' '+label.querySelector('input').value).toLowerCase().includes(q)
+ }
+ if(e.target.name==='countries')$('#selected305').textContent='Выбрано · '+root.querySelectorAll('.countryPicker305 input:checked').length
  if(e.target.id==='find'){search=e.target.value;list()}
  if(e.target.name==='country'){filter=e.target.value;list()}
 }
@@ -144,6 +169,8 @@ root.onsubmit=e=>{
  e.preventDefault()
  const f=e.target,{op,id}=f.dataset,q=Object.fromEntries(new FormData(f))
  if(op==='login')return request({op,...q})
+ if(op==='assignCountries')q.countries=new FormData(f).getAll('countries')
+ if(op==='threadLock')q.locked=q.locked==='1'
  if(op==='player'){q.skills=Array.from({length:7},(_,i)=>+q['s'+i])}
  if(op==='seasonStart'){q.number=Number(q.number);q.revision=d.clock.revision}
  if(op==='seasonClock'){q.paused=!d.clock.paused;q.revision=d.clock.revision}
@@ -152,7 +179,7 @@ root.onsubmit=e=>{
  const report=f.closest('[data-report]')&&d.complaints.find(c=>c.id===+id)
  pending=report?{op,...q,complaint:report.id,manager:report.author,scope:op==='ban'?(report.source==='mail'?'mail':'forum'):undefined}:{op,...q,manager:['seasonClock','seasonStart','maintenance'].includes(op)?'':d.club.owner,id:id?+id:undefined}
  $('#question').textContent=titles[op]
- $('#context').textContent=[pending.manager, f.querySelector('button').textContent, ...Array.from(f.querySelectorAll('select'),s=>s.selectedOptions[0].textContent), report?'Жалоба № '+id+' будет закрыта':id?'№ '+id:'',op==='cash'?q.amount:'',op==='seasonStart'?'Сезон № '+q.number+' для всех клубов. Сброс результатов необратим.':'',op==='maintenance'&&q.active?'Причина будет видна всем посетителям.':''].filter(Boolean).join(' · ')
+ $('#context').textContent=[pending.manager,op==='assignCountries'?q.countries.map(country).join(', ')||'Снять все назначения':'',op==='threadTitle'?q.subject:'', f.querySelector('button').textContent, ...Array.from(f.querySelectorAll('select'),s=>s.selectedOptions[0].textContent), report?'Жалоба № '+id+' будет закрыта':id?'№ '+id:'',op==='cash'?q.amount:'',op==='seasonStart'?'Сезон № '+q.number+' для всех клубов. Сброс результатов необратим.':'',op==='maintenance'&&q.active?'Причина будет видна всем посетителям.':''].filter(Boolean).join(' · ')
  $('#approve').reset();$('dialog').showModal()
 }
 $('#cancel').onclick=()=>$('dialog').close()

@@ -37,7 +37,7 @@ function academy(){
  <div class="scoutGrid">${scoutNames.map((name,i)=>{
  const m=o.missions.find(m=>m.scout===i&&!m.chosen&&!m.declined)
  return `<div class="scout19"><div class="look19">${portrait(data.club.staff?.[i+1].id||9+i,0,false,scoutLooks[i],'scout'+i)}<span>${icon(2)}</span></div><strong>${name}</strong>
- <small>${tr('mission19')} · ${money(o.scoutFees[i])}</small>
+ <small>${tr('mission19')} · ${priceT(o.scoutFees[i])}</small>
  ${m?`<small>${missionPlace(m)}</small><button class="action18" onclick="go(4,76)">${m.candidates?tr('ready19'):date18(m.finish,true)} →</button>`:
  `<form onsubmit="sendScout(event,${i})"><select name="region" required aria-label="${tr('region18')}"><option value="">${tr('region18')}</option>${places.map(([code,w])=>option16(code,w[1],o.region)).join('')}</select>
  <button ${o.scoutFees[i]>data.perks.balance?'disabled':''}>${tr('dispatch')}</button></form>`}</div>`
@@ -46,12 +46,12 @@ function academy(){
 function sendScout(e,scout){
  e.preventDefault()
  const region=e.target.region.value
- if(confirm(scoutNames[scout]+' · '+countries[data.office.country].regions[region][lang]+' · '+money(data.office.scoutFees[scout])+'?'))api('scout',{scout,region})
+ if(confirm(scoutNames[scout]+' · '+countries[data.office.country].regions[region][lang]+' · '+currencyText(data.office.scoutFees[scout])+'?'))api('scout',{scout,region})
 }
 function academyAside(){
  const o=data.office
  const pairs=o.missions.filter(m=>m.candidates).length+Number(o.trial.length>0)
- return card(tr('trip19'),row(t(43),money(data.perks.balance))+row(tr('age'),'15–18')+row(tr('maxSkill19'),'10')+row(tr('prospects28'),pairs*2)+row(tr('signings28'),pairs)+`<button class="more" onclick="go(4,${page===4?76:4})">${page===4?tr('reports19'):tr('scouts')} →</button>`,4)
+ return card(tr('trip19'),row(t(43),priceT(data.perks.balance))+row(tr('age'),'15–18')+row(tr('maxSkill19'),'10')+row(tr('prospects28'),pairs*2)+row(tr('signings28'),pairs)+`<button class="more" onclick="go(4,${page===4?76:4})">${page===4?tr('reports19'):tr('scouts')} →</button>`,4)
 }
 function scoutReports(){
  return data.office.missions.map(m=>`<section class="report19"><div class="tools"><b>${m.scout===-1?tr('trial27'):scoutNames[m.scout]}</b><small>${missionPlace(m)}</small></div>
@@ -83,7 +83,7 @@ function openThread(id){
  api('discussion')
 }
 function forumAside(){
- return card(t(5),data.social.threads.slice(0,10).map(r=>`<button class="rank18" onclick="openThread(${r.id})"><span>${esc(r.subject)}<small>${esc(r.author)} · ${t(board39(r.branch))}</small></span><b>${r.messages-1}</b></button>`).join('')||row(t(52)),5)
+ return card(t(5),data.social.threads.slice(0,10).map(r=>`<button class="rank18" onclick="openThread(${r.id})"><span>${r.locked?'🔒 ':''}${esc(r.subject)}<small>${nick305(r.author)} · ${t(board39(r.branch))}</small></span><b>${r.messages-1}</b></button>`).join('')||row(t(52)),5)
 }
 function friendOnline161(seen){
  return seen>0&&Date.now()+clockDelta22-seen<45000
@@ -102,14 +102,14 @@ function refreshFriends161(){
 }
 function friendRow(name,buttons,key,seen){
  const online=friendOnline161(seen),status=presence162(online)
- return `<div class="friend19">${face18(1,data.faces[name]||[0,1,0,1,1,1,0,1,0,0,0],key+name)}<button class="managerLink22" onclick="visitManager22('${esc(name)}')">${esc(name)}${key==='friend'?`<span class="friendOnline161" data-owner="${esc(name)}" data-online="${online}" role="img" title="${status}" aria-label="${status}"></span>`:''}<small>${owner127(name)}</small></button>${buttons}</div>`
+ return `<div class="friend19">${face18(1,data.faces[name]||[0,1,0,1,1,1,0,1,0,0,0],key+name)}<button class="managerLink22" onclick="visitManager22('${esc(name)}')">${nick305(name)}${key==='friend'?`<span class="friendOnline161" data-owner="${esc(name)}" data-online="${online}" role="img" title="${status}" aria-label="${status}"></span>`:''}<small>${owner127(name)}</small></button>${buttons}</div>`
 }
 function friendsPage(){
  const s=data.social
  const act=(a,name,label)=>`<button class="action18" onclick="api('${a}',{target:'${name}'})">${label}</button>`
 
  return `<form onsubmit="submitData(event,'friend')">${input('target',48)}<button>＋ ${t(50)}</button></form>`+
- (incoming79(data).length?'<h2>'+tr('friendly26')+'</h2>'+incoming79(data).map(g=>row(esc(g.host)+'<small>'+date26(g.at)+' · '+time34(g.at)+'</small>',replies79(g))).join(''):'')+
+ (incoming79(data).length?'<h2>'+tr('friendly26')+'</h2>'+incoming79(data).map(g=>row(nick305(g.host)+'<small>'+date26(g.at)+' · '+time34(g.at)+'</small>',replies79(g))).join(''):'')+
  (s.invitations.length?`<h2>${tr('requests19')}</h2>`+s.invitations.map(n=>friendRow(n,act('accept',n,tr('accept19'))+act('decline',n,tr('decline19')),'in')).join(''):'')+
  (s.sent.length?`<h2>${tr('sent19')}</h2>`+s.sent.map(n=>friendRow(n,act('cancelInvite',n,tr('cancel19')),'out')).join(''):'')+
  `<h2>${t(8)} · ${data.friends.length}${data.club.premium?'':' / 10'}</h2>`+
@@ -147,7 +147,7 @@ function letter124(p){
  const folder=sent?'out':'in'
  return `<section class="letter124" data-folder="${folder}" ${mailFilter124==='all'||mailFilter124===folder?'':'hidden'}>
  <div class="letterHead124"><span class="face">${portrait(1,0,true,look,'letter'+p.id)}</span>
- <div><small>${tr(sent?'to124':'from124')}</small><button class="managerLink22" data-owner="${esc(who)}" onclick="visitManager22(this.dataset.owner)">${esc(who)}</button></div>
+ <div><small>${tr(sent?'to124':'from124')}</small><button class="managerLink22" data-owner="${esc(who)}" onclick="visitManager22(this.dataset.owner)">${nick305(who)}</button></div>
  <time>${stamp29(p.time)}</time>${sent?'':`<button class="reply124" data-owner="${esc(who)}" onclick="reply124(this)">↩︎ ${tr('reply29')}</button>${complaintButton139(p)}`}</div>
  <div class="letterText124">${rich29(p.msg,data.social.links)}</div></section>`
 }
@@ -166,7 +166,7 @@ function openMail126(peer){
  window.scrollTo(0,0)
 }
 function refreshPanel126(){
- if(![9,21,77,83,84,89,92,93].includes(page))return
+ if(![9,21,77,83,84,89,92,93,95].includes(page))return
  if(busy)return setTimeout(refreshPanel126,100)
  api('check')
 }
@@ -176,7 +176,7 @@ function conversations126(threads){
   const incoming=c.incomingId??data.posts.findLast(p=>p.author===c.peer&&p.target===data.user)?.id
   return `<div class="mailRow156"><button class="peer126" data-peer="${esc(c.peer)}" onclick="openMail126(this.dataset.peer)">
    <span class="face">${portrait(1,0,true,look,'peer'+c.peer)}</span>
-   <span><strong>${esc(c.peer)}</strong><small>${c.author===data.user?'↗ ':'↙ '}${esc(c.msg)}</small></span>
+   <span><strong>${nick305(c.peer)}</strong><small>${c.author===data.user?'↗ ':'↙ '}${esc(c.msg)}</small></span>
    <time>${stamp29(c.time)}</time><b>${c.total}</b></button>
    ${incoming?complaintButton139({author:c.peer,id:incoming},true):''}</div>`
  }).join('')
@@ -189,7 +189,7 @@ function mailPage(){
  const older=contact?.total>letters.length&&letters.length?`<button class="more" onclick="mailLimit126+=50;refreshPanel126()">${tr('more34')} ↓</button>`:''
  const counts={all:letters.length,in:letters.filter(p=>p.author!==data.user).length}
  counts.out=counts.all-counts.in
- return (mailPeer126?'':academyNote181()+tourMail92()+conversations126(conversations))+`<article><h2>${icon(9)}${mailPeer126?esc(mailPeer126):tr('new124')}${mailPeer126?`<button class="back126" onclick="openMail126('')">← ${t(9)}</button>`:''}</h2>
+ return (mailPeer126?'':academyNote181()+tourMail92()+conversations126(conversations))+`<article><h2>${icon(9)}${mailPeer126?nick305(mailPeer126):tr('new124')}${mailPeer126?`<button class="back126" onclick="openMail126('')">← ${t(9)}</button>`:''}</h2>
  <form class="editor29 compose124" onsubmit="submitData(event,'post')">
  <label>${tr('to124')}<input name="target" required maxlength="16" placeholder="${t(48)}" value="${esc(recipient)}" ${mailPeer126?'readonly':''} oninput="recipient=this.value"></label>
  ${referenceTools124()}

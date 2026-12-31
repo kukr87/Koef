@@ -64,30 +64,30 @@ function edit113(job,candidate){
  ${pick('level',tr('coachLvl'),5)+(main?pick('leader',tr('leader'),10):'')}
  <small data-effect>${main?tr('temper')+' · '+tr('hidden109'):staffEffect21(job,1)}</small>
  ${pick('years',tr('duration109'),3)}
- <button class="action18">${tr('sign109')} · <span data-fee>${money(price109(job,1,1))}</span></button></form>`)
+ <button class="action18">${tr('sign109')} · <span data-fee>${priceT(price109(job,1,1))}</span></button></form>`)
 }
 function quote109(form){
  const job=+form.dataset.job,f=form.elements
  const level=+f.level.value,leader=+(f.leader?.value||1),years=+f.years.value
  const amount=price109(job,level,leader)*years
- form.querySelector('[data-fee]').textContent=money(amount)
+ form.querySelector('[data-fee]').innerHTML=priceT(amount)
  if(job!==5)form.querySelector('[data-effect]').innerHTML=staffEffect21(job,level)
  return {job,level,leader,years,amount}
 }
 function hire109(form){
  const {job,level,leader,years,amount}=quote109(form)
  const candidate=Number(form.dataset.candidate)
- if(confirm(tr('sign109')+' · '+data.office.staffOptions[job][candidate].name+' · '+money(amount)+'?'))api('hire',{mode:'sign',job,level,leader,years,candidate})
+ if(confirm(tr('sign109')+' · '+data.office.staffOptions[job][candidate].name+' · '+currencyText(amount)+'?'))api('hire',{mode:'sign',job,level,leader,years,candidate})
 }
 function dismiss133(job){
  const {c,name}=person113(job)
  if(!c)return
  const fee=release109(c,data.marketplace.now)
- if(confirm(tr('fee109')+'\n'+tr('release109')+' · '+name+' · '+money(fee)+'?'))api('hire',{mode:'release',job,deal:c.id,ends:c.ends})
+ if(confirm(tr('fee109')+'\n'+tr('release109')+' · '+name+' · '+currencyText(fee)+'?'))api('hire',{mode:'release',job,deal:c.id,ends:c.ends})
 }
 function poolAside109(){
  const {dates,queues,games,number}=data.schedule
- const booked=games.filter(g=>g.status===1&&g.at>data.marketplace.now).map(g=>`<div class="terms109"><b>✓ ${date26(g.at)} · ${time34(g.at)}</b><span>${esc(g.host===data.user?g.guest:g.host)}</span></div>`).join('')
+ const booked=games.filter(g=>g.status===1&&g.at>data.marketplace.now).map(g=>`<div class="terms109"><b>✓ ${date26(g.at)} · ${time34(g.at)}</b><span>${nick305(g.host===data.user?g.guest:g.host)}</span></div>`).join('')
  const rows=dates.map(at=>{
   const q=queues.find(x=>x.at===at)
   const title=`<b>${date26(at)} · ${time34(at)}</b>`

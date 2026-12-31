@@ -58,7 +58,7 @@ function managerProfile132(visitor=null,clubName='',clubBlock=''){
  const count=medals132.catalog.length*10
 
  return `<article class="hero132"><div class="photo132">${portrait(1,0,false,visitor?visitor.look||looks18[0]:savedLook(),'profile132')}</div>
- <div class="bio132">${visitor?`<small>${esc(clubName)}</small>`:''}<h2>${esc(name)}</h2>
+ <div class="bio132">${visitor?`<small>${esc(clubName)}</small>`:''}<h2>${nick305(name)}</h2>
  <div class="place132">${nationFlag(code)} ${nationName(code)} · ${visitor?`<span id="homeCity132" data-city="${city}">${city?'…':'Город не указан'}</span>`:`<button id="homeCity132" data-city="${city}" title="${tr('city89')}" onclick="popup(tr('city89'),cityPicker132())">${city?'…':'Указать город'}</button>`}</div></div>
  <div class="score132"><strong>★ ${money(info.total)}</strong><small>Баллы достижений</small></div></article>
  ${clubBlock}<article class="collection132"><div class="heading132"><h2>${icon(13)} Достижения</h2><b>${info.count} / ${count}</b></div>

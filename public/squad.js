@@ -39,6 +39,8 @@ sample|Демоистория|Sample history|Historique de démo|Historial de ej
 }))
 const tr=key=>dictionary[key][lang]
 const locale=()=>document.documentElement.lang
+const priceT=value=>'<t-cash>'+money(Number(value))+coinT+'</t-cash>'
+const currencyText=value=>money(value)+' 🪙'
 const money=value=>value.toLocaleString(locale(),{maximumFractionDigits:0})
 function ageText(age){
   if(lang!==0)return age+' '+tr('years')
@@ -100,7 +102,7 @@ function playerCard(p){
     <div class="bio">
       <div class="facts39">${p.bot?"BOT":copyId34(p.publicId)}
         <div>${tr('age')}<b>${ageText(p.age)} · ${p.days} ${tr('days')}</b></div>
-        <div>${tr('pay')}<b>${money(salary(p))}</b></div>
+        <div>${tr('pay')}<b>${priceT(salary(p))}</b></div>
         <div>${tr('temper')}<b>${terms('temperaments')[p.temper]}</b></div>
       </div>
       <div class="condition39">${meter('xp34',Math.floor(p.xp||0))}${meter('fitness',p.fitness)}${meter('stamina',p.stamina)}</div>
@@ -261,22 +263,22 @@ function comparison(p){
   const prices=sold.map(q=>q.fee)
   const avg=prices.reduce((a,b)=>a+b,0)/prices.length
   return `<div class="prices">${[Math.min(...prices),avg,Math.max(...prices)].map((v,i)=>
-    `<div>${tr(['low','avg','high'][i])}<strong>${money(v)}</strong></div>`).join('')}</div>
+    `<div>${tr(['low','avg','high'][i])}<strong>${priceT(v)}</strong></div>`).join('')}</div>
     <div class="basis"><b>${tr('sold')} · ${sold.length}</b><small>${tr('basis')}</small></div>
-    ${sold.map(q=>row(`<div>${q.name}<small>${ageText(q.age)} · ${tr('total')} ${q.total}</small><small>${t(30)} ${season48(q.season)} · ${teams[q.from]} → ${teams[q.to]}</small></div>`,money(q.fee))).join('')}`
+    ${sold.map(q=>row(`<div>${q.name}<small>${ageText(q.age)} · ${tr('total')} ${q.total}</small><small>${t(30)} ${season48(q.season)} · ${teams[q.from]} → ${teams[q.to]}</small></div>`,priceT(q.fee))).join('')}`
 }
 function career(p){
   const injuryCount=p.academy||p.gift||p.purchase?0:1+p.id%3
   const tabs=[tr('stats'),t(15),t(3),tr('compare'),tr('injuries')]
   let body=''
   if((p.academy||p.gift||p.purchase)&&careerTab!==3&&careerTab!==4){
-    body=careerTab===0?statistics([]):careerTab===2?(p.purchase?row(t(3)+' → Northbridge FC',money(p.purchase)):p.academy?row(t(4),p.name):row(tr('admin'),tr('triangle'))):row(t(52))
+    body=careerTab===0?statistics([]):careerTab===2?(p.purchase?row(t(3)+' → Northbridge FC',priceT(p.purchase)):p.academy?row(t(4),p.name):row(tr('admin'),tr('triangle'))):row(t(52))
   }else switch(careerTab){
     case 0:body=statistics(fixtures(p));break
     case 1:body=matchLog(p);break
     case 2:
-      body=row(teams[6]+' → Northbridge FC<small>'+t(30)+' 1 · '+ageText(p.age)+'</small>',money(sales[p.id-1]?.fee??p.total*54000))
-        +row(teams[8]+' → '+teams[6]+'<small>'+t(30)+' 1 · '+ageText(p.age-2)+'</small>',money(p.total*32800))
+      body=row(teams[6]+' → Northbridge FC<small>'+t(30)+' 1 · '+ageText(p.age)+'</small>',priceT(sales[p.id-1]?.fee??p.total*54000))
+        +row(teams[8]+' → '+teams[6]+'<small>'+t(30)+' 1 · '+ageText(p.age-2)+'</small>',priceT(p.total*32800))
       break
     case 3:body=comparison(p);break
     case 4:

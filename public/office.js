@@ -47,13 +47,13 @@ Object.assign(dictionary,{
 })
 function buyRoof144(){
  const {roofCost,capacity}=data.office
- const warning=capacity<150000?'\n'+tr('expand144')+' · '+money(roofCost/5):''
- if(confirm(tr('roof34')+' · '+money(roofCost)+warning))api('roof',{roofCost})
+ const warning=capacity<150000?'\n'+tr('expand144')+' · '+currencyText(roofCost/5):''
+ if(confirm(tr('roof34')+' · '+currencyText(roofCost)+warning))api('roof',{roofCost})
 }
 function stadiumPage(){
  const o=data.office
- const purchase=`<button class="action18" ${o.roof||o.capacity!==o.roofAt?'disabled':''} onclick="buyRoof144()">${tr('roof34')} · ${o.roof?'✓':money(o.roofCost)}</button>`
- const notice=o.roof?(o.demolition?row(tr('expand144'),money(o.demolition)):''):row(tr('roof34')+' · '+money(o.roofAt)+' '+tr('places18'),purchase)
+ const purchase=`<button class="action18" ${o.roof||o.capacity!==o.roofAt?'disabled':''} onclick="buyRoof144()">${tr('roof34')} · ${o.roof?'✓':priceT(o.roofCost)}</button>`
+ const notice=o.roof?(o.demolition?row(tr('expand144'),priceT(o.demolition)):''):row(tr('roof34')+' · '+money(o.roofAt)+' '+tr('places18'),purchase)
  return stadiumView142(o)+decorPanel183(o)+row(money(o.capacity)+' / 150 000',o.roof?purchase:'')+notice+clubField('stadium')
 }
 function standControls187(o){
@@ -64,12 +64,13 @@ function standControls187(o){
  ${o.levels.map((level,i)=>{
   const letter='ABCD'[i],title=tr('sector34')+' '+letter
   const increase=o.increments[i]
-  const detail=increase?'+'+money(increase)+' '+tr('places18')+' · '+money(o.costs[i]):'MAX'
+  const extra='+'+money(increase)+' '+tr('places18')+' · '
+  const detail=increase?extra+currencyText(o.costs[i]):'MAX'
   return `<div class="stand187">
    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5H21V10H3ZM1 13H23V18H1ZM4 18V20M20 18V20M6 10V13M18 10V13M9 5V10M15 5V10M8 13V18M16 13V18"/></svg>
    <b>${letter}</b><div><strong>${title}</strong><small>${money(o.sectorSeats[i])} ${tr('places18')}</small></div>
    <button onclick="buildStand(${i})" ${o.allowed[i]?'':'disabled'} aria-label="${tr('buildStand')} · ${title} · ${detail}" title="${title} · ${detail}">+</button>
-   <span>${tr('coachLvl')} ${level+1}/18 · ${detail}</span></div>`
+   <span>${tr('coachLvl')} ${level+1}/18 · ${increase?extra+priceT(o.costs[i]):detail}</span></div>`
  }).join('')}
  ${remaining&&o.allowed.includes(false)?`<p>${hint} · ${remaining}</p>`:''}
  <small>${tr('duration18')}</small></section>`
@@ -77,8 +78,8 @@ function standControls187(o){
 function buildStand(stand){
  if(!data.office.allowed[stand])return
  const {costs,demolition}=data.office
- const lines=[tr('sector34')+' '+'ABCD'[stand]+' · '+money(costs[stand])]
- if(demolition)lines.push(tr('demolition34')+' · '+money(demolition),tr('total144')+' · '+money(costs[stand]+demolition))
+ const lines=[tr('sector34')+' '+'ABCD'[stand]+' · '+currencyText(costs[stand])]
+ if(demolition)lines.push(tr('demolition34')+' · '+currencyText(demolition),tr('total144')+' · '+currencyText(costs[stand]+demolition))
  lines.push(tr('duration18'))
  if(confirm(lines.join('\n')))api('build',{stand,demolition})
 }
@@ -103,7 +104,7 @@ function sponsorMark(x,y,width,color,name=data.office?.sponsor?.brand){
 function sponsorPanel(){
  const o=data.office,s=o.sponsor
  return card(tr('sponsor18'),`<div class="sponsor18"><svg viewBox="0 0 220 72">${sponsorMark(110,46,164,'#f4f8ff')}</svg><small>${nationFlag(o.country)} ${division(s.division)} · ${tr('fiction18')}</small></div>`+
- row(tr('base18'),money(s.base))+row(t(12)+' · #'+s.place,'+'+money(s.leagueBonus))+row(t(13)+' · '+terms('stages')[s.cup],'+'+money(s.cupBonus))+row(tr('weekly18'),money(s.weekly))+row(tr('payment18'),date18(o.next)),20)
+ row(tr('base18'),priceT(s.base))+row(t(12)+' · #'+s.place,'+'+priceT(s.leagueBonus))+row(t(13)+' · '+terms('stages')[s.cup],'+'+priceT(s.cupBonus))+row(tr('weekly18'),priceT(s.weekly))+row(tr('payment18'),date18(o.next)),20)
 }
 function ledger(period=1){
  const o=data.office
@@ -111,7 +112,7 @@ function ledger(period=1){
  ...o.history.filter(h=>h.kind!=="openingGrant").map(h=>({time:h.at||o.joined,amount:h.amount,label:h.kind==='admin'?tr('admin34'):h.kind==="preview" ?"TRIUMPH · DEMO":h.kind==='tickets'?t(16):tr(h.kind+"34")})),
  ...o.missions.filter(m=>m.cost).map(m=>({time:m.started,amount:-m.cost,label:tr('trip19')+' · '+scoutNames[m.scout]})),
  ...(o.account.shares||[]).map(r=>({time:r.ends,amount:r.amount,label:t(3)+" · "+esc(r.playerName)+" · "+(lang?"%":r.amount<0?"Отчисления":"Доля от продажи")})),
- ...o.account.trades.map(r=>({time:r.ends,amount:r.price*(r.seller===data.user?1:-1),label:t(3)+' · '+r.playerName+' · '+esc(r.seller)+' → '+esc(r.leader)})),
+ ...o.account.trades.map(r=>({time:r.ends,amount:r.price*(r.seller===data.user?1:-1),label:t(3)+' · '+r.playerName+' · '+nick305(r.seller)+' → '+nick305(r.leader)})),
  ...o.grants.map(g=>({time:g.paid,amount:g.amount,label:tr('sponsor18')+' · '+esc(g.brand)})),
  ...o.builds.map(b=>({time:b.started,amount:-b.cost,label:tr('sector34')+' '+'ABCD'[b.stand]})),
  ...data.perks.purchases.map(p=>({time:o.receipts.find(r=>r.id===p.id)?.paid||o.joined,amount:-p.price,label:t(3)+' · '+purchasedPlayer(p).name}))]
@@ -119,16 +120,16 @@ function ledger(period=1){
  const rows=entries.filter(e=>e.time>=start).reverse().sort((a,b)=>b.time-a.time)
  const sum=sign=>rows.reduce((n,e)=>n+(!e.opening&&sign*e.amount>0?e.amount:0),0)
  const income=sum(1),expense=sum(-1)
- return `<div class="sums18">${[income,expense,income+expense].map((v,i)=>`<div>${terms('money18')[i]}<b>${money(v)}</b></div>`).join('')}</div><div class="history18">${rows.map(e=>`<div class="stand18"><div>${e.label}<small>${date18(e.time,true)}</small></div><b class="${e.amount<0?'decrease':'increase'}">${e.amount>0?'+':''}${money(e.amount)}</b></div>`).join('')||row(t(52))}</div>`
+ return `<div class="sums18">${[income,expense,income+expense].map((v,i)=>`<div>${terms('money18')[i]}<b>${priceT(v)}</b></div>`).join('')}</div><div class="history18">${rows.map(e=>`<div class="stand18"><div>${e.label}<small>${date18(e.time,true)}</small></div><b class="${e.amount<0?'decrease':'increase'}">${e.amount>0?'+':''}${priceT(e.amount)}</b></div>`).join('')||row(t(52))}</div>`
 }
 function debtNotice298(){
  const d=data.office.debt
  if(!d)return ''
  const failed=d.bankrupt!=null
- return `<div role="status" style="margin:12px;padding:14px;border-radius:10px;background:#341d1b;color:#ffcfb5;line-height:1.5">${tr(failed?'failed298':'debt298')}<br><b>${date18(d.deadline,true)} · ${money(failed?d.bankrupt:data.office.available+data.office.account.held)}</b></div>`
+ return `<div role="status" style="margin:12px;padding:14px;border-radius:10px;background:#341d1b;color:#ffcfb5;line-height:1.5">${tr(failed?'failed298':'debt298')}<br><b>${date18(d.deadline,true)} · ${priceT(failed?d.bankrupt:data.office.available+data.office.account.held)}</b></div>`
 }
 function financePage(){
- return officeArt()+debtNotice298()+(data.office.reserve?`<button class="more" ${activeGrade(4)&&data.office.canWithdraw?'':'disabled'} onclick="api('withdraw')">${tr("reserve34")} · ${money(data.office.reserve)} →</button>`:"")+`<div class="box18">${row(tr('held22'),money(data.office.account.held))}<div class="metric18">${t(43)}<b class="balance18">${money(data.perks.balance)}</b></div><div class="tools"><b>${tr('history')}</b><select onchange="document.getElementById('ledger18').innerHTML=ledger(+this.value)">${terms('period18').map((label,i)=>option16(i,label,1)).join('')}</select></div><div id="ledger18">${ledger()}</div></div>`
+ return officeArt()+debtNotice298()+(data.office.reserve?`<button class="more" ${activeGrade(4)&&data.office.canWithdraw?'':'disabled'} onclick="api('withdraw')">${tr("reserve34")} · ${priceT(data.office.reserve)} →</button>`:"")+`<div class="box18">${row(tr('held22'),priceT(data.office.account.held))}<div class="metric18">${t(43)}<b class="balance18">${priceT(data.perks.balance)}</b></div><div class="tools"><b>${tr('history')}</b><select onchange="document.getElementById('ledger18').innerHTML=ledger(+this.value)">${terms('period18').map((label,i)=>option16(i,label,1)).join('')}</select></div><div id="ledger18">${ledger()}</div></div>`
 }
 const englishCountries292=new Intl.DisplayNames(['en'],{type:'region'})
 const nationName=code=>code==='GB'?'England':englishCountries292.of(code)
@@ -178,7 +179,7 @@ function groupTable59(code,g){
 function managerTop59(code){
  const ranked=worldGroups59(code).filter(r=>r.count).flatMap(({g})=>groupTable59(code,g).filter(r=>r.owner&&r.played))
  ranked.sort((a,b)=>Math.floor(Math.log2(a.g+1))-Math.floor(Math.log2(b.g+1))||b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||a.slot-b.slot)
- const rows=ranked.slice(0,10).map((r,i)=>`<button class="rank18" onclick="visitManager22(this.dataset.owner)" data-owner="${esc(r.owner)}"><span class="rankMark">${i+1}</span><span>${esc(r.owner)}<small>${groupName59(r.g)}</small></span><b>${r.pts}</b></button>`).join('')
+ const rows=ranked.slice(0,10).map((r,i)=>`<button class="rank18" onclick="visitManager22(this.dataset.owner)" data-owner="${esc(r.owner)}"><span class="rankMark">${i+1}</span><span>${nick305(r.owner)}<small>${groupName59(r.g)}</small></span><b>${r.pts}</b></button>`).join('')
  return card(tr('top59')+' · TOP 10',rows||`<div class="empty59">${tr('empty59')}</div>`,10)
 }
 function groupList120(code,groups,selected){
@@ -187,6 +188,13 @@ function groupList120(code,groups,selected){
   return `<details class="groups120" ${rows.some(r=>r.g===selected)||!i?'open':''}><summary>${division(i+1)} <b>${rows.length}</b></summary>${rows.map(r=>`<button class="rank18 group59" aria-pressed="${r.g===selected}" onclick="switchLeague119('${code}',${r.g})"><span>${groupName59(r.g)}</span><b>${r.count} / 16</b></button>`).join('')}</details>`
  }).join('')
 }
+function countryStaff305(code,linkOnly=false){
+ const staff=(data.club.moderators||[]).filter(s=>s.countries?.includes(code))
+ if(linkOnly)return data.club.staffRole!=='owner'?'':'<article><a class="staffCountry305" href="/admin.html">Панель управления →</a></article>'
+ const title=['Официальные лица','Officials','Responsables','Responsables','Offizielle','Responsáveis'][lang]
+ const empty=['Пока не назначены','None assigned yet','Aucune affectation','Sin asignar','Noch nicht zugewiesen','Ainda sem atribuição'][lang]
+ return card(title,staff.map(s=>`<button class="staffCountry305" data-owner="${esc(s.owner)}" onclick="visitManager22(this.dataset.owner)"><span>${nick305(s.owner)}</span><small>${staffLabel305(s.role,lang)}</small></button>`).join('')||row(empty),10)
+}
 function nationAside59(code,selected=group59){
  const groups=worldGroups59(code)
  function list(key){
@@ -194,11 +202,11 @@ function nationAside59(code,selected=group59){
  }
  const leagues=card(tr('leagues59'),`<small class="label59">${tr('real18')}</small>`+groupList120(code,groups,selected),12)
  if(page===12)return leagues+managerTop59(code)
- return leagues+richest177(code)+worldNumbers89()+card(tr('active19')+' · '+t(29),list('online'),7)+managerTop59(code)
+ return countryStaff305(code)+leagues+richest177(code)+worldNumbers89()+card(tr('active19')+' · '+t(29),list('online'),7)+managerTop59(code)
 }
 function groups48(code,group){
  const table=groupTable59(code,group)
- const body=table.map((r,i)=>`<tr class="${r.owner===data.user?'ours':''}"><td>${rankMark(i)}</td><td><button class="club59" ${r.owner?`data-owner="${esc(r.owner)}" onclick="visitManager22(this.dataset.owner)"`:'data-bot57'}>${r.owner?badge(r.slot%16,r.club):botMark48()}<span>${r.team}<small>${esc(r.owner||'BOT')}</small></span></button></td><td>${r.played}</td><td>${r.won}</td><td>${r.drawn}</td><td>${r.lost}</td><td>${r.gf} : ${r.ga}</td><td>${r.gf-r.ga}</td><td>${r.pts}</td></tr>`).join('')
+ const body=table.map((r,i)=>`<tr class="${r.owner===data.user?'ours':''}"><td>${rankMark(i)}</td><td><button class="club59" ${r.owner?`data-owner="${esc(r.owner)}" onclick="visitManager22(this.dataset.owner)"`:'data-bot57'}>${r.owner?badge(r.slot%16,r.club):botMark48()}<span>${r.team}<small>${nick305(r.owner||'BOT')}</small></span></button></td><td>${r.played}</td><td>${r.won}</td><td>${r.drawn}</td><td>${r.lost}</td><td>${r.gf} : ${r.ga}</td><td>${r.gf-r.ga}</td><td>${r.pts}</td></tr>`).join('')
  return `<article class="leagueTable world59">${leagueArrows(code,group)}<table><thead><tr><th>#</th><th>${t(35)}</th><th>${t(36)}</th><th>${t(40)}</th><th>${t(41)}</th><th>${t(42)}</th><th>${tr('score')}</th><th>${tr('difference')}</th><th>${t(37)}</th></tr></thead><tbody>${body}</tbody></table></article>`
 }
 function worldPage(){
@@ -225,7 +233,7 @@ function nationPage(code){
  ${cityBlock89(code)}
  <div class="tools"><select aria-label="${tr('region18')}"><option value="">${tr('region18')}</option>${names.map(r=>option16(r.id,r.name,code===data.office.country?data.office.region:null)).join('')}</select><button class="action18" onclick="saveNation()">${tr('save')}</button></div>
  <details><summary>${tr('sponsor18')} · ${tr('base18')}</summary>
- ${Array.from({length:n.divisions},(_,i)=>row(division(i+1),esc(c.brands[i%c.brands.length])+' · '+money(Math.round(160000*.72**i)))).join('')}
+ ${Array.from({length:n.divisions},(_,i)=>row(division(i+1),esc(c.brands[i%c.brands.length])+' · '+priceT(Math.round(160000*.72**i)))).join('')}
  </details>
  <details><summary>${tr('regions18')} · ${names.length}</summary>
  ${[...names,{id:null,name:tr('noRegion')}].map(r=>row(esc(r.name),regionCount(r.id))).join('')}</details></div>`
@@ -271,7 +279,7 @@ function exchange(watched){
  const filters=`<form class="filters18" onsubmit="searchMarket(event)">
  <div class="skills18">${[...skillKeys,'xp34','age'].map((k,i)=>range20(k,i,q)).join('')}</div>
  <div class="price18">
- <label>${tr('price18')}<input name="price" min="1" type="number" value="${q.max||''}" placeholder="∞"></label></div>
+ <label>${tr('price18')}${coinT}<input name="price" min="1" type="number" value="${q.max||''}" placeholder="∞"></label></div>
  <button type="button" onclick="query18=null;render()">${tr('clear18')}</button><button>${icon(2)} ${tr('search18')}</button></form>`
  if(!watched&&filters236)return filters
  const tools=watched?'':`<button onclick="filters236=true;render()">${icon(2)} Изменить поиск</button>`
@@ -288,11 +296,11 @@ function searchMarket(e){
 function marketAside(){
  const all=available18(),limit=data.club.premium?10:5
  return  card(tr('priceTop')+' · '+limit,all.sort((a,b)=>b.price-a.price).slice(0,limit).map(p=>marketRow(p,true,'top')).join(''),13)+
- card(tr('stats'),row(tr('listed18'),all.length)+row(tr('offer18'),data.marketplace.lots.filter(l=>l.myBid).length)+row(tr('held22'),money(data.office.account.held)),12)
+ card(tr('stats'),row(tr('listed18'),all.length)+row(tr('offer18'),data.marketplace.lots.filter(l=>l.myBid).length)+row(tr('held22'),priceT(data.office.account.held)),12)
 }
 function officeAside(){
  switch(page){
- case 16:return card(tr('construction'),row(t(67),money(data.office.capacity))+row(t(43),money(data.perks.balance))+standControls187(data.office)+data.office.builds.slice().reverse().map(b=>row(tr('sector34')+' '+'ABCD'[b.stand],date18(b.finish))).join(''),16)+expansion186(data.office.capacity)
+ case 16:return card(tr('construction'),row(t(67),money(data.office.capacity))+row(t(43),priceT(data.perks.balance))+standControls187(data.office)+data.office.builds.slice().reverse().map(b=>row(tr('sector34')+' '+'ABCD'[b.stand],date18(b.finish))).join(''),16)+expansion186(data.office.capacity)
  case 17:return data.office.contracts.some(c=>c.job===5)?coachCard():''
  case 18:return expectations()
  case 20:return sponsorPanel()
@@ -315,10 +323,10 @@ function marketCard35(item){
  <div class="attributes35">${skillKeys.map((k,i)=>stat(k,p.skills[i])).join('')}${stat('xp34',Math.floor(p.xp||0))}</div>
  <div class="condition35">${stat('fitness',p.fitness)}${stat('stamina',p.stamina)}</div>
  </button>
- ${item.lot?`<div class="bids236"><span>${tr('seller22')} · ${esc(item.seller)}</span><span>До конца ${clock22(item.ends)}</span>
- <strong>${item.leader?tr('leader22')+' · '+esc(item.leader):'Ставок пока нет'}</strong>
- ${item.bidders?.length>1?`<details><summary>Все участники · ${item.bidders.length}</summary>${item.bidders.map(esc).join(', ')}</details>`:''}</div>`:''}
- <div class="trade35"><div><small>${item.leader?'Текущая ставка':tr('opening22')}</small><b>${money(item.price)}</b></div>
+ ${item.lot?`<div class="bids236"><span>${tr('seller22')} · ${nick305(item.seller)}</span><span>До конца ${clock22(item.ends)}</span>
+ <strong>${item.leader?tr('leader22')+' · '+nick305(item.leader):'Ставок пока нет'}</strong>
+ ${item.bidders?.length>1?`<details><summary>Все участники · ${item.bidders.length}</summary>${item.bidders.map(nick305).join(', ')}</details>`:''}</div>`:''}
+ <div class="trade35"><div><small>${item.leader?'Текущая ставка':tr('opening22')}</small><b>${priceT(item.price)}</b></div>
  <button onclick="${open}">${action}</button></div></section>`
 }
 
@@ -358,7 +366,7 @@ function trophies89(code){
  return '<div class="titles89">'+['league','cup'].map((kind,i)=>{
   const title=items.find(r=>r.kind===kind)
   const nick=title?.manager
-  const winner=title?`<b>${esc(title.team)}</b> · ${nick?`<button data-owner="${esc(nick)}" onclick="visitManager22(this.dataset.owner)">${esc(nick)}</button>`:'BOT'}`:tr('pending89')
+  const winner=title?`<b>${esc(title.team)}</b> · ${nick?`<button data-owner="${esc(nick)}" onclick="visitManager22(this.dataset.owner)">${nick305(nick)}</button>`:'BOT'}`:tr('pending89')
   return `<div><span>${i?'🏆':'🥇'}</span><div><strong>${i?tr('cup89'):'1 · '+division(1)}</strong>${title?' · '+t(30)+' '+season48(title.season):''}<br>${winner}</div></div>`
  }).join('')+'</div>'
 }
@@ -400,7 +408,7 @@ function worldPlayers126(){
  const rating=['По рейтингу','By rating','Par note','Por valoración','Nach Bewertung','Por classificação'][lang]
  const empty=['После первых матчей лиги и кубка','After the first league and cup games','Après les premiers matchs','Tras los primeros partidos','Nach den ersten Spielen','Após os primeiros jogos'][lang]
  function list(key,label){
-  const rows=(leaders?.[key]||[]).map((p,i)=>`<button class="leader126" onclick="follow29('player-id',${p.id})"><span>${i+1}</span>${nationFlag(p.country)}<span>${esc(p.name)}<small>@${esc(p.owner)}</small></span><b class="${key==='rating'?'overall126':''}">${key==='stars'?'★ '+p.value.toFixed(1):p.value}</b></button>`).join('')
+  const rows=(leaders?.[key]||[]).map((p,i)=>`<button class="leader126" onclick="follow29('player-id',${p.id})"><span>${i+1}</span>${nationFlag(p.country)}<span>${esc(p.name)}<small>@${nick305(p.owner)}</small></span><b class="${key==='rating'?'overall126':''}">${key==='stars'?'★ '+p.value.toFixed(1):p.value}</b></button>`).join('')
   return card(label+' · TOP 5',rows||row(!leaders?'…':key==='stars'?empty:t(52)),11)
  }
  return list('stars',title)+list('rating',rating)
@@ -463,7 +471,7 @@ function richest177(code=null){
  const ranking=data.office.world.richest
  const label=['Богатейшие клубы','Richest clubs','Clubs les plus riches','Clubes más ricos','Reichste Vereine','Clubes mais ricos'][lang]
  const rows=ranking?.country===code?ranking.clubs.map((c,i)=>
-  `<button class="leader126 wealth177" data-owner="${esc(c.owner)}" onclick="this.dataset.owner===data.user?go(0):visitManager22(this.dataset.owner)"><span>${i+1}</span>${nationFlag(c.country)}<span>${esc(c.title)}<small>@${esc(c.owner)}</small></span><b>${money(c.balance)}</b></button>`
+  `<button class="leader126 wealth177" data-owner="${esc(c.owner)}" onclick="this.dataset.owner===data.user?go(0):visitManager22(this.dataset.owner)"><span>${i+1}</span>${nationFlag(c.country)}<span>${esc(c.title)}<small>@${nick305(c.owner)}</small></span><b>${priceT(c.balance)}</b></button>`
  ).join('')||row(t(52)):row('…')
  return card(label+' · TOP 10',`<small class="label59">Premium · ${code?nationName(code):t(2)} · ${t(43)}</small>`+rows,17)
 }

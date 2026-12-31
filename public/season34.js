@@ -74,7 +74,7 @@ function time34(at,zone=data.schedule.zone){
 function gameName34(g){
  if(g.round)return t(33)+' '+g.round+' · '+team127(g.opponent)
  if(g.cup)return t(13)+' · '+roundName(g.cup)
- return tr('friendly26')+' · '+esc(g.host===data.user?g.guest:g.host)
+ return tr('friendly26')+' · '+nick305(g.host===data.user?g.guest:g.host)
 }
 Object.assign(dictionary,{
  score91:['Счёт','Score','Score','Marcador','Ergebnis','Placar'],
@@ -315,7 +315,7 @@ function refreshFriendly66(){
 function livePanel34(){
  const friend=data.schedule.games.find(g=>g.live)?.live
  const pins=watched34()
- const upcoming=data.schedule.games.filter(g=>g.status===1&&g.at>gameNow293()).sort((a,b)=>Number(!!pins['friendly-'+b.at])-Number(!!pins['friendly-'+a.at])).map(g=>row(playIcon20({key:'friendly-'+g.at,at:g.at,friendly:true},!!pins['friendly-'+g.at])+matchId37('friendly-'+g.at)+tr('friendly26')+' · '+esc(data.office.seats.find(c=>c.owner===(g.host===data.user?g.guest:g.host))?.title||(g.host===data.user?g.guest:g.host))+' · '+esc(g.host===data.user?g.guest:g.host),date26(g.at)+' · '+time34(g.at))).join('')
+ const upcoming=data.schedule.games.filter(g=>g.status===1&&g.at>gameNow293()).sort((a,b)=>Number(!!pins['friendly-'+b.at])-Number(!!pins['friendly-'+a.at])).map(g=>row(playIcon20({key:'friendly-'+g.at,at:g.at,friendly:true},!!pins['friendly-'+g.at])+matchId37('friendly-'+g.at)+tr('friendly26')+' · '+esc(data.office.seats.find(c=>c.owner===(g.host===data.user?g.guest:g.host))?.title||(g.host===data.user?g.guest:g.host))+' · '+nick305(g.host===data.user?g.guest:g.host),date26(g.at)+' · '+time34(g.at))).join('')
  const friendly=friend?card(tr('friendly26')+' · '+clockLabel47(friend.minute)+'′','<stadium-sound></stadium-sound>'+row(matchId37("friendly-"+data.schedule.games.find(g=>g.live).at)+friend.sides.map(t=>esc(t.name)).join(' – '),friend.score.join(' : '))+'<div id="friendlyPitch66">'+friendlyPitch66(friend)+'</div>'+friend.events.slice().reverse().map(e=>event27(e,friend.sides)).join(''),7):''
  return friendly+card(t(7),upcoming+liveList34().map((g,i)=>row((g.friend?'':matchId37(g.key))+g.pair.map(c=>esc(c.name)).join(' – '),g.at>Date.now()+clockDelta22?date26(g.at)+' · '+time34(g.at):`<button class="action18" onclick="watchNow34(${i})">● LIVE</button>`)).join(''),7)
 }
@@ -373,8 +373,8 @@ function visitorAside34(){
  if(!v||!o)return ''
  const seasons=visitorSeasons34(o)
  const history=row(tr('joined34'),date18(o.joined))+seasons.map(s=>row(t(30)+' '+season48(s.season)+' · '+division(s.tier),'№ '+s.place)).join('')
- const transfers=o.trades.slice().reverse().map(r=>row((r.seller===v.name?'↗ ':'↙ ')+esc(r.playerName)+'<small>'+date18(r.ends)+' · '+esc(r.seller)+' → '+esc(r.leader)+'</small>',money(r.price))).join('')
- return card(esc(v.name),actions79(v.name,o.friendlyDates),8)+card(tr('clubHistory'),history,15)+
+ const transfers=o.trades.slice().reverse().map(r=>row((r.seller===v.name?'↗ ':'↙ ')+esc(r.playerName)+'<small>'+date18(r.ends)+' · '+nick305(r.seller)+' → '+nick305(r.leader)+'</small>',priceT(r.price))).join('')
+ return card(nick305(v.name),actions79(v.name,o.friendlyDates),8)+card(tr('clubHistory'),history,15)+
  ([0,10].includes(visitorTab170)?'':card(tr('uniform'),`<div class="uniform">${kits(o.colors||[o.kit||'#113675','#113675','#f6f9ff','#135fee'],false,o.patterns||[0,0],o)}</div>`,11))+
  (visitorTab170===0?'':visitorAwards34(o,seasons))+card(tr('deals'),transfers||row(t(52)),3)
 }

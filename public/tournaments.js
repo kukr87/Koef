@@ -1,7 +1,7 @@
 function tourClub96(owner){
  const seat=data.office.seats.find(s=>s.owner===owner)
  const name=seat?.title||(seat?teams[seat.slot%16]:'Northbridge FC')
- return `<span class="club96"><strong>${esc(name)}</strong><small>@${esc(owner)}${seat?.clubId?' · ID '+seat.clubId:''}</small></span>`
+ return `<span class="club96"><strong>${esc(name)}</strong><small>@${nick305(owner)}${seat?.clubId?' · ID '+seat.clubId:''}</small></span>`
 }
 const labels92={
  single:['Один круг','Single round robin'],double:['Два круга','Double round robin'],groups:['Группы по 4 + плей-офф','Groups of four + playoffs'],

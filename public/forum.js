@@ -18,7 +18,7 @@ function link29(kind,id,ref){
  }
  if(!ref)return `<span title="${tr('missing29')}">${refTitle37(kind)} · ID ${id}</span>`
  id=ref.id??id
- return `<a class="ref29" href="#${kind==='player'&&id>=100001?'player-id':kind}/${id}" target="_blank" rel="noopener">${icon(kind==='match'?15:kind==='club'?0:11)}${kind==='club'?owner127(ref.owner)+' · '+esc(ref.owner):esc(ref.name)}${kind==='match'?'':' <small>ID '+id+'</small>'}</a>`
+ return `<a class="ref29" href="#${kind==='player'&&id>=100001?'player-id':kind}/${id}" target="_blank" rel="noopener">${icon(kind==='match'?15:kind==='club'?0:11)}${kind==='club'?owner127(ref.owner)+' · '+nick305(ref.owner):esc(ref.name)}${kind==='match'?'':' <small>ID '+id+'</small>'}</a>`
 }
 function rich29(text,links){
  return esc(text).replace(/\[(player|club|match|league):([1-9]\d{0,14})\]/g,(_,k,id)=>link29(k,id,links[k+':'+id]))
@@ -54,13 +54,16 @@ async function follow29(kind,id){
    else viewPrivate22(i)
  }catch{alert(t(65))}
 }
+function authorProfile311(author,key){
+ const profile=data.social.profiles[author],country=profile.country||'GB'
+ const look=data.faces[author]||[0,1,0,1,1,1,0,1,0,0,0]
+ return `<div class="author29">
+ <a href="#club/${profile.id}" target="_blank" rel="noopener"><span class="face">${portrait(1,0,true,look,key)}</span><b>${nick305(author)}</b>
+ <small>${badge(0,profile)} ${profile.title?esc(profile.title):owner127(author)}</small></a>
+ <small>${nationFlag(country)} ${nationName(country)}</small><small>${division(profile.division||1)}</small></div>`
+}
 function post29(p,i){
- const profile=data.social.profiles[p.author],country=profile.country||'GB'
- const look=data.faces[p.author]||[0,1,0,1,1,1,0,1,0,0,0]
- return `<section class="post29"><div class="author29">
- <a href="#club/${profile.id}" target="_blank" rel="noopener"><span class="face">${portrait(1,0,true,look,'forum'+p.id)}</span><b>${esc(p.author)}</b>
- <small>${badge(0,profile)} ${owner127(p.author)}</small></a>
- <small>${nationFlag(country)} ${nationName(country)}</small><small>${division(profile.division||1)}</small></div>
+ return `<section class="post29">${authorProfile311(p.author,'forum'+p.id)}
  <div class="body29"><header><time>${stamp29(p.time)}</time><span>#${i+1}</span></header><div>${rich29(p.msg,data.social.links)}</div>${complaintButton139(p)}</div></section>`
 }
 function referenceTools124(){
@@ -132,17 +135,18 @@ async function insert30(control){
 }
 dictionary.questions39=['Вопросы','Questions','Questions','Preguntas','Fragen','Perguntas']
 dictionary.about39=['Об игре','About the game','À propos du jeu','Sobre el juego','Über das Spiel','Sobre o jogo']
+dictionary.locked305=['Тема закрыта','Topic closed','Sujet fermé','Tema cerrado','Thema geschlossen','Tópico fechado']
 function forumPage(){
  const branch=branch39(page),s=data.social
  const active=s.threads.find(r=>r.id===currentThread)
  if(active)return `<div class="heading29"><button onclick="go(5,page)">← ${tr('topics29')}</button><h2>${esc(active.subject)}</h2></div>`+
- s.discussion.map(post29).join('')+compose29(false)
+ s.discussion.map(post29).join('')+(active.locked?row('🔒 '+tr('locked305')):compose29(false))
  const id='#'+branch,topics=s.threads.filter(r=>r.branch===branch)
  return `<div class="heading29"><button onclick="toggleTopic('${id}')">${subscribed(page)?'★':'☆'} ${t(44)}</button>
  <button class="new29" onclick="const box=document.querySelector('.start29');box.hidden=!box.hidden;if(!box.hidden)box.querySelector('input').focus()">＋ ${tr('new19')}</button></div>
  <div class="start29" hidden>${compose29(true)}</div>
  <div class="index29"><b>${tr('topics29')} · ${topics.length}</b><span>${tr('answers19')}</span></div>
- ${topics.map(r=>`<button class="topic29" onclick="openThread(${r.id})">${icon(5)}<span>${esc(r.subject)}<small>${esc(r.author)} · ${stamp29(r.recent)}</small></span><b>${r.messages-1}</b></button>`).join('')||`<p class="empty29">${tr('empty29')}</p>`}
+ ${topics.map(r=>`<button class="topic29" onclick="openThread(${r.id})">${icon(5)}<span>${r.locked?'🔒 ':''}${esc(r.subject)}<small>${nick305(r.author)} · ${stamp29(r.recent)}</small></span><b>${r.messages-1}</b></button>`).join('')||`<p class="empty29">${tr('empty29')}</p>`}
  ${data.posts.filter(p=>p.target===id).map(p=>message19(p,'legacy')).join('')}`
 }
 
@@ -159,13 +163,13 @@ const reportText139=[
 function complaintButton139(p,latest=false){
  const own=p.author===data.user,sent=reported139.has(data.user+':'+p.id)
  const label=reportText139[lang][sent?2:0]
- return `<div class="report155"><button type="button" class="flag139" data-latest="${latest}" data-report-id="${p.id}" data-author="${esc(p.author)}" onclick="report139(this,${p.id})" ${sent||own?'disabled':''}>${flagIcon140}<span>${label}${sent||!latest?'':(lang?' · ':' на ')+esc(p.author)}</span></button></div>`
+ return `<div class="report155"><button type="button" class="flag139" data-latest="${latest}" data-report-id="${p.id}" data-author="${esc(p.author)}" onclick="report139(this,${p.id})" ${sent||own?'disabled':''}>${flagIcon140}<span>${label}${sent||!latest?'':(lang?' · ':' на ')+nick305(p.author)}</span></button></div>`
 }
 function report139(button,post){
  if(button.disabled)return
  const dialog=document.createElement('dialog')
  dialog.className='complaint155'
- dialog.innerHTML=`<form><strong>${flagIcon140} ${esc(reportText139[lang][0]+' · '+button.dataset.author)} · №${post}</strong>
+ dialog.innerHTML=`<form><strong>${flagIcon140} ${esc(reportText139[lang][0])+' · '+nick305(button.dataset.author)} · №${post}</strong>
   ${button.dataset.latest==='true'?'<p>'+['Последнее входящее письмо','Latest incoming letter','Dernier message reçu','Último mensaje recibido','Letzte eingegangene Nachricht','Última mensagem recebida'][lang]+'</p>':''}
  <label>${reportText139[lang][1]}<textarea maxlength="300" rows="4" autofocus></textarea></label>
  <div><button type="button">${tr('close')}</button><button type="submit">${reportText139[lang][0]}</button></div></form>`

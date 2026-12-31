@@ -1,5 +1,6 @@
 function setup(db){
  db.exec(`CREATE TABLE IF NOT EXISTS boards(id INTEGER PRIMARY KEY,title TEXT UNIQUE COLLATE NOCASE,author TEXT);
+ CREATE TABLE IF NOT EXISTS threadLocks(id INTEGER PRIMARY KEY);
  CREATE TABLE IF NOT EXISTS threads(id INTEGER PRIMARY KEY,branch INTEGER,subject TEXT,author TEXT,created INTEGER);
  CREATE TABLE IF NOT EXISTS invitations(sender TEXT,recipient TEXT,PRIMARY KEY(sender,recipient));
  CREATE TABLE IF NOT EXISTS inboxRead(owner TEXT PRIMARY KEY,lastID INTEGER);
@@ -31,6 +32,7 @@ function social(db,user,req,now){
  }
  if(action==='respond'){
    if(!Number.isSafeInteger(req.thread)||!get('SELECT id FROM threads WHERE id=?',req.thread)||!valid(msg,1000))return invalid
+   if(get('SELECT 1 FROM threadLocks WHERE id=?',req.thread))return {denied:'Тема закрыта для ответов',error:1}
    run('INSERT INTO posts(author,target,msg,time) VALUES(?,?,?,?)',user,'#t'+req.thread,msg.trim(),now)
  }
  if(['friend','accept','decline','delete','cancelInvite'].includes(action)){
@@ -58,7 +60,7 @@ function social(db,user,req,now){
  const unread=get('SELECT count(*) n FROM posts WHERE target=? AND id>coalesce((SELECT lastID FROM inboxRead WHERE owner=?),0)',user,user).n
  const invitations=all('SELECT sender FROM invitations WHERE recipient=?',user).map(r=>r.sender)
  const sent=all('SELECT recipient FROM invitations WHERE sender=?',user).map(r=>r.recipient)
- const threads=all(`SELECT t.*,count(p.id) messages,max(p.time) recent FROM threads t JOIN posts p ON p.target='#t'||t.id GROUP BY t.id ORDER BY recent DESC`)
+ const threads=all(`SELECT t.*,EXISTS(SELECT 1 FROM threadLocks WHERE id=t.id) locked,count(p.id) messages,max(p.time) recent FROM threads t JOIN posts p ON p.target='#t'||t.id GROUP BY t.id ORDER BY recent DESC`)
  const thread=opened||req.thread
  const discussion=Number.isSafeInteger(thread)?all("SELECT * FROM posts WHERE target=? ORDER BY id",'#t'+thread):[]
  const feed=all(`SELECT * FROM (

@@ -62,11 +62,12 @@ function resolve(db,kind,id){
  if(kind==='player')return db.prepare(`SELECT p.id,p.owner,p.local,p.name FROM playerRef p LEFT JOIN squad s
  ON s.owner=p.owner AND s.id=p.local WHERE p.id=? AND coalesce(s.removed,0)=0`).get(id)
 }
-function decorate(db,social){
+function decorate(db,social,reports=[]){
  const profiles=db.prepare(`SELECT country,division,shield,letter FROM offices LEFT JOIN identity USING(owner) WHERE owner=?`)
- social.profiles=Object.fromEntries([...new Set(social.discussion.map(p=>p.author))].map(owner=>[owner,{...profiles.get(owner),id:club(db,owner)}]))
+ social.profiles=Object.fromEntries([...new Set([...social.discussion,...reports].map(p=>p.author))].map(owner=>[owner,{...profiles.get(owner),id:club(db,owner)}]))
  social.links={}
  addLinks(db,social.discussion,social.links)
+ addLinks(db,reports,social.links)
 }
 function addLinks(db,posts,links){
  for(const p of posts)for(const [,kind,id] of p.msg.matchAll(/\[(club|player|match|league):([1-9]\d{0,14})\]/g)){

@@ -55,7 +55,7 @@ function sign255(){
  <path d="M120 9Q121 5 125 6L164 70L164 79L158 73Z" fill="#141725" stroke="#f4c160"/>
  <path fill="${skin}" d="M139 63Q141 54 149 56L156 61Q159 66 154 68L145 67"/>
  </g></svg>
- <div class="paper255"><small>TRIUMPH &nbsp; / &nbsp; 01</small>${badge(0)}<h1>Football manager</h1><b>${esc(c.title||teams[0])}</b><p>${esc(data.user)}</p>
+ <div class="paper255"><small>TRIUMPH &nbsp; / &nbsp; 01</small>${badge(0)}<h1>Football manager</h1><b>${esc(c.title||teams[0])}</b><p>${nick305(data.user)}</p>
  <svg class="autograph255" viewBox="0 0 220 70"><path d="M22 51C80 -30 20 24 46 58L87 7Q48 70 87 40T100 49Q114 25 113 42T141 30Q133 58 147 47T170 30Q148 66 191 38L30 62" fill="none" stroke="#15447b" stroke-width="2.4" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
  <defs><linearGradient id="grip296" x2=".1" y2="1"><stop stop-color="${skin}"/><stop offset=".62" stop-color="${skin}"/><stop offset="1" stop-color="#743c31"/></linearGradient></defs>
  <g visibility="hidden" class="writer261" stroke="#573027" stroke-width="1.1" stroke-linejoin="round">

@@ -51,7 +51,7 @@ function managerFacts(){
    if(g.open)return friendlySlot79(g.at)
    return `<div class="managerNext" data-match="${data.schedule.matchIds[g.key]}"><small>${label} · ${new Date(g.at).toLocaleDateString(locale(),{day:'2-digit',month:'2-digit',timeZone:data.schedule.zone})}</small><strong>${g.op!=null?badge(g.op):icon(0)}<span>${esc(g.name||team127(g.op))}</span><time>${g.score||time34(g.at)}</time></strong></div>`
  }
- return row(icon(20)+t(43),money(data.perks.balance))+row(icon(12)+tr('place'),circle(place))+row(icon(11)+t(11),circle(roster().length))+
+ return row(icon(20)+t(43),priceT(data.perks.balance))+row(icon(12)+tr('place'),circle(place))+row(icon(11)+t(11),circle(roster().length))+
    tile(matches.findLast(g=>g.score),tr('last29'))+tile(matches.find(g=>!g.score&&g.at+7200000>gameNow293()),t(32))
 }
 function leagueTable(year){
