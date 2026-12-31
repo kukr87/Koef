@@ -3,7 +3,7 @@ const $=s=>document.querySelector(s),root=$('#root')
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const roles={owner:'Владелец',moderator:'Модератор',user:'Менеджер'}
 const scopes={game:'Вход в игру',mail:'Личная почта',forum:'Форум и публикации'}
-const titles={assignCountries:'Страны сотрудника',threadLock:'Доступ к теме',threadTitle:'Заголовок темы',seasonStart:'Начать сезон с нуля',seasonClock:'Управление сезоном',role:'Назначение роли',premium:'Продление премиума',maintenance:'Технический режим',warn:'Предупреждение',ban:'Ограничение доступа',club:'Настройки клуба',player:'Редактирование игрока',delete:'Удаление игрока',cash:'Изменение бюджета',reverse:'Аннулирование трансфера',refund:'Отмена покупки'}
+const titles={announce:'Отправить письмо от Администрации?',assignCountries:'Страны сотрудника',threadLock:'Доступ к теме',threadTitle:'Заголовок темы',seasonStart:'Начать сезон с нуля',seasonClock:'Управление сезоном',role:'Назначение роли',premium:'Продление премиума',maintenance:'Технический режим',warn:'Предупреждение',ban:'Ограничение доступа',club:'Настройки клуба',player:'Редактирование игрока',delete:'Удаление игрока',cash:'Изменение бюджета',reverse:'Аннулирование трансфера',refund:'Отмена покупки'}
 const countries=new Intl.DisplayNames(['en'],{type:'region'})
 const country=k=>k==="GB"?"England":countries.of(k)||k
 const date=x=>x>=253402300799000?'Навсегда':new Date(x).toLocaleString('ru')
@@ -42,7 +42,7 @@ async function request(q={}){
   }
   if(result.message)return toast(result.message)
   key=result.key;d=result
-  if(q.op&&q.op!=='login')toast('Изменения сохранены')
+  if(q.op&&q.op!=='login')toast(q.op==='announce'?'Отправлено писем · '+result.sent:'Изменения сохранены')
   render()
  }catch(err){console.error(err);toast('Не удалось получить данные. Обновите страницу.')}
  finally{busy=false}
@@ -140,9 +140,20 @@ function complaints139(){
   <div class="row">${actions}${c.author===d.actor?"Жалобу рассмотрит другой сотрудник":`<button data-resolve="${c.id}">Закрыть без мер</button>`}</div></article>`
  }).join('')||'<p>Открытых жалоб нет</p>')
 }
+function mail319(){
+ const entries=d.clubs.slice().sort((a,b)=>a.owner.localeCompare(b.owner))
+ return box('Письмо от Администрации',`<form data-op="announce" class="letter319">
+ <label>Получатели<select name="scope"><option value="single">Один менеджер</option><option value="all">Все зарегистрированные менеджеры</option></select></label>
+ <label>Ник менеджера<input required name="manager" autocomplete="off" list="recipients319" value="${esc(manager)}" placeholder="Начните вводить ник"></label>
+ <datalist id="recipients319">${entries.map(c=>`<option value="${esc(c.owner)}">${esc(c.title)}</option>`).join('')}</datalist>
+ <label>Тема<input required name="subject" maxlength="100"></label>
+ <label>Текст письма<textarea name="body" rows="8" maxlength="1200" required></textarea></label>
+ <small>До 1 200 символов. Письмо появится в разделе «Почта → Администрация».</small>
+ ${button('Проверить и отправить')}</form>`)
+}
 function render(){
  $('#session').innerHTML=`${staffNick305(d.actor)} · ${roles[d.me]} <button data-exit>Выйти</button>`
- root.innerHTML=`<nav>${tab('home','Обзор')}${tab('clubs','Клубы')}${tab('complaints','Жалобы · '+d.pending)}${tab('logs','Журнал')}<button data-refresh>↻ Обновить</button></nav>`+(page==='complaints'?complaints139():page==='home'?home():page==='logs'?box('Журнал действий',records(d.logs)):clubs())
+ root.innerHTML=`<nav>${tab('home','Обзор')}${tab('clubs','Клубы')}${tab('complaints','Жалобы · '+d.pending)}${d.me==='owner'?tab('mail','Рассылка'):''}${tab('logs','Журнал')}<button data-refresh>↻ Обновить</button></nav>`+(page==='mail'?mail319():page==='complaints'?complaints139():page==='home'?home():page==='logs'?box('Журнал действий',records(d.logs)):clubs())
  if(page==='clubs')list()
 }
 document.addEventListener('click',e=>{
@@ -157,6 +168,10 @@ document.addEventListener('click',e=>{
  if(x.user){manager=x.user;page='clubs';pane='profile';request()}
 })
 root.oninput=e=>{
+ if(page==='mail'&&e.target.name==='scope'){
+  const input=e.target.form.elements.manager
+  input.disabled=input.parentElement.hidden=e.target.value==='all'
+ }
  if(e.target.id==='countrySearch305'){
   const q=e.target.value.trim().toLowerCase()
   for(const label of root.querySelectorAll('.countryPicker305 label'))label.hidden=!(label.textContent+' '+label.querySelector('input').value).toLowerCase().includes(q)
@@ -177,6 +192,15 @@ root.onsubmit=e=>{
  if(op==='maintenance')q.active=!d.maintenance
  if('amount'in q)q.amount=Number(q.amount)
  const report=f.closest('[data-report]')&&d.complaints.find(c=>c.id===+id)
+ if(op==='announce'){
+  if(!q.subject.trim()||!q.body.trim())return toast('Заполните тему и текст')
+  if(q.scope==='single'&&!d.clubs.some(c=>c.owner.toLowerCase()===q.manager.trim().toLowerCase()))return toast('Менеджер не найден')
+  pending={op,...q,manager:q.scope==='all'?'':q.manager.trim()}
+  $('#question').textContent=titles[op]
+  $('#context').textContent=(q.scope==='all'?'ВСЕМ зарегистрированным менеджерам':'Кому · '+pending.manager)+'\n'+q.subject+'\n\n'+q.body
+  $('#approve').reset();$('dialog').showModal()
+  return
+ }
  pending=report?{op,...q,complaint:report.id,manager:report.author,scope:op==='ban'?(report.source==='mail'?'mail':'forum'):undefined}:{op,...q,manager:['seasonClock','seasonStart','maintenance'].includes(op)?'':d.club.owner,id:id?+id:undefined}
  $('#question').textContent=titles[op]
  $('#context').textContent=[pending.manager,op==='assignCountries'?q.countries.map(country).join(', ')||'Снять все назначения':'',op==='threadTitle'?q.subject:'', f.querySelector('button').textContent, ...Array.from(f.querySelectorAll('select'),s=>s.selectedOptions[0].textContent), report?'Жалоба № '+id+' будет закрыта':id?'№ '+id:'',op==='cash'?q.amount:'',op==='seasonStart'?'Сезон № '+q.number+' для всех клубов. Сброс результатов необратим.':'',op==='maintenance'&&q.active?'Причина будет видна всем посетителям.':''].filter(Boolean).join(' · ')

@@ -93,20 +93,25 @@ function nationBackdrop296(p){
  return `<span class="country296" aria-hidden="true" data-nation="${code}"><img alt="" src="/flags/${code}.svg"></span>`
 }
 function playerCard(p){
-  return `<div class="profile38">
+  const visiting=!!p.visitorKit
+  const condition=meter('xp34',Math.floor(p.xp||0))+meter('fitness',p.fitness)+meter('stamina',p.stamina)
+  return `<div class="profile38${visiting?' visiting316':''}">
     <header><div><h4>${esc(p.name)} ${medal257(p)}</h4><span>${position(p)} ${nation261(p,true)}</span></div>
       <div class="traits39">${specialtyBadge(p)}<b title="${tr('total')}" aria-label="${tr('total')} ${p.total}">${p.total}</b></div>
     </header>
-    <div class="photo">${nationBackdrop296(p)}${portrait(p.face||p.id,p.num,false,null,'roster',shirt45({name:p.bot?'BOT':teams[0]},p.role),p)}</div>
-    <div class="skills">${skillKeys.map((k,i)=>meter(k,p.skills[i])).join('')}</div>
+    <div class="photo">${nationBackdrop296(p)}${portrait(p.face||p.id,p.num,false,null,'roster',visiting?null:shirt45({name:p.bot?'BOT':teams[0]},p.role),p)}</div>
+    <div class="skills">${skillKeys.map((k,i)=>visiting
+      ?`<div class="meter" title="${esc(tr('restricted22'))}"><div>${tr(k)}<b aria-hidden="true">—</b></div><span class="hiddenSkill317" aria-hidden="true"></span></div>`
+      :meter(k,p.skills[i])).join('')}</div>
     <div class="bio">
       <div class="facts39">${p.bot?"BOT":copyId34(p.publicId)}
         <div>${tr('age')}<b>${ageText(p.age)} · ${p.days} ${tr('days')}</b></div>
-        <div>${tr('pay')}<b>${priceT(salary(p))}</b></div>
+        <div>${tr('pay')}<b>${priceT(visiting?p.pay:salary(p))}</b></div>
         <div>${tr('temper')}<b>${terms('temperaments')[p.temper]}</b></div>
       </div>
-      <div class="condition39">${meter('xp34',Math.floor(p.xp||0))}${meter('fitness',p.fitness)}${meter('stamina',p.stamina)}</div>
+      <div class="condition39">${condition}</div>
     </div>
+    ${visiting&&p.lot?`<button class="more" style="grid-column:1/-1" onclick="showLot22(${p.lot})">${tr('listed')} ›</button>`:''}
   </div>`
 }
 function changeShirt(id,num){

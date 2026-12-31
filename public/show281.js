@@ -1,36 +1,3 @@
-function board281(game,log){
- let next=0,html=''
- const now=gameNow293()-game.started
- for(const e of log){
-  if(e.type!=='sub'&&e.type!=='injury')continue
-  const players=game.sides[e.side].players
-  const out=players[e.out]?.num,into=players[e.id]?.num
-  if(out==null||into==null)continue
-  const at=Math.max(next,time32(game,e.minute)+(e.type==='injury'?3200:0))
-  next=at+3400
-  if(now>=next)continue
-  html+=`<div class="sub281" style="animation-delay:${at-now}ms">
-  <svg viewBox="0 0 300 300" role="img" aria-label="Замена. Уходит №${out}, выходит №${into}">
-  <defs><linearGradient id="ref281${e.side}_${e.id}"><stop stop-color="#e0a273"/><stop offset=".5" stop-color="#ffcf9f"/><stop offset="1" stop-color="#bd794f"/></linearGradient></defs>
-  <g fill="url(#ref281${e.side}_${e.id})" stroke="#733f2b" stroke-width="2">
-  ${[0,1].map(i=>`<g transform="${i?'translate(300 0) scale(-1 1)':''}"><path d="M123 222L91 229Q48 193 43 174L26 85L41 79L67 158L118 196Z"/><path fill="#121923" d="M30 112L51 106L55 118L32 124Z"/></g>`).join('')}
-  <path d="M131 178L129 204H171L169 178Z"/>
-  <path d="M117 148Q106 146 115 163L121 166Q150 220 179 166Q195 144 182 148V126Q150 98 117 126Z"/>
-  </g>
-  <path fill="#241c1c" d="M116 151Q101 89 165 108Q194 111 182 151L173 129Q151 136 125 127Z"/>
-  <path fill="none" stroke="#432817" stroke-width="3" d="M126 145L142 147M158 147L174 145M141 175Q150 172 159 175M151 152L147 164H154"/>
-  <circle cx="135" cy="152" r="3"/><circle cx="165" cy="152" r="3"/>
-  <path fill="#f8d633" stroke="#251e12" stroke-width="3" d="M129 195L99 183L74 221L99 242L94 300H206L201 242L226 221L201 183L171 195L150 213Z"/>
-  <path stroke="#161d27" stroke-width="9" fill="none" d="M129 195L150 213L171 195M80 211L103 228M220 211L197 228M166 237H192"/>
-  <text x="150" y="269" font-size="18" text-anchor="middle" font-weight="900">Referee</text>
-  <rect x="23" y="9" width="254" height="88" rx="16" fill="#080d14" stroke="#8c9499" stroke-width="4"/>
-  <path d="M150 20V85" stroke="#404850"/>
-  ${[out,into].map((n,i)=>`<g fill="${i?'#40ff83':'#ff474a'}"><path transform="translate(${47+i*125} 53) scale(1 ${i?-1:1})" d="M-3 -14H3V3H10L0 16L-10 3H-3Z"/><text x="${98+i*124}" y="75" font-family="monospace" font-size="60" font-weight="900" text-anchor="middle">${Number(n)}</text></g>`).join('')}
-  ${[29,255].map(x=>`<rect x="${x}" y="76" width="17" height="24" rx="7" fill="#edb384"/><path d="M${x} 82h15m-15 6h15m-15 6h15" stroke="#975436"/>`).join('')}
-  </svg></div>`
- }
- return html
-}
 function leagueWinner281(rounds,round){
  const points=Array(16).fill(0),diff=points.slice(),goals=points.slice()
  for(const games of rounds.slice(0,round)){

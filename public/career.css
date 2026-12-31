@@ -38,3 +38,4 @@
 .visitorList175>button>b,.visitorTraits170>b{display:inline-grid;place-items:center;justify-self:center;width:32px;height:32px;border-radius:50%;border:1px solid #e7bf59;background:#382c16;color:#ffda70;font-size:13px}
 .visitorTraits170{flex-wrap:wrap}
 @container(max-width:480px){.visitorList175>button>span:first-child{gap:3px}.visitorList175>button>b{width:26px;height:26px;font-size:11px}.visitorList175>div{font-size:9px}}
+.bio132 .joined322{margin-top:7px;color:#b5bac6;font-size:13px}.joined322 time{color:#ffda82;font-weight:600}

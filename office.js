@@ -1,3 +1,4 @@
+const sponsors=require("./public/sponsors315")
 const budget=require('./budget')
 const deals=require('./contracts')
 const countries=require('./public/countries')
@@ -26,9 +27,8 @@ function setup(db){
 function staffLevels(db,user,at=require('./gameClock').now()){
  return deals.levels(deals.active(db,user,at))
 }
-function contract({country,division,place,cup}){
- const brands=countries[country].brands
- const brand=brands[(division-1)%brands.length]
+function contract({country,division,place,cup,owner}){
+ const brand=sponsors.partner(country,division,owner)
  const base=Math.round(160000*.72**(division-1))
  const leagueBonus=Math.round(base*(17-place)/32)
  const cupBonus=Math.round(base*[.6,.44,.3,.2,.1,0][cup])

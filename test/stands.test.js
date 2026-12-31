@@ -70,7 +70,7 @@ test('Away supporters use the visiting shirt colour only while the kit is active
 test('Stand colours follow the actual home and visiting shirts in either listing order',()=>{
  const ctx={module:{},dictionary:{},teams:['Alpha','Beta'],esc:encodeURIComponent,
   data:{club:{premium:true,colors:['#dc1525','#111111','#ff6622','#ffffff']},office:{country:'GB',sponsor:{division:1}}},
-  countries:{GB:{brands:['Test']}},fullTime47:()=>93,time32:(_,m)=>m*3000}
+  Sponsors315:require('../public/sponsors315'),fullTime47:()=>93,time32:(_,m)=>m*3000}
  for(const file of ['entrance','stands'])require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../public/'+file),'utf8'),ctx)
  const colors=sides=>JSON.parse(decodeURIComponent(ctx.stands51({started:0,events:[]},sides).match(/data-clubs="([^"]+)"/)[1])).map(c=>c.color)
  const a={name:'Alpha',homeColor:'#112233'},b={name:'Beta',homeColor:'#118844',awayColor:'#ededed'}

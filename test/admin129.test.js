@@ -383,3 +383,19 @@ test('Assigned moderator can review owner and peer posts without game or role pr
   assert.equal(admin.queue(db,'Staff').pending,1)
  }finally{db.close()}
 })
+test('Owner mail supports one recipient or a snapshot of registered human managers',()=>{
+ const {db,act}=fixture()
+ const msg={scope:'single',subject:'News',body:'Hello'}
+ assert.throws(()=>act('announce',{...msg,manager:'unknown'}))
+ assert.throws(()=>act('announce',msg,'Staff'))
+ assert.equal(act('announce',msg).sent,1)
+ assert.equal(admin.notices(db,'Club',false).unread,1)
+ assert.equal(admin.notices(db,'Owner',false).unread,0)
+ assert.equal(admin.notices(db,'Club',true).items[0].body,'Hello')
+ assert.equal(admin.notices(db,'Club',false).unread,0)
+ db.exec("UPDATE offices SET guest=1 WHERE owner='Staff'")
+ assert.equal(act('announce',{...msg,manager:'',scope:'all'}).sent,2)
+ assert.equal(admin.notices(db,'Staff',false).unread,0)
+ assert.equal(admin.notices(db,'Owner',false).unread,1)
+ db.close()
+})

@@ -164,7 +164,7 @@ function liveMain16(state=liveView16()){
  else if(intro)body=intro.side?lineCards41(intro):intro.index===-2?`<div class="flight235"><b>${esc(state.game.stadium)} · ${state.game.temp} °C</b></div>`:refereeCards44(state.game)
  else{
    const highlight=review48(state.game,log.at(-1))||GoalReplay.overlay(state.game,log.at(-1))||highlight45(state.game,log)
-   body=sharedPitch(sides,stats,'live',stands51(state.game,sides),highlight+board281(state.game,log))
+   body=sharedPitch(sides,stats,'live',stands51(state.game,sides),highlight)
  }
  const quiet=minute-log.at(-1).minute>=2
  const history=(quiet?log.slice():log.slice(0,-1)).reverse()

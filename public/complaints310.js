@@ -1,7 +1,7 @@
 let reportIndex310=0
 function reportButton310(){
  const queue=data.club.reports
- return queue?`<button class="option ${page===95?'active':''}" onclick="reportIndex310=0;go(9,95)">${icon(9)}Жалобы${count19(queue.pending)}<em>›</em></button>`:''
+ return queue?`<button class="option ${page===95?'active':''}" onclick="reportIndex310=0;go(9,95)">${shoutingFace324}Жалобы${count19(queue.pending)}<em>›</em></button>`:''
 }
 function reports310(){
  const q=data.club.reports
@@ -70,12 +70,21 @@ function review310(id,action){
  dialog.showModal()
 }
 
+function adminMark319(size){
+ return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 32 32" style="flex:none;color:#fff">
+  <path d="M7 6H2C2 12 5 16 10 16M25 6H30C30 12 27 16 22 16" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/>
+  <path fill="currentColor" fill-rule="evenodd" d="M6 3H26L25 11Q24 19 17.5 20V23L21 25H11L14.5 23V20Q8 19 7 11ZM10.5 6.5V9H14.6V16H17.4V9H21.5V6.5Z"/>
+  <rect x="8" y="26.5" width="16" height="3" rx="1" fill="currentColor"/>
+ </svg>`
+}
 function notices312(){
  const channels={forum:'Форум',mail:'Личная почта',both:'Форум и личная почта'}
  return (data.social.notices?.items||[]).map(n=>{
+  const from=`<div class="from312">${adminMark319(24)} ${tr('admin34')}<time>${stamp29(n.stamp)}</time></div>`
+  if(n.body)return `<section class="notice312">${from}<h3>${translated312(n.subject)}</h3><p>${translated312(n.body,true)}</p></section>`
   const term=n.days===-1?'Навсегда':n.days+' сут.'
   return `<section class="notice312">
-   <div class="from312">${icon(9)} ${tr('admin')}<time>${stamp29(n.stamp)}</time></div>
+   ${from}
    <h3>${n.scope?'Ограничение доступа':'Устное наказание'}</h3>
    <small>${channels[n.channel]} · Сообщение №${n.post}</small>
    <p>${esc(n.reason)}</p>

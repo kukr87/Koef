@@ -55,3 +55,25 @@ test('Every registration region has a stable ID and a readable name',()=>{
   }
  }
 })
+test('All playable countries have sorted, readable region options, national flags and stable location IDs',async()=>{
+ const fs=require('node:fs'),vm=require('node:vm')
+ const countries=require('../public/countries')
+ const ctx=vm.createContext({countries,regionRows292:require('../public/regions292'),cityLists89:new Map(),window:{addEventListener(){}}})
+ vm.runInContext(fs.readFileSync(require.resolve('../public/career'),'utf8'),ctx)
+ const get=async code=>(await ctx.cities132(code)).map(r=>r[1])
+ for(const code of Object.keys(countries)){
+  assert.ok(fs.existsSync(__dirname+'/../public/flags/'+code+'.svg'))
+  const rows=await ctx.cities132(code)
+  assert.ok(rows.length,code)
+  for(const [i,r] of rows.entries()){
+   assert.ok(r[0]<0&&world.regionOf(code,r[0])===r[7])
+   assert.match(r[1],/[A-Za-z]/)
+   assert.doesNotMatch(r[1],/\d|[а-яё]/i)
+   if(i)assert.ok(rows[i-1][1].localeCompare(r[1],'en',{sensitivity:'base'})<=0)
+  }
+ }
+ for(const label of ['Belgorod','Donetsk','Luhansk','Simferopol','Sevastopol']){
+  assert.ok((await get('RU')).includes(label))
+  assert.ok(!(await get('UA')).includes(label))
+ }
+})

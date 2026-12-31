@@ -92,6 +92,7 @@ const token=()=>randomBytes(24).toString('hex')
 require('http').createServer(async(req,res)=>{
 try{
 const path=req.url.split('?')[0]
+if(path.startsWith('/translation/'))return await require('./translation')(path,res)
 if(/^\/faces\/(?:0|[1-9]\d?|1\d\d)\.webp$/.test(path)&&fs.existsSync('public'+path)){
  res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'public,max-age=2592000'})
  return fs.createReadStream('public'+path).pipe(res)

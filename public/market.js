@@ -123,16 +123,30 @@ function visitorPage22(){
  if(visitorTab170===0)return visitorClub34(v)+pressPage(v.name)
  return managerProfile132(v,o.title)
 }
+dictionary.previous316=['Предыдущий игрок','Previous player','Joueur précédent','Jugador anterior','Vorheriger Spieler','Jogador anterior']
 function inspectVisitor170(id){
- const p=data.marketplace.visitor?.players.find(p=>p.publicId===id)
- if(!p)return
- const lot=p.lot?`<button class="more" onclick="this.closest('dialog').close();showLot22(${p.lot})">${tr('listed')} ›</button>`:''
- popup(esc(p.name),privateBody38(p)+lot)
+ if(data.marketplace.visitor?.players.some(p=>p.publicId===id))openProfile38('player-id',id)
+}
+function visitorRoster316(){
+ visit22=data.marketplace.visitor.name
+ section=8
+ page=81
+ route38('manager/'+encodeURIComponent(visit22))
+ switchVisitor170(11)
 }
 function viewPrivate22(i){
  const p=data.marketplace.visitor.players[i]
  openProfile38('player-id',p.publicId)
 }
 function privateBody38(p){
- return nation261(p,true)+medal257(p)+copyId34(p.publicId)+`<div class="visitorTraits170">№ ${p.num} · ${position(p)} ${specialtyBadge(p)} ${tr("rating63")} <b title="${tr("total")}">${p.total}</b></div><div class="private22"><span class="visitorPhoto296">${nationBackdrop296(p)}${portrait(p.face,p.num,false,null,'visit'+p.publicId,null,{...p,visitorKit:data.office.visitor})}</span><div>${row(tr('age'),ageText(p.age)+' · '+p.days+' '+tr('days'))}${row(tr('pay'),priceT(p.pay))}${row(tr('temper'),terms('temperaments')[p.temper]||'—')}${row(tr('xp34'),Math.floor(p.xp)+'/25')}${row(tr('fitness'),p.fitness+'/25')}${row(tr('stamina'),p.stamina+'/25')}</div></div><p class="notice22">${tr('restricted22')}</p>`
+ const team=[...data.marketplace.visitor.players].sort((a,b)=>roleGroup(a)-roleGroup(b))
+ const index=team.findIndex(row=>row.publicId===p.publicId)
+ const step=(delta,key,arrow)=>{
+  if(team.length<2)return ''
+  const id=team[(index+delta+team.length)%team.length].publicId
+  return `<button title="${tr(key)}" aria-label="${tr(key)}" onclick="inspectVisitor170(${id})">${arrow}</button>`
+ }
+ const nav=`<div class="playerNav visitNav316">${step(-1,'previous316','←')}<button onclick="visitorRoster316()">${t(11)}</button><span>${index+1} / ${team.length}</span>${step(1,'nextPlayer','→')}</div>`
+ return nav+playerCard({...p,id:p.publicId,visitorKit:data.office.visitor})
+
 }

@@ -297,7 +297,7 @@ function liveList34(){
 function friendlyPitch66(game){
  const e=game.events.at(-1)
  const overlay=GoalReplay.eligible(e)||e?.type==='injury'?GoalReplay.overlay(game,e)||highlight45(game,game.events):''
- return sharedPitch(game.sides,game.stats,'friendly',stands51(game,game.sides),overlay+board281(game,game.events))+substitutions75(game.sides,game.events)
+ return sharedPitch(game.sides,game.stats,'friendly',stands51(game,game.sides),overlay)+substitutions75(game.sides,game.events)
 }
 function refreshFriendly66(){
  const root=document.getElementById('friendlyPitch66')

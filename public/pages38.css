@@ -126,3 +126,10 @@
 .country296[data-nation="GB"] img{display:none}
 .country296:after{content:"";position:absolute;inset:0;background:linear-gradient(106deg,#08131f60,transparent 16%,#050f2026 38%,transparent 62%,#10152255 85%,transparent)}
 .country296+.portrait{z-index:1}
+.visitNav316{align-items:center;font-variant-numeric:tabular-nums;font-size:13px}
+.visitNav316 button:is(:first-child,:last-child){font-size:20px;line-height:1;color:#ffda85;padding:11px 15px}
+.visiting316 .hiddenSkill317{display:block;background:#000;height:7px;margin-top:4px;border-radius:2px;box-shadow:0 0 0 1px #ffffff0d}
+.visitorRoster318 button{display:grid;grid-template-columns:20px 40px minmax(0,1fr) 34px;gap:8px;padding:9px 10px}
+.visitorRoster318 button>div{overflow-wrap:anywhere}
+.visitorRoster318 button>svg.portrait{width:40px;height:40px;position:static;box-sizing:border-box;padding-top:3px}
+.visitorRoster318 button>b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:1px solid #e7bf59;background:#382c16;color:#ffda70;font-size:13px;line-height:1}

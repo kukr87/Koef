@@ -28,7 +28,7 @@ dialog.registration106 form [data-close]{display:grid;place-items:center;color:#
 .club292{grid-template-columns:1fr}
 .registration106 [data-place]:enabled{cursor:pointer}
 dialog.picker292{width:min(540px,95vw);padding:16px}
-.picker292[open]{display:grid;gap:12px;grid-template-rows:auto auto auto minmax(0,1fr) auto}
+.picker292[open]{display:grid;gap:12px;grid-template-rows:auto auto minmax(0,1fr)}
 .picker292 .towns106{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));height:48dvh;max-height:none;overscroll-behavior:contain}
 .picker292 .towns106 button{text-align:left;white-space:normal;overflow-wrap:anywhere;min-height:38px}
 .picker292 [data-tab],.picker292 input{padding:10px;border-radius:8px;background:#101115;color:white;border:1px solid #ffffff29;min-width:0}

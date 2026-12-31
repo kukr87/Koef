@@ -6,6 +6,9 @@ const day=86400000
 function setup(db){
  require('./gameClock').setup(db)
  db.exec(`CREATE TABLE IF NOT EXISTS complaints139(id INTEGER PRIMARY KEY,post INTEGER,reporter TEXT,author TEXT,source TEXT,msg TEXT,sent INTEGER,created INTEGER,reason TEXT,closedBy TEXT,closedAt INTEGER,UNIQUE(reporter,post));
+ CREATE TABLE IF NOT EXISTS announcements319(id INTEGER PRIMARY KEY,stamp INTEGER NOT NULL,subject TEXT NOT NULL,body TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS inbox319(owner TEXT NOT NULL,letter INTEGER NOT NULL,opened INTEGER DEFAULT 0,PRIMARY KEY(owner,letter));
+ CREATE INDEX IF NOT EXISTS inboxUnread319 ON inbox319(owner,opened);
  CREATE TABLE IF NOT EXISTS moderationMail(complaint INTEGER PRIMARY KEY,owner TEXT NOT NULL,stamp INTEGER,channel TEXT,post INTEGER,scope TEXT,days INTEGER,reason TEXT,opened INTEGER DEFAULT 0);
  CREATE INDEX IF NOT EXISTS moderationInbox ON moderationMail(owner,opened,stamp);
  CREATE TABLE IF NOT EXISTS roles129(owner TEXT PRIMARY KEY,role TEXT);
@@ -42,10 +45,12 @@ function review(db,actor,{id,scope,amount,reason,decision}){
  return handle(db,actor,{op:decision,manager:report.author,complaint:id,id,scope,amount,reason},null,true)
 }
 function notices(db,user,open){
- if(!open)return {unread:db.prepare('SELECT count(*) n FROM moderationMail WHERE owner=? AND opened=0').get(user).n}
+ if(!open)return {unread:db.prepare('SELECT (SELECT count(*) FROM moderationMail WHERE owner=? AND opened=0)+(SELECT count(*) FROM inbox319 WHERE owner=? AND opened=0) n').get(user,user).n}
  const items=db.prepare('SELECT complaint,stamp,channel,post,scope,days,reason FROM moderationMail WHERE owner=? ORDER BY stamp DESC,complaint DESC').all(user)
  db.prepare('UPDATE moderationMail SET opened=1 WHERE owner=? AND opened=0').run(user)
- return {unread:0,items}
+ const letters=db.prepare('SELECT a.* FROM inbox319 i JOIN announcements319 a ON a.id=i.letter WHERE i.owner=? ORDER BY a.id DESC').all(user)
+ db.prepare('UPDATE inbox319 SET opened=1 WHERE owner=? AND opened=0').run(user)
+ return {unread:0,items:items.concat(letters).sort((a,b)=>b.stamp-a.stamp)}
 }
 function officials(db){
  const staff=db.prepare("SELECT owner,role FROM roles129 WHERE role IN ('owner','moderator') ORDER BY CASE role WHEN 'owner' THEN 0 ELSE 1 END,owner").all()
@@ -134,11 +139,11 @@ function handle(db,actor,q,validTitle,inbox=false){
    check(run('UPDATE complaints139 SET closedBy=?,closedAt=? WHERE id=? AND closedAt IS NULL',actor,now,id).changes,'Жалоба уже рассмотрена')
    return inbox?{ok:true}:view()
  }
- const required=new Map([['assignCountries',3],['threadLock',1],['threadTitle',2],['role',3],['premium',3],['maintenance',3],['seasonClock',3],['seasonStart',3],['warn',1],['ban',scope==='game'?2:1],['club',2],['player',2],['delete',2],['cash',2],['reverse',2],['refund',2]])
+ const required=new Map([['announce',3],['assignCountries',3],['threadLock',1],['threadTitle',2],['role',3],['premium',3],['maintenance',3],['seasonClock',3],['seasonStart',3],['warn',1],['ban',scope==='game'?2:1],['club',2],['player',2],['delete',2],['cash',2],['reverse',2],['refund',2]])
  check(required.has(op)&&rank>=required.get(op),'Недостаточно прав')
  check(typeof reason==='string'&&reason.trim().length>=3&&reason.length<=300,'Укажите причину')
  const m=manager
- if(op!=='maintenance'&&op!=='seasonClock'&&op!=='seasonStart'){
+ if(op!=='announce'&&op!=='maintenance'&&op!=='seasonClock'&&op!=='seasonStart'){
   check(m,'Менеджер не найден')
   const scopedReview=inbox&&Number.isSafeInteger(q.complaint)&&(op==='warn'||(op==='ban'&&['forum','mail','both'].includes(scope)))
   check(scopedReview||rank===3||levels.indexOf(role(db,m))<rank,'Нельзя изменять равную или старшую роль')
@@ -165,7 +170,17 @@ function handle(db,actor,q,validTitle,inbox=false){
    detail.post=report.post
    detail.channel=report.source==='mail'?'mail':'forum'
   }
-  if(op==='seasonStart'){
+  if(op==='announce'){
+   check(scope==='all'||scope==='single','Выберите получателя')
+   check(scope==='single'?m:!q.manager,'Проверьте получателя')
+   check(typeof q.subject==='string'&&q.subject.trim()&&q.subject.length<=100,'Введите тему до 100 символов')
+   check(typeof q.body==='string'&&q.body.trim()&&q.body.length<=1200,'Введите текст до 1200 символов')
+   detail.subject=q.subject.trim()
+   detail.letter=run('INSERT INTO announcements319(stamp,subject,body) VALUES(?,?,?)',now,detail.subject,q.body.trim()).lastInsertRowid
+   detail.sent=run(`INSERT INTO inbox319(owner,letter) SELECT o.owner,? FROM offices o JOIN users u ON u.name=o.owner
+     LEFT JOIN clubControl c ON c.owner=o.owner WHERE o.guest=0 AND coalesce(c.bot,0)=0 AND (? IS NULL OR o.owner=?)`,detail.letter,m??null,m??null).changes
+   check(detail.sent>0,'Нет доступных получателей')
+  }else if(op==='seasonStart'){
    check(Number.isSafeInteger(q.number)&&q.number>=1&&q.number<=999&&Number.isSafeInteger(q.revision),'Укажите номер сезона от 1 до 999')
    check(q.confirm===String(q.number),'Подтвердите номер сезона')
    const first=require('./seasonRestart')(db,q.number+7,q.revision,now)
@@ -302,7 +317,7 @@ function handle(db,actor,q,validTitle,inbox=false){
   run('INSERT INTO audit129(at,actor,op,subject,reason,detail) VALUES(?,?,?,?,?,?)',now,actor,op,m||'',reason,JSON.stringify(detail))
   db.exec('COMMIT')
  }catch(e){db.exec('ROLLBACK');throw e}
- return inbox?{ok:true}:view()
+ return op==='announce'?{...view(),sent:detail.sent}:inbox?{ok:true}:view()
 }
 function complain(db,user,{post,reason=''},now){
  if(!Number.isSafeInteger(post)||typeof reason!=='string'||reason.length>300)return {error:1}

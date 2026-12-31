@@ -29,7 +29,7 @@ function youthPlayer(id){
  const p=basePlayer(id)
  return {...p,nationality:data.office.missions?.find(m=>m.candidates?.includes(id))?.country||data.office.country,num:'',specialty:specialtyFor(id,p.role)}
 }
-function missionPlace(m){return nationFlag(m.country)+' '+esc(countries[m.country].regions[m.region][lang])}
+function missionPlace(m){return nationFlag(m.country)+' '+esc(countries[m.country].regions[m.region]?.[lang]||({'UA-40':'Sevastopol','UA-43':'Simferopol'})[m.region]||'—')}
 function academy(){
  const o=data.office
  const places=Object.entries(countries[o.country].regions).sort((a,b)=>a[1][1].localeCompare(b[1][1],'en'))
@@ -72,7 +72,7 @@ function forumHeader(p,key){
  return byline(p,key).replace('<time>','<small>'+owner127(p.author)+'</small><time>')
 }
 function message19(p,kind){
- return `<div class="chatPost">${forumHeader(p,kind)}<p>${esc(p.msg)}</p>${kind==='legacy'?complaintButton139(p):''}</div>`
+ return `<div class="chatPost">${forumHeader(p,kind)}<p>${translated312(p.msg)}</p>${kind==='legacy'?complaintButton139(p):''}</div>`
 }
 function openThread(id){
  const r=data.social.threads.find(r=>r.id===id)
@@ -83,7 +83,7 @@ function openThread(id){
  api('discussion')
 }
 function forumAside(){
- return card(t(5),data.social.threads.slice(0,10).map(r=>`<button class="rank18" onclick="openThread(${r.id})"><span>${r.locked?'🔒 ':''}${esc(r.subject)}<small>${nick305(r.author)} · ${t(board39(r.branch))}</small></span><b>${r.messages-1}</b></button>`).join('')||row(t(52)),5)
+ return card(t(5),data.social.threads.slice(0,10).map(r=>`<button class="rank18" onclick="openThread(${r.id})"><span>${r.locked?'🔒 ':''}${translated312(r.subject)}<small>${nick305(r.author)} · ${t(board39(r.branch))}</small></span><b>${r.messages-1}</b></button>`).join('')||row(t(52)),5)
 }
 function friendOnline161(seen){
  return seen>0&&Date.now()+clockDelta22-seen<45000
@@ -148,8 +148,8 @@ function letter124(p){
  return `<section class="letter124" data-folder="${folder}" ${mailFilter124==='all'||mailFilter124===folder?'':'hidden'}>
  <div class="letterHead124"><span class="face">${portrait(1,0,true,look,'letter'+p.id)}</span>
  <div><small>${tr(sent?'to124':'from124')}</small><button class="managerLink22" data-owner="${esc(who)}" onclick="visitManager22(this.dataset.owner)">${nick305(who)}</button></div>
- <time>${stamp29(p.time)}</time>${sent?'':`<button class="reply124" data-owner="${esc(who)}" onclick="reply124(this)">↩︎ ${tr('reply29')}</button>${complaintButton139(p)}`}</div>
- <div class="letterText124">${rich29(p.msg,data.social.links)}</div></section>`
+ <time>${stamp29(p.time)}</time>${sent?'':`<button class="reply124" data-owner="${esc(who)}" onclick="reply124(this)">↩︎ ${tr('reply29')}</button>${complaintButton139(p,false,true)}`}</div>
+ <div class="letterText124">${translated312(p.msg,true)}</div></section>`
 }
 let mailPeer126='',mailLimit126=50
 const drafts126=new Map()
@@ -176,9 +176,9 @@ function conversations126(threads){
   const incoming=c.incomingId??data.posts.findLast(p=>p.author===c.peer&&p.target===data.user)?.id
   return `<div class="mailRow156"><button class="peer126" data-peer="${esc(c.peer)}" onclick="openMail126(this.dataset.peer)">
    <span class="face">${portrait(1,0,true,look,'peer'+c.peer)}</span>
-   <span><strong>${nick305(c.peer)}</strong><small>${c.author===data.user?'↗ ':'↙ '}${esc(c.msg)}</small></span>
+   <span><strong>${nick305(c.peer)}</strong><small>${c.author===data.user?'↗ ':'↙ '}${translated312(c.msg)}</small></span>
    <time>${stamp29(c.time)}</time><b>${c.total}</b></button>
-   ${incoming?complaintButton139({author:c.peer,id:incoming},true):''}</div>`
+   ${incoming?complaintButton139({author:c.peer,id:incoming},true,true):''}</div>`
  }).join('')
  return `<article class="peers126"><h2>${icon(9)}${t(9)}<button class="more" onclick="document.querySelector('.compose124 input[name=target]').focus()">＋ ${tr('new124')}</button></h2>${rows||row(t(52))}</article>`
 }

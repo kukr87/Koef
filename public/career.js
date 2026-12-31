@@ -1,19 +1,39 @@
 let gallery132={}
 const sections132=['⚽','🏆','📋','👕','🎓','🏟️','🤝','💬','🥇']
+// Only regions are selectable. Historical city IDs are resolved separately for profiles.
+function place319(name){
+ const latin={'Æ':'Ae','æ':'ae','Ø':'O','ø':'o','ß':'ss','Ł':'L','ł':'l','Đ':'D','đ':'d','Ð':'D','ð':'d','Þ':'Th','þ':'th','ı':'i','Œ':'Oe','œ':'oe','Ə':'A','ə':'a'}
+ return name.normalize('NFKD').replace(/\p{M}/gu,'').replace(/[ÆæØøßŁłĐđÐðÞþıŒœƏə]/g,c=>latin[c])
+  .replace(/[’ʻ‘]/g,"'").replace(/[–—]/g,'-').replace(/[^A-Za-z .'(),&/-]/g,'').replace(/\s+/g,' ').trim()
+}
 function cities132(code){
- if(!cityLists89.has(code))cityLists89.set(code,fetch('/cities-'+code+'.txt').then(r=>r.json()).then(rows=>{
-  for(const row of rows){
-   if(englishCity299[row[0]]){
-    row[3]=[row[3],row[1]].filter(Boolean).join(' ')
-    row[1]=englishCity299[row[0]]
-   }
-   const names=adminNames292[code][row[2]]
-   row[2]=names?.[0]||''
-   row[6]=names?.[1]||''
+ if(!cityLists89.has(code)){
+  const unique=new Map()
+  for(const row of regionRows292(countries[code].regions)){
+   if(['UA-09','UA-14','US-AS','US-GU','US-MP','US-PR','US-UM','US-VI'].includes(row[7]))continue
+   row[1]=place319(row[1])
+   row[6]=countries[code].regions[row[7]][1]
+   const same=unique.get(row[1])
+   if(same){same[3]+=' '+row[3];(same.aliases??=[]).push(row[7])}
+   else unique.set(row[1],row)
   }
-  return rows.concat(regionRows292(countries[code].regions))
- }))
+  const collator=new Intl.Collator('en',{sensitivity:'base'})
+  cityLists89.set(code,Promise.resolve([...unique.values()].sort((a,b)=>collator.compare(a[1],b[1]))))
+ }
  return cityLists89.get(code)
+}
+async function savedPlace319(code,id){
+ if(id<0){
+  const old=regionRows292(countries[code].regions).find(r=>r[0]===id)
+  if(old)return [id,place319(old[1])]
+  if(code==='UA')return [id,({[-parseInt('140',36)]:'Sevastopol',[-parseInt('143',36)]:'Simferopol'})[id]||'—']
+  return
+ }
+ for(const k of code==='UA'?['UA','RU']:[code]){
+  const rows=await fetch('/cities-'+k+'.txt?v=319').then(r=>r.json())
+  const found=rows.find(r=>r[0]===id)
+  if(found)return [id,englishCity299[id]||found[1]]
+ }
 }
 // A handful of GeoNames entries lack a Latin display name. Keep their aliases searchable.
 const englishCity299={
@@ -47,25 +67,27 @@ function managerProfile132(visitor=null,clubName='',clubBlock=''){
  if(!c)return ''
  const name=visitor?.name||data.user,code=c.country,city=visitor?c.city:c.world.city
  const info=(visitor?c:data.club).medals||{count:0,total:0,metrics:{}}
- if(city)cities132(code).then(rows=>{
+ if(city)cities132(code).then(async rows=>{
   const el=document.querySelector('#homeCity132')
-  const town=rows.find(r=>r[0]===city)
+  const town=rows.find(r=>r[0]===city)||await savedPlace319(code,city)
   if(el&&town&&el.dataset.city===String(city))el.textContent=town132(town)
  }).catch(()=>cityLists89.delete(code))
- if(gallery132.name!==name)gallery132={name,group:'',filter:'all',query:'',page:0}
+ const {ui,groups}=medalText312(lang)
+ if(gallery132.name!==name||gallery132.lang!==lang)gallery132={name,lang,group:'',filter:'all',query:'',page:0}
  gallery132.info=info
  gallery132.public=!!visitor
  const count=medals132.catalog.length*10
 
  return `<article class="hero132"><div class="photo132">${portrait(1,0,false,visitor?visitor.look||looks18[0]:savedLook(),'profile132')}</div>
  <div class="bio132">${visitor?`<small>${esc(clubName)}</small>`:''}<h2>${nick305(name)}</h2>
- <div class="place132">${nationFlag(code)} ${nationName(code)} · ${visitor?`<span id="homeCity132" data-city="${city}">${city?'…':'Город не указан'}</span>`:`<button id="homeCity132" data-city="${city}" title="${tr('city89')}" onclick="popup(tr('city89'),cityPicker132())">${city?'…':'Указать город'}</button>`}</div></div>
- <div class="score132"><strong>★ ${money(info.total)}</strong><small>Баллы достижений</small></div></article>
- ${clubBlock}<article class="collection132"><div class="heading132"><h2>${icon(13)} Достижения</h2><b>${info.count} / ${count}</b></div>
+ <div class="place132">${nationFlag(code)} ${nationName(code)} · ${visitor?`<span id="homeCity132" data-city="${city}">${city?'…':ui[0]}</span>`:`<button id="homeCity132" data-city="${city}" title="${tr('city89')}" onclick="popup(tr('city89'),cityPicker132())">${city?'…':ui[1]}</button>`}</div>
+ ${c.joined?`<div class="joined322">${tr('joined34')} <time datetime="${new Date(c.joined).toISOString()}">${new Date(c.joined).toLocaleDateString(locale(),{day:'numeric',month:'long',year:'numeric'})}</time></div>`:''}</div>
+ <div class="score132"><strong>★ ${money(info.total)}</strong><small>${ui[2]}</small></div></article>
+ ${clubBlock}<article class="collection132"><div class="heading132"><h2>${icon(13)} ${ui[3]}</h2><b>${info.count} / ${count}</b></div>
  <progress max="${count}" value="${info.count}"></progress>
- <div class="filters132"><select aria-label="Раздел достижений" onchange="filter132('group',this.value)"><option value="">Все разделы</option>${medals132.groups.map((g,i)=>option16(String(i),sections132[i]+' '+g,gallery132.group)).join('')}</select>
- <select aria-label="Статус достижения" onchange="filter132('filter',this.value)">${[['all','Все награды'],['earned','Получены'],['next','Ближайшие'],['locked','Не получены']].map(([k,s])=>option16(k,s,gallery132.filter)).join('')}</select>
- <input type="search" value="${esc(gallery132.query)}" placeholder="Поиск награды" oninput="filter132('query',this.value)"></div>
+ <div class="filters132"><select aria-label="${ui[4]}" onchange="filter132('group',this.value)"><option value="">${ui[5]}</option>${groups.map((g,i)=>option16(String(i),sections132[i]+' '+g,gallery132.group)).join('')}</select>
+ <select aria-label="${ui[6]}" onchange="filter132('filter',this.value)">${[['all',ui[7]],['earned',ui[8]],['next',ui[9]],['locked',ui[10]]].map(([k,s])=>option16(k,s,gallery132.filter)).join('')}</select>
+ <input type="search" value="${esc(gallery132.query)}" placeholder="${ui[11]}" oninput="filter132('query',this.value)"></div>
  <div id="badges132">${badges132()}</div></article>`
 }
 function filter132(key,value){
@@ -81,11 +103,12 @@ function medal132(goal,tier){
  return `<span class="medal132 grade${Math.floor(tier/2)}"><span>${symbol}</span><b>${['I','II','III','IV','V','VI','VII','VIII','IX','X'][tier]}</b></span>`
 }
 function badges132(){
+ const {ui,groups,title}=medalText312(lang)
  const {group,filter,query,info}=gallery132,items=[]
  for(const goal of medals132.catalog){
   if(group!==''&&goal.group!==+group)continue
-  const section=medals132.groups[goal.group]
-  if(!(section+' '+goal.name+' '+goal.goal).toLowerCase().includes(query.toLowerCase().trim()))continue
+  const section=groups[goal.group]
+  if(!(section+' '+title(goal)+' '+(lang?'':goal.goal)).toLowerCase().includes(query.toLowerCase().trim()))continue
   const value=info.metrics[goal.key]||0
   goal.steps.forEach((target,tier)=>{
    const done=value>=target
@@ -100,10 +123,10 @@ function badges132(){
  if(filter==='next')items.sort((a,b)=>b.value/b.target-a.value/a.target)
  const cards=items.slice(page*size,page*size+size).map(({goal,value,tier,target,done,section})=>{
   const points=medals132.points(goal,tier)
-  const hint=section+' · '+goal.name+'\n'+goal.goal+' — '+money(target)+'\n'+(done?'✓ Получено':gallery132.public?'Не получено':'Прогресс: '+Number(value.toFixed(2))+' / '+target)+' · '+points+' баллов'
-  return `<button class="badge132 ${done?'done':''}" aria-label="${esc(hint)}" onmouseenter="hint132(this)" onfocus="hint132(this)" onclick="hint132(this)" onmouseleave="hide132()" onblur="hide132()">${medal132(goal,tier)}<strong>${goal.name}</strong><small>${section} · +${points}</small></button>`
+  const hint=section+' · '+title(goal)+'\n'+(lang?ui[20]:goal.goal)+' — '+money(target)+'\n'+(done?'✓ '+ui[12]:gallery132.public?ui[13]:ui[14]+': '+Number(value.toFixed(2))+' / '+target)+' · '+points+' '+ui[15]
+  return `<button class="badge132 ${done?'done':''}" aria-label="${esc(hint)}" onmouseenter="hint132(this)" onfocus="hint132(this)" onclick="hint132(this)" onmouseleave="hide132()" onblur="hide132()">${medal132(goal,tier)}<strong>${title(goal)}</strong><small>${section} · +${points}</small></button>`
  }).join('')
- return `<div class="pager132"><span>Найдено · ${items.length}</span><button aria-label="Назад" ${page?'':'disabled'} onclick="filter132('page',${page-1})">‹</button>${page+1} / ${last+1}<button aria-label="Вперёд" ${page<last?'':'disabled'} onclick="filter132('page',${page+1})">›</button></div><div class="tiles132">${cards||'Ничего не найдено'}</div>`
+ return `<div class="pager132"><span>${ui[16]} · ${items.length}</span><button aria-label="${ui[17]}" ${page?'':'disabled'} onclick="filter132('page',${page-1})">‹</button>${page+1} / ${last+1}<button aria-label="${ui[18]}" ${page<last?'':'disabled'} onclick="filter132('page',${page+1})">›</button></div><div class="tiles132">${cards||ui[19]}</div>`
 }
 function hide132(){document.querySelector('.hint132')?.remove()}
 function hint132(el){

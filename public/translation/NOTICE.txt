@@ -1,0 +1,5 @@
+Bergamot Translator @browsermt/bergamot-translator 0.4.9, MPL-2.0 (MPL.txt).
+Unmodified npm package files translator.js and worker/. Source: https://github.com/browsermt/bergamot-translator
+tinyld 1.3.4 by Komodo (see MIT.txt), tinyld.normal.browser.js as detect.js.
+Model metadata and language files: https://bergamot.s3.amazonaws.com/models/index.json
+Only static language packs are retrieved. Message text stays in the browser.

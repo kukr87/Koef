@@ -9,7 +9,7 @@ for(const [rate,codes] of [
  [15,'GB ES IT PT NL BE LU AU NZ CA AR UY CL BO PE PY MX GT HN SV CR ID'],
  [35,'BR CO EC VE PA IN'],[50,'US'],[70,'FR'],[90,'JM TT']
 ])for(const code of codes.split(' '))rates[code]=rate
-function chance(code){return countries[code].continent===3?90:rates[code]}
+function chance(code){return countries[code].continent===3?90:(rates[code]??15)}
 function setup(db){
  db.exec(`CREATE TABLE IF NOT EXISTS clubPeople(owner TEXT PRIMARY KEY,title TEXT COLLATE NOCASE UNIQUE,staff TEXT);
  CREATE TABLE IF NOT EXISTS managerViolations(id INTEGER PRIMARY KEY,owner TEXT,stamp INTEGER,reason TEXT);

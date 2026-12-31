@@ -68,7 +68,7 @@ function profileAside38(){
  const {kind}=selected38
  const visitor=data.marketplace.visitor
  if(visitor&&['player-id','lot'].includes(kind)){
-  return card(t(11),'<div class="roster">'+visitor.players.map((p,i)=>`<button onclick="${p.lot?'showLot22('+p.lot+')':'viewPrivate22('+i+')'}"><span>${p.num}</span>${miniPlayer(p,'roster38')}<div>${esc(p.name)}<small>${position(p)}</small></div><b>ID ${p.publicId}</b></button>`).join('')+'</div>',11)
+  return card(t(11),'<div class="roster visitorRoster318">'+visitor.players.map((p,i)=>`<button onclick="${p.lot?'showLot22('+p.lot+')':'viewPrivate22('+i+')'}"><span>${p.num}</span>${portrait(p.face||p.publicId,p.num,true,null,'roster38'+p.publicId,null,{...p,visitorKit:data.office.visitor})}<div>${esc(p.name)}<small>${position(p)}</small></div><b title="${tr('total')}" aria-label="${tr('total')} ${p.total}">${p.total}</b></button>`).join('')+'</div>',11)
  }
  if(kind==='youth')return academyAside()
  return card(t(3),available18().slice(0,15).map((p,i)=>marketRow(p,true,'side38'+i)).join(''),3)+marketAside()

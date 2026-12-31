@@ -11,7 +11,7 @@ Premium|Premium|Premium|Premium|Premium|Premium
 Почта|Mail|Courrier|Correo|Post|Correio
 Менеджер|Manager|Manager|Mánager|Manager|Gestor
 Состав|Squad|Effectif|Plantilla|Kader|Plantel
-League|League|Ligue|Liga|Liga|Liga
+Лига|League|Ligue|Liga|Liga|Liga
 Кубок|Cup|Coupe|Copa|Pokal|Taça
 Тренировка|Training|Entraînement|Entrenamiento|Training|Treino
 Матчи|Matches|Matchs|Partidos|Spiele|Jogos

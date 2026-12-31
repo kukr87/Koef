@@ -31,8 +31,7 @@ function shirt45(side,line){
  const color=line===0?'#07866c':own?own[away?2:0]:away?side.awayColor||'#f6f9ff':side.homeColor||'#135fee'
  const office=data.office
  const tier=side.tier??(club<0?nationalSeeds().find(c=>c.name===side.name)?.tier:null)??office.sponsor.division
- const brands=countries[side.country||office.country]?.brands
- const sponsor=club===0?office.sponsor.brand:side.sponsor?.brand||brands?.[(tier-1)%brands.length]
+ const sponsor=club===0?office.sponsor.brand:side.sponsor?.brand||Sponsors315.partner(side.country||office.country,tier,side.owner||side.name)
  return {club,color,sponsor,initial:side.name[0],pattern:club===0&&line!==0?data.club.patterns?.[away?1:0]:0}
 }
 function playerCard45(p,kit,slot,side){

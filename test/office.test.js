@@ -41,7 +41,7 @@ test('staff and region constraints exclude guests and bots from rankings',()=>{
  assert.deepEqual(sign(2).members,[3,1,2])
  assert.equal(sign(0).error,1)
  assert.equal(sign(5).contracts.length,4)
- assert.equal(Object.keys(countries).length,100)
+ assert.equal(Object.keys(countries).length,150)
  assert.equal(Object.keys(countries)[0],'RU')
  for(const c of Object.values(countries))assert.ok(Object.keys(c.regions).length&&c.brands.length>=2)
  const region=Object.keys(countries.RU.regions)[0]

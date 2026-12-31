@@ -25,11 +25,10 @@ test('Winning league at first mathematically secure round',()=>{
  assert.equal(ctx.leagueWinner281(rounds,15),-1)
  assert.equal(ctx.leagueWinner281(rounds,16),0)
 })
-test('Substitutions show shirt numbers in sequence and wait for injury animation',()=>{
- const game={started:Date.now(),sides:[{players:{101:{num:8},111:{num:29}}}]}
- const html=ctx.board281(game,['injury','sub'].map(type=>({side:0,out:101,id:111,type})))
- assert.ok(html.includes('Уходит №8, выходит №29'))
- const delays=[...html.matchAll(/animation-delay:(\d+)ms/g)].map(m=>+m[1])
- assert.equal(delays[1]-delays[0],3400)
- assert.ok(delays[0]>3000)
+test('Live and friendly broadcasts keep substitution lists without a board overlay',()=>{
+ for(const file of ['broadcast','season34']){
+  const source=fs.readFileSync(require.resolve('../public/'+file),'utf8')
+  assert.doesNotMatch(source,/board281\(/)
+  assert.match(source,/substitutions75\(/)
+ }
 })

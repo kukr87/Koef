@@ -98,6 +98,8 @@ function expectations(){
 }
 function sponsorMark(x,y,width,color,name=data.office?.sponsor?.brand){
  if(!name)return ''
+ const mark=Sponsors315.mark(name)
+ if(mark)return `<g stroke="none" transform="translate(${x} ${y}) scale(${width/100})" fill="${color}">${mark}</g>`
  const brand=esc(name)
  return `<g stroke="none" transform="translate(${x} ${y}) scale(${width/100})" fill="${color}"><path d="M-49 0l7-11h6l-7 11zm8 0 7-11h5l-7 11z"/><text x="-28" y="0" font-family="Arial" font-size="15" font-weight="900" textLength="77" lengthAdjust="spacingAndGlyphs">${brand}</text></g>`
 }
@@ -209,9 +211,12 @@ function groups48(code,group){
  const body=table.map((r,i)=>`<tr class="${r.owner===data.user?'ours':''}"><td>${rankMark(i)}</td><td><button class="club59" ${r.owner?`data-owner="${esc(r.owner)}" onclick="visitManager22(this.dataset.owner)"`:'data-bot57'}>${r.owner?badge(r.slot%16,r.club):botMark48()}<span>${r.team}<small>${nick305(r.owner||'BOT')}</small></span></button></td><td>${r.played}</td><td>${r.won}</td><td>${r.drawn}</td><td>${r.lost}</td><td>${r.gf} : ${r.ga}</td><td>${r.gf-r.ga}</td><td>${r.pts}</td></tr>`).join('')
  return `<article class="leagueTable world59">${leagueArrows(code,group)}<table><thead><tr><th>#</th><th>${t(35)}</th><th>${t(36)}</th><th>${t(40)}</th><th>${t(41)}</th><th>${t(42)}</th><th>${tr('score')}</th><th>${tr('difference')}</th><th>${t(37)}</th></tr></thead><tbody>${body}</tbody></table></article>`
 }
+function countryList319(){
+ return Object.keys(countries).sort((a,b)=>nationName(a).localeCompare(nationName(b),'en'))
+}
 function worldPage(){
  return `<div class="box18"><div class="tools"><b>${Object.keys(countries).length} · ${tr('countries89')}</b><input type="search" placeholder="${tr('search18')}" oninput="filterNations(this.value)"></div><div class="countryList"><div class="countryRow"><b>${tr('countries89')}</b><span>${tr('clubs89')}</span><span>${tr('real89')}</span><span>${tr('division')}</span></div>
- ${Object.keys(countries).map(nationData).map(n=>`<button class="countryRow" onclick="openNation('${n.code}')"><b>${nationFlag(n.code)} ${n.name}</b><span>${n.clubs}</span><span>${n.total}</span><strong>${n.divisions} ›</strong></button>`).join('')}</div></div>`
+ ${countryList319().map(nationData).map(n=>`<button class="countryRow" onclick="openNation('${n.code}')"><b>${nationFlag(n.code)} ${n.name}</b><span>${n.clubs}</span><span>${n.total}</span><strong>${n.divisions} ›</strong></button>`).join('')}</div></div>`
 }
 function filterNations(value){
  document.querySelectorAll('button.countryRow').forEach(b=>b.hidden=!b.querySelector('b').textContent.toLocaleLowerCase().includes(value.trim().toLocaleLowerCase()))
@@ -224,25 +229,22 @@ function worldAside(){
 function nationPage(code){
  if(group59!==null)return groups48(code,worldGroups59(code)[group59]?.g??0)
  const n=nationData(code),c=countries[code]
- const names=Object.entries(c.regions).map(([id,words])=>({id,name:words[1]})).sort((a,b)=>a.name.localeCompare(b.name,locale()))
- const regionCount=id=>n.registered.find(r=>r.region===id)?.n||0
  return `<div class="nation18">
  <div class="hero19">${nationFlag(code)}<strong>${n.name}</strong><button onclick="go(2)">← ${tr('countries89')}</button></div>
  <div class="tools">${t(30)} ${season48()} · ${n.continent}<b>${tr('clubs89')} · ${n.clubs}</b><b>${tr('real89')} · ${n.total}</b></div>
  ${trophies89(code)}
  ${cityBlock89(code)}
- <div class="tools"><select aria-label="${tr('region18')}"><option value="">${tr('region18')}</option>${names.map(r=>option16(r.id,r.name,code===data.office.country?data.office.region:null)).join('')}</select><button class="action18" onclick="saveNation()">${tr('save')}</button></div>
  <details><summary>${tr('sponsor18')} · ${tr('base18')}</summary>
  ${Array.from({length:n.divisions},(_,i)=>row(division(i+1),esc(c.brands[i%c.brands.length])+' · '+priceT(Math.round(160000*.72**i)))).join('')}
  </details>
- <details><summary>${tr('regions18')} · ${names.length}</summary>
- ${[...names,{id:null,name:tr('noRegion')}].map(r=>row(esc(r.name),regionCount(r.id))).join('')}</details></div>`
+ </div>`
 }
-function saveNation(){
-   const code=nationCode,n=nationData(code)
-   const select=document.querySelector('.nation18 select')
-   if(!select.value)return select.focus()
-   if(confirm(tr('region18')+' · '+n.name+' · '+select.selectedOptions[0].textContent+'?'))api('location',{country:code,region:select.value,city:cityView89.city??null})
+async function saveNation(){
+ const code=nationCode
+ const rows=await cities132(code)
+ const row=rows.find(r=>r[0]===cityView89.city)
+ if(!row||cityView89.code!==code)return
+ if(confirm(tr('region18')+' · '+nationName(code)+' · '+row[1]))api('location',{country:code,region:row[7],city:row[0]})
 }
 let query18=null,filters236=true
 function available18(){
@@ -352,10 +354,10 @@ Object.assign(dictionary,{
  registered89:['Зарегистрировано','Registered users','Inscrits','Registrados','Registriert','Registados'],
  real89:['Живые менеджеры','Real managers','Managers réels','Mánagers reales','Reale Manager','Gestores reais'],
  clubs89:['Команды','Teams','Équipes','Equipos','Teams','Equipas'],
- cities89:['Города','Cities','Villes','Ciudades','Städte','Cidades'],
+ cities89:['Регионы','Regions','Régions','Regiones','Regionen','Regiões'],
  pending89:['Пока не определён','Not decided yet','À déterminer','Por decidir','Noch offen','Por decidir'],
  cup89:['Кубок страны','National cup','Coupe nationale','Copa nacional','Landespokal','Taça nacional'],
- city89:['Город клуба','Club city','Ville du club','Ciudad del club','Vereinsstadt','Cidade do clube']
+ city89:['Регион клуба','Club region','Région du club','Región del club','Vereinsregion','Região do clube']
 })
 function worldNumbers89(){
  const {world,regions}=data.office
@@ -381,7 +383,7 @@ function cityBlock89(code){
    if(el)el.textContent='⚠ '+tr('cities89')
  })
  return `<div class="cityBox89"><div class="tools"><b>${tr('cities89')}</b><input type="search" value="${esc(cityView89.query)}" placeholder="${tr('search18')}" oninput="cityView89.query=this.value;pageCities89(0)"></div><div id="cities89-${code}">…</div>
- <small>© <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · cities500</small></div>`
+ </div>`
 }
 function pageCities89(page,city){
  const v=cityView89
@@ -392,12 +394,17 @@ function pageCities89(page,city){
 function showCities89(rows,code){
  const box=document.getElementById('cities89-'+code),v=cityView89
  if(!box||v.code!==code)return
- const counts=new Map((data.office.world.cities||[]).filter(r=>r.country===code).map(r=>[r.city,r.n]))
+ const counts=new Map()
+ for(const r of data.office.regions){
+  if(r.country!==code||!r.region)continue
+  const row=rows.find(x=>x[7]===r.region||x.aliases?.includes(r.region))
+  if(row)counts.set(row[0],(counts.get(row[0])||0)+r.n)
+ }
  const q=v.query.toLocaleLowerCase().trim()
  const matches=q?rows.filter(r=>(r[1]+' '+(r[3]||'')).toLocaleLowerCase().includes(q)):rows
  const start=v.page*8,chosen=rows.find(r=>r[0]===v.city)
  const label=r=>esc(town132(r))+(district292(r)?' · '+esc(district292(r)):'')
- box.innerHTML=`<div class="tools"><span>${tr('city89')} · <b>${chosen?label(chosen):'—'}</b></span><b>${tr('real89')}</b></div>
+ box.innerHTML=`<div class="tools"><span>${tr('city89')} · <b>${chosen?label(chosen):'—'}</b></span>${chosen?`<button class="action18" onclick="saveNation()">${tr('save')}</button>`:''}<b>${tr('real89')}</b></div>
  <div class="cityGrid89">${matches.slice(start,start+8).map(r=>`<button aria-pressed="${r[0]===v.city}" onclick="pageCities89(${v.page},${v.city===r[0]?null:r[0]})"><span>${label(r)}</span><b>${counts.get(r[0])||0}</b></button>`).join('')}</div>
  <div class="tools"><button ${start?'':'disabled'} onclick="pageCities89(${v.page-1})">←</button>${matches.length?start+1:0}–${Math.min(start+8,matches.length)} / ${matches.length}<button ${start+8>=matches.length?'disabled':''} onclick="pageCities89(${v.page+1})">→</button></div>`
 }

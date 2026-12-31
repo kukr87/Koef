@@ -64,7 +64,7 @@ function authorProfile311(author,key){
 }
 function post29(p,i){
  return `<section class="post29">${authorProfile311(p.author,'forum'+p.id)}
- <div class="body29"><header><time>${stamp29(p.time)}</time><span>#${i+1}</span></header><div>${rich29(p.msg,data.social.links)}</div>${complaintButton139(p)}</div></section>`
+ <div class="body29"><header><time>${stamp29(p.time)}</time><span>#${i+1}</span></header><div>${translated312(p.msg,true)}</div>${complaintButton139(p)}</div></section>`
 }
 function referenceTools124(){
  return ` <div class="tools29">${['player','club','match','league'].map((kind,i)=>{
@@ -139,14 +139,14 @@ dictionary.locked305=['Тема закрыта','Topic closed','Sujet fermé','T
 function forumPage(){
  const branch=branch39(page),s=data.social
  const active=s.threads.find(r=>r.id===currentThread)
- if(active)return `<div class="heading29"><button onclick="go(5,page)">← ${tr('topics29')}</button><h2>${esc(active.subject)}</h2></div>`+
+ if(active)return `<div class="heading29"><button onclick="go(5,page)">← ${tr('topics29')}</button><h2>${translated312(active.subject)}</h2></div>`+
  s.discussion.map(post29).join('')+(active.locked?row('🔒 '+tr('locked305')):compose29(false))
  const id='#'+branch,topics=s.threads.filter(r=>r.branch===branch)
  return `<div class="heading29"><button onclick="toggleTopic('${id}')">${subscribed(page)?'★':'☆'} ${t(44)}</button>
  <button class="new29" onclick="const box=document.querySelector('.start29');box.hidden=!box.hidden;if(!box.hidden)box.querySelector('input').focus()">＋ ${tr('new19')}</button></div>
  <div class="start29" hidden>${compose29(true)}</div>
  <div class="index29"><b>${tr('topics29')} · ${topics.length}</b><span>${tr('answers19')}</span></div>
- ${topics.map(r=>`<button class="topic29" onclick="openThread(${r.id})">${icon(5)}<span>${r.locked?'🔒 ':''}${esc(r.subject)}<small>${nick305(r.author)} · ${stamp29(r.recent)}</small></span><b>${r.messages-1}</b></button>`).join('')||`<p class="empty29">${tr('empty29')}</p>`}
+ ${topics.map(r=>`<button class="topic29" onclick="openThread(${r.id})">${icon(5)}<span>${r.locked?'🔒 ':''}${translated312(r.subject)}<small>${nick305(r.author)} · ${stamp29(r.recent)}</small></span><b>${r.messages-1}</b></button>`).join('')||`<p class="empty29">${tr('empty29')}</p>`}
  ${data.posts.filter(p=>p.target===id).map(p=>message19(p,'legacy')).join('')}`
 }
 
@@ -160,16 +160,21 @@ const reportText139=[
  ['Melden','Optionaler Grund. Moderatoren sehen diese Nachricht und deinen Namen.','Gemeldet','Fehler beim Melden'],
  ['Denunciar','Motivo opcional. Os moderadores verão esta mensagem e seu nome.','Denúncia enviada','Erro ao enviar']
 ]
-function complaintButton139(p,latest=false){
+const shoutingFace324=`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+ <circle cx="9.5" cy="12" r="8.5" fill="none"/>
+ <path d="M5 8.5l3 1.6m6-1.6-3 1.6M20 9l2-2m-1.5 5H23m-3 3 2 2" fill="none" stroke-linecap="round"/>
+ <ellipse cx="9.5" cy="15" rx="2.6" ry="2.4" fill="currentColor" stroke="none"/>
+</svg>`
+function complaintButton139(p,latest=false,mail=false){
  const own=p.author===data.user,sent=reported139.has(data.user+':'+p.id)
  const label=reportText139[lang][sent?2:0]
- return `<div class="report155"><button type="button" class="flag139" data-latest="${latest}" data-report-id="${p.id}" data-author="${esc(p.author)}" onclick="report139(this,${p.id})" ${sent||own?'disabled':''}>${flagIcon140}<span>${label}${sent||!latest?'':(lang?' · ':' на ')+nick305(p.author)}</span></button></div>`
+ return `<div class="report155"><button type="button" class="flag139" data-latest="${latest}" data-report-id="${p.id}" data-author="${esc(p.author)}" onclick="report139(this,${p.id})" ${sent||own?'disabled':''}>${mail?shoutingFace324:flagIcon140}<span>${label}${sent||!latest?'':(lang?' · ':' на ')+nick305(p.author)}</span></button></div>`
 }
 function report139(button,post){
  if(button.disabled)return
  const dialog=document.createElement('dialog')
  dialog.className='complaint155'
- dialog.innerHTML=`<form><strong>${flagIcon140} ${esc(reportText139[lang][0])+' · '+nick305(button.dataset.author)} · №${post}</strong>
+ dialog.innerHTML=`<form><strong>${button.querySelector('svg.icon')?shoutingFace324:flagIcon140} ${esc(reportText139[lang][0])+' · '+nick305(button.dataset.author)} · №${post}</strong>
   ${button.dataset.latest==='true'?'<p>'+['Последнее входящее письмо','Latest incoming letter','Dernier message reçu','Último mensaje recibido','Letzte eingegangene Nachricht','Última mensagem recebida'][lang]+'</p>':''}
  <label>${reportText139[lang][1]}<textarea maxlength="300" rows="4" autofocus></textarea></label>
  <div><button type="button">${tr('close')}</button><button type="submit">${reportText139[lang][0]}</button></div></form>`
