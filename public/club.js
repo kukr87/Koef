@@ -24,7 +24,9 @@ look|Внешность|Appearance|Apparence|Aspecto|Aussehen|Aparência
 skin|Тон кожи|Skin tone|Teint|Tono de piel|Hautton|Tom de pele
 hair|Цвет волос|Hair colour|Couleur des cheveux|Color de pelo|Haarfarbe|Cor do cabelo
 cut|Причёска|Hairstyle|Coiffure|Peinado|Frisur|Penteado
-eyes|Глаза|Eyes|Yeux|Ojos|Augen|Olhos
+eyes|Цвет глаз|Eye colour|Couleur des yeux|Color de ojos|Augenfarbe|Cor dos olhos
+eye379|Разрез глаз|Eye shape|Forme des yeux|Forma de ojos|Augenform|Formato dos olhos
+shapes379|Обычный,Узкий,Широкий|Normal,Narrow,Wide|Normal,Étroit,Large|Normal,Estrecho,Ancho|Normal,Schmal,Breit|Normal,Estreito,Largo
 brow|Брови|Eyebrows|Sourcils|Cejas|Augenbrauen|Sobrancelhas
 shape|Лицо|Face|Visage|Cara|Gesicht|Rosto
 mood|Эмоции|Expression|Expression|Expresión|Ausdruck|Expressão
@@ -103,7 +105,7 @@ function clubPage(visitor=null){
   </${tag}>`
  }
  return `<article class="show189"><h2>${icon(0)}${t(0)}
-    ${visitor?'':`<span class="ranks235">${ranks.map(rankTile251).join('')}</span><span class="spirit212"><span>${tr('spirit')}</span>${scale252(data.coach.spirit)} <b>${data.coach.spirit.toLocaleString(locale(),{maximumFractionDigits:2})} / 10</b></span>`}
+    ${visitor?'':`<span class="ranks235">${ranks.map(rankTile251).join('')}</span><span class="spirit212"><span>${tr('spirit')}</span>${scale252(Math.floor(data.coach.spirit))} <b>${Math.floor(data.coach.spirit)} / 10</b></span>`}
     <span class="identity231">
      <button class="manager212" onclick="${visitor?'switchVisitor170(10)':'go(0,10)'}">
       ${visitor?`<span class="face">${portrait(1,0,true,visitor.look||looks18[0],'visitor231')}</span>`:avatar('home')}
@@ -128,9 +130,9 @@ function fitScarf189(){
  if(width>365)text.style.fontSize=44*365/width+'px'
 }
 const options=[
- ['skin',7],['hair',6],['cut',11],['eyes',4],['brow',3],null,
+ ['skin',7],['hair',6],['cut',15],['eyes',4],['brow',3],null,
  ['mood',4,'moods'],['beard',3,'beards34'],['mustache',2,'yesno'],['outfit',6,'outfits'],['color',5],['hat281',10,'hats281'],['hatColor288',6,'hatColors288'],
- ['browLength360',3,'brows360'],['nose360',5,'noses360'],['noseSize360',3,'sizes360']
+ ['browLength360',3,'brows360'],['nose360',5,'noses360'],['noseSize360',3,'sizes360'],['eye379',3,'shapes379']
 ]
 function changeLook(index,step){
   const n=options[index][1]
@@ -145,17 +147,18 @@ function choiceLabel(i){
   return key?terms(key)[draftLook[i]]:(draftLook[i]+1)+' / '+n
 }
 function managerPage(){
-  draftLook??=savedLook().slice(0,16)
+  draftLook??=savedLook().slice(0,17)
   if(data.club.premium){draftLook[11]??=0;draftLook[12]??=0}
   else draftLook[11]=draftLook[12]=0
   draftLook[13]??=1
   draftLook[14]??=0
   draftLook[15]??=1
+  draftLook[16]??=0
   return `<div class="editor">
     <div class="coach"><div class="coachImage">${portrait(1,0,false,draftLook,'editor')}</div>
     <strong>${nick305(data.user)}</strong><small>${esc(data.club.title||'Northbridge FC')}</small>
     <button class="saveLook" onclick="api('club',{field:'appearance',value:draftLook})">${tr('save')}</button></div>
-    <div class="choices"><h3>${tr('look')}</h3>${[0,1,2,3,4,13,14,15,6,7,8,9,10,11,12].map(i=>(i===11||i===12)&&!data.club.premium?"":`
+    <div class="choices"><h3>${tr('look')}</h3>${[0,1,2,3,16,4,13,14,15,6,7,8,9,10,11,12].map(i=>(i===11||i===12)&&!data.club.premium?"":`
       <div class="choice" ${i===12&&!draftLook[11]?'style="display:none"':''}><span>${tr(options[i][0])}</span><div>
       <button aria-label="${tr(options[i][0])} −" onclick="changeLook(${i},-1)">‹</button>
       <b id="choice${i}" ${i===12?`style="--hat:${hatColor288(data.club,draftLook[12])}"`:''}>${choiceLabel(i)}</b>

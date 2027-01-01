@@ -66,7 +66,7 @@ test('scouting charges once, reveals two after a week and only signs one',()=>{
  const {read,db}=fixture()
  const region=Object.keys(countries.GB.regions)[0]
  const send={action:'scout',scout:2,region}
- assert.equal(read(send).adjustment,-50000)
+ assert.equal(read(send).adjustment,-500000)
  assert.equal(read(send).error,1)
  assert.equal(read({},week-1).missions[0].candidates,undefined)
  const {candidates}=read({},week).missions[0]
@@ -136,11 +136,16 @@ test('Each of one to three scouts offers a separate pair and a single signing',(
 test('Permanent coach declines after three full seasons and dismissal uses the original price',()=>{
  const {db,read}=fixture(),term=require('../fixtures').season
  const sign={action:'hire',mode:'sign',level:5,leader:10,job:5}
+ assert.equal(read(sign).error,6)
+ db.exec("INSERT INTO ledger VALUES('Max','preview',0,250000000)")
  const cash=read().available
  assert.equal(read({...sign,leader:11}).error,1)
  assert.equal(read({...sign,years:2}).error,1)
  const hired=read(sign),c=hired.contracts[0]
- assert.equal(hired.available,cash-Math.round(5000000/17))
+ assert.equal(hired.available,cash-150000000)
+ assert.equal(c.weekly,0)
+ assert.equal(c.nextPay,null)
+ assert.equal(c.paid,150000000)
  assert.equal(c.nextLoss,start+term*3)
  assert.ok(Number.isInteger(c.temper)&&c.temper>=0&&c.temper<6)
  assert.equal(read(sign).error,1)
@@ -154,26 +159,31 @@ test('Permanent coach declines after three full seasons and dismissal uses the o
  const fire={...request,mode:'release'}
  const result=read(fire,4*term)
  assert.equal(result.contracts.length,0)
- assert.equal(result.history.filter(x=>x.kind==='staffExit').at(-1).amount,-Math.round((20000000+Math.round(5000000/17))/5))
+ assert.equal(result.history.filter(x=>x.kind==='staffExit').at(-1).amount,-30000000)
  assert.equal(read(fire,4*term).error,1)
  db.close()
 })
-test('Weekly wages cover exactly one season, renewal defers billing and dismissal costs 20% of paid weeks',()=>{
+test('Renewal opens 72 hours before expiry and the new weekly rate starts on expiry',()=>{
  const {db,read}=fixture()
  const c=read({action:'hire',mode:'sign',level:2,job:1,years:1}).contracts[0]
- assert.equal(c.paid,Math.round(200000/17))
+ assert.equal(c.paid,200000)
  const req={action:'hire',job:1,deal:c.id,ends:c.ends}
  assert.equal(read({...req,mode:'renew',years:2}).error,1)
- const renewed=read({...req,mode:'renew',years:1},week).contracts[0]
- assert.equal(renewed.paid,Math.round(400000/17))
- assert.equal(read({},16*week).contracts[0].paid,200000)
- assert.equal(read({},16*week).history.filter(x=>x.kind==='staff').length,17)
- const total=200000+Math.round(200000/17)
+ const when=17*week-3*86400000
+ assert.equal(read({...req,mode:'renew',years:2},when-1).error,1)
+ const renewed=read({...req,mode:'renew',years:2},when).contracts[0]
+ assert.equal(renewed.paid,3400000)
+ assert.equal(renewed.weekly,200000)
+ assert.equal(renewed.ends,start+51*week)
+ assert.equal(renewed.renewable,false)
+ assert.equal(read({},when).history.filter(x=>x.kind==='staff').length,17)
+ const total=3400000+180000
  assert.equal(read({},17*week).contracts[0].paid,total)
+ assert.equal(read({},17*week).contracts[0].weekly,180000)
  const fire={...req,mode:'release',ends:renewed.ends}
  assert.equal(read({...fire,fee:0},17*week).error,9)
  const result=read(fire,17*week)
- assert.equal(result.history.filter(x=>x.kind==='staffExit').at(-1).amount,-Math.round(total/5))
+ assert.equal(result.history.filter(x=>x.kind==='staffExit').at(-1).amount,-(3400000+180000*34))
  assert.equal(read({},40*week).history.filter(x=>x.kind==='staff').length,18)
  db.close()
 })
@@ -182,7 +192,7 @@ test('Expiry bills 17 weeks and no automatic extension or exit fee',()=>{
  read({action:'hire',mode:'sign',level:5,job:1})
  const after=read({},20*week)
  assert.equal(after.contracts.length,0)
- assert.equal(after.history.filter(x=>x.kind.startsWith('staff')).reduce((s,x)=>s+x.amount,0),-1250000)
+ assert.equal(after.history.filter(x=>x.kind.startsWith('staff')).reduce((s,x)=>s+x.amount,0),-11900000)
  db.close()
 })
 test('Women on staff receive local female names and family names',()=>{
@@ -277,7 +287,7 @@ test('Expiry offers a former employee and one new candidate, dismissal offers tw
    assert.equal(change(at,{mode:'sign',level:2,years:1,candidate:i,personId:pair[i].id},pair),undefined)
    const c=contracts.active(db,'Max',at)[0]
    assert.deepEqual(JSON.parse(c.person),pair[i])
-   assert.equal(change(at,{mode:'renew',deal:c.id,ends:c.ends,years:1}),undefined)
+   assert.equal(change(c.ends-1,{mode:'renew',deal:c.id,ends:c.ends,years:1}),undefined)
    assert.equal(contracts.active(db,'Max',c.ends)[0].person,c.person)
    if(i===0)assert.equal(change(c.ends,{mode:'release',deal:c.id,ends:c.ends+term}),undefined)
    assert.equal(contracts.active(db,'Max',c.ends+term).length,0)
@@ -326,6 +336,92 @@ test('Prepaid coach becomes permanent without paying twice, expired contracts st
  assert.equal(db.prepare("SELECT count(*) n FROM ledger WHERE kind='staff'").get().n,0)
  contracts.payroll(db,'Max',now+term)
  assert.equal(contracts.active(db,'Max',now+term).length,1)
- assert.equal(db.prepare("SELECT sum(amount) n FROM ledger WHERE kind='staff'").get().n,-25000)
+ assert.equal(db.prepare("SELECT count(*) n FROM ledger WHERE kind='staff'").get().n,0)
+ db.close()
+})
+
+test('Head coach price compounds both discounts before rounding',()=>{
+ const {coachPrice380}=require('../public/contracts')
+ assert.equal(coachPrice380(5,10),150000000)
+ assert.equal(coachPrice380(5,9),127500000)
+ assert.equal(coachPrice380(4,10),105000000)
+ assert.equal(coachPrice380(4,9),89250000)
+ assert.equal(coachPrice380(1,1),1000000)
+ assert.equal(coachPrice380(1,2),1200000)
+ assert.equal(coachPrice380(1,3),1440000)
+ assert.equal(coachPrice380(1,10),5159780)
+ assert.equal(coachPrice380(2,10),51450000)
+})
+
+test('Specialist terms charge each discounted week once and dismissal charges the full term without refunding wages',()=>{
+ for(const [level,base] of [100000,200000,300000,500000,700000].entries()){
+  for(const years of [1,2,3]){
+   const {db,read}=fixture()
+   db.exec("INSERT INTO ledger VALUES('Max','preview',0,50000000)")
+   const weekly=base*[0,100,90,85][years]/100
+   const c=read({action:'hire',mode:'sign',level:level+1,job:0,years}).contracts[0]
+   assert.equal(c.weekly,weekly)
+   assert.equal(c.totalCost,weekly*17*years)
+   const result=read({action:'hire',mode:'release',job:0,deal:c.id,ends:c.ends},week)
+   assert.equal(result.history.filter(x=>x.kind==='staffExit').at(-1).amount,-c.totalCost)
+   assert.equal(result.history.filter(x=>x.kind==='staff').reduce((s,r)=>s+r.amount,0),-2*weekly)
+   db.close()
+  }
+ }
+})
+test('Office reminders only reach Premium once per expiry, including extensions',()=>{
+ const {db,read}=fixture(),contracts=require('../contracts')
+ db.exec('CREATE TABLE IF NOT EXISTS identity(owner TEXT PRIMARY KEY,premiumUntil INTEGER)')
+ require('../transferMail').setup(db)
+ const c=read({action:'hire',mode:'sign',level:1,job:0,years:1}).contracts[0]
+ const at=c.ends-3*86400000
+ const count=()=>db.prepare('SELECT count(*) n FROM transferMail').get().n
+ contracts.remind386(db,at)
+ assert.equal(count(),0)
+ db.prepare('INSERT OR REPLACE INTO identity(owner,premiumUntil) VALUES(?,?)').run('Max',start+90*week)
+ contracts.remind386(db,at-1)
+ assert.equal(count(),0)
+ contracts.remind386(db,at)
+ contracts.remind386(db,at+1,'Max')
+ assert.equal(count(),1)
+ read({action:'hire',mode:'renew',job:0,deal:c.id,ends:c.ends,years:3},at-start)
+ contracts.remind386(db,at+51*week)
+ assert.equal(count(),2)
+ db.close()
+})
+
+test('Three weekly scouts bill once per trip, retain reports and can be replaced immediately',()=>{
+ const {read,db}=fixture()
+ const region=Object.keys(countries.GB.regions)[0]
+ const hire=(scout,candidate,personId)=>({action:'scout',mode:'weekly',region,scout,candidate,personId})
+ for(let i=0;i<3;i++){
+  const options=read().scoutOptions[i]
+  assert.equal(options.length,2)
+  assert.notEqual(options[0].name,options[1].name)
+  const req=hire(i,1,options[1].id)
+  assert.equal(read(req).adjustment,-500000*(i+1))
+  assert.equal(read(req).error,1)
+ }
+ assert.equal(read({},week-1).missions.length,3)
+ const o=read({},2*week)
+ assert.equal(o.missions.length,9)
+ assert.equal(read({},2*week).missions.length,9)
+ assert.equal(o.missions.filter(m=>m.candidates).length,6)
+ for(const m of o.missions){
+  assert.equal(m.region,region)
+  if(m.candidates){
+   const [a,b]=m.candidates.map(id=>require('../public/progression').basePlayer(id))
+   assert.notDeepEqual(a.skills,b.skills)
+  }
+ }
+ const fire={action:'scout',mode:'fire',scout:0,deal:o.scoutJobs.find(j=>!j.scout).id}
+ const free=read(fire,2*week+1)
+ assert.equal(free.missions.length,9)
+ assert.equal(free.scoutJobs.length,2)
+ const next=read(hire(0,0,free.scoutOptions[0][0].id),2*week+2)
+ assert.equal(next.missions.length,10)
+ assert.equal(read(fire,2*week+3).error,1)
+ assert.equal(read({},3*week).missions.length,12)
+ assert.equal(read({},3*week+2).missions.length,13)
  db.close()
 })

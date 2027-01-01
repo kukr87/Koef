@@ -30,8 +30,8 @@ function medicalHistory21(id){
 function staffEffect21(i,level){
  const rate=level*5+'%'
  return [
-  tr('spirit')+' <b>+'+spiritGain[level].toLocaleString(locale())+'</b>',
-  tr('heal21')+' <b>−'+rate+'</b><br>'+tr('risk21')+' <b>−'+rate+'</b>',
+  tr('spirit')+' <b>+ '+(spiritGain[level]<1?spiritGain[level].toFixed(2):spiritGain[level])+'</b>',
+  [tr('heal21'),tr('risk21')].map(label=>'<span class="doctor396">'+label+' <b>−'+rate+'</b></span>').join(' '),
   tr('speed21')+' <b>+'+rate+'</b> · '+tr('risk21')+' +'+[0,3,5,7,10,12][level]+'%',
   tr('form21')+' <b>+'+formLimit[level]+'</b>',
   tr('reserve34')+' · '+priceT(level*10000000)+' / '+tr('week')

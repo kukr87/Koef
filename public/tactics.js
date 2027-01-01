@@ -224,7 +224,7 @@ function mountTactics(cup){
    return `<div class="selected16">${current?miniPlayer(current,'focus')+'<div><b>'+current.name+'</b><small>'+position(current)+'</small></div>':tr('reserve')}</div>
 
    ${pos&&current?`<div class="moves61"><strong>${tr('chooseMove')}</strong>${[1,3,0,4,2].map(m=>`<button type="button" data-move="${m}" ${pos.moves.includes(m)?'':'disabled'} aria-pressed="${team.moves[pick]===m}" title="${terms('moveNames')[m]}"><b>${arrows16[m]}</b>${terms('moveNames')[m]}</button>`).join('')}</div>`:''}
-   <div class="impact16">${contributions}</div>${ratings22(team,neutral)}${sort}<div class="choices16">${pool.map(({p,value})=>`<button draggable="true" data-player="${p.id}" class="${p===current?'chosen':''}">${miniPlayer(p,'picker')}<span>${p.name}<small>${p.num} · ${position(p)} · ${tr(key)} ${+value.toFixed(2)}</small></span><b>${status128(team,p.id)}</b></button>`).join('')}</div>`
+   <div class="impact16">${contributions}</div>${ratings22(team,neutral)}${sort}<div class="choices16">${pool.map(({p,value})=>`<button draggable="true" data-player="${p.id}" class="${p===current?'chosen':''}">${miniPlayer(p,'picker')}<span>${p.name}<small>${p.num} · ${position(p)} · ${tr(key)} ${Math.floor(value)}</small></span><b>${status128(team,p.id)}</b></button>`).join('')}</div>`
  }
  function instructions(){
    return `<div class="changes16"><h4>${tr('changeAt')} · ${team.subs.length} / ${MatchEngine.maxSubs}</h4>${team.subs.map((s,i)=>`<div data-change="${i}">

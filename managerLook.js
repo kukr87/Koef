@@ -8,6 +8,6 @@ module.exports=function managerLook(db,owner,raw){
  if(!style){look[11]=look[12]=0;return look}
  style.design=JSON.parse(style.design||'null')
  look[12]??=0
- look[16]=style
+ look[17]=style
  return look
 }

@@ -10,7 +10,7 @@ const reasons266=[
 function transferInbox266(){
  const list=data.social.transfers||[]
  if(!list.length)return ''
- return card('Офис-менеджер',list.map(r=>`<details class="purchase266" ontoggle="readPurchase266(this,${r.id})">
+ return card('Офис-менеджер',list.map(r=>r.renewal?renewLetter386(r):`<details class="purchase266" ontoggle="readPurchase266(this,${r.id})">
  <summary>${r.opened?'':'<i></i>'}<b>Новый игрок · ${esc(r.name)}</b><small>${date18(r.stamp)}</small></summary>
  <div><p>Мы выиграли аукцион! К клубу ${esc(r.title)} присоединился ${esc(r.name)}. Сумма трансфера — <strong>${priceT(r.price)}</strong>. Новичок получил футболку с номером ${r.num}.</p>
  ${r.loss>0?`<p>${reasons266[(r.id-1)%reasons266.length]} <strong>Командный дух −${r.loss.toLocaleString(locale())}</strong></p>`:''}
@@ -20,7 +20,7 @@ function readPurchase266(box,id){
  if(!box.open||!box.isConnected)return
  const r=data.social.transfers?.find(x=>x.id===id)
  if(!r)return
- box.querySelector('.arrival266').innerHTML=arrival266(r)
+ if(!r.renewal)box.querySelector('.arrival266').innerHTML=arrival266(r)
  if(r.opened)return
  if(busy){setTimeout(()=>readPurchase266(box,id),200);return}
  // Acknowledge only this letter, keeping the open animation and any mail draft intact.
@@ -108,4 +108,13 @@ function hangingShirt270(r,id){
  <path stroke="url(#${id}trim)" stroke-width="2" fill="none" d="M57 11Q59 17 76 28Q93 17 95 11M59 12Q76 7 93 12"/>
  <path stroke="#fff6" stroke-width=".7" stroke-dasharray="1 1" fill="none" d="M36 137Q55 137 78 139T116 137"/>
  ${shirtMarks270(color,ink,r.crest?{...r.crest,title:r.title}:data.club,{num:r.num})}</svg>`
+}
+
+function renewLetter386(r){
+ const role=r.job===4?tr('accountant34'):terms('jobs18')[r.job]
+ const current=data.office.contracts.find(c=>c.job===r.job&&c.ends===r.ends&&c.renewable)
+ return `<details class="purchase266" ontoggle="readPurchase266(this,${r.id})">
+ <summary>${r.opened?'':'<i></i>'}<b>Истекает контракт · ${esc(r.name||role)}</b><small>${date18(r.stamp)}</small></summary>
+ <div><p>${esc(role)}${r.name?' · '+esc(r.name):''}. Срок контракта истекает ${date18(r.ends,true)}.</p>
+ ${current?`<p>До окончания контракта можно продлить его на один, два или три сезона. Скидка на два сезона — 10%, на три — 15%.</p><button type="button" onclick="go(0,17)">${t(17)}</button>`:''}</div></details>`
 }

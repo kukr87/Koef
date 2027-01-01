@@ -62,7 +62,7 @@ function roster(){
     const skills=p.skills.map((v,i)=>v-(data.coach.loss[p.id+"-"+i]||0))
     const gained=data.perks.boosts.filter(upgrade=>upgrade.id===p.id)
     for(const upgrade of gained)skills[upgrade.skill]++
-    return {...p,nationality:data.marketplace.nations?.[p.id],style255:data.club.styles?.[p.id],xp:data.coach.xp[p.id]??p.xp??0,publicId:data.marketplace.ids[p.id],gains:(p.gains||0)+gained.length,...data.coach.ages[p.id],fitness:Math.min(25,p.fitness+(data.coach.form[p.id]||0)),stamina:Math.round(data.coach.stamina[p.id]??p.stamina),...data.squad?.find(r=>r.id===p.id),skills,total:skills.reduce((a,b)=>a+b,0)}
+    return {...p,nationality:data.marketplace.nations?.[p.id],style255:data.club.styles?.[p.id],xp:data.coach.xp[p.id]??p.xp??0,publicId:data.marketplace.ids[p.id],gains:(p.gains||0)+gained.length,...data.coach.ages[p.id],fitness:Math.min(25,p.fitness+(data.coach.form[p.id]||0)),stamina:data.coach.stamina[p.id]??p.stamina,...data.squad?.find(r=>r.id===p.id),skills,total:skills.reduce((a,b)=>a+b,0)}
   }).filter(p=>!p.removed)
 }
 let detailId=location.hash==='#roster'?0:null
@@ -82,9 +82,13 @@ function showPlayer(id){
   const center=document.querySelector('.center')
   if(center.getBoundingClientRect().top<0)center.scrollIntoView({block:'start'})
 }
-function meter(key,value){
-  const display=key==='xp34'?Number(value).toFixed(2).replace('.',lang?'.':','):Math.round(value)
-  value=key==='xp34'?Math.floor(value):Math.round(value)
+function transferLevel392(level,share=0){
+  const tenths=level>=25?0:Math.min(9,Math.floor(share*10+1e-9))
+  return (level+tenths/10).toLocaleString(locale(),{minimumFractionDigits:1,maximumFractionDigits:1})
+}
+function meter(key,value,share){
+  value=Math.floor(value)
+  const display=share==null?value:transferLevel392(value,share)
   const blocks=Array.from({length:25},(_,i)=>`<span class="${i<value?'lit':''}"></span>`).join('')
   return `<div class="meter"><div>${tr(key)}<b>${display}<sup> / 25</sup></b></div><span class="segments" aria-hidden="true">${blocks}</span></div>`
 }
@@ -105,7 +109,7 @@ function starMedal348(value,label='★'){
 function star342(p,slot){
  return p.skills?+MatchEngine.preMatchStars(p,slot).toFixed(1):p.preStars
 }
-function playerCard(p,slot){
+function playerCard(p,slot,transfer=false){
   const visiting=!!p.visitorKit
   const condition=meter('xp34',p.xp||0)+meter('fitness',p.fitness)+meter('stamina',p.stamina)
   return `<div class="profile38${visiting?' visiting316':''}">
@@ -115,7 +119,7 @@ function playerCard(p,slot){
     <div class="photo">${nationBackdrop296(p)}${portrait(p.face||p.id,p.num,false,null,'roster',visiting?null:shirt45({name:p.bot?'BOT':teams[0]},p.role),p)}</div>
     <div class="skills">${skillKeys.map((k,i)=>visiting
       ?`<div class="meter" title="${esc(tr('restricted22'))}"><div>${tr(k)}<b aria-hidden="true">—</b></div><span class="hiddenSkill317" aria-hidden="true"></span></div>`
-      :meter(k,p.skills[i])).join('')}</div>
+      :meter(k,p.skills[i],transfer?(p.trainingShare?.[i]??0):undefined)).join('')}</div>
     <div class="bio">
       <div class="facts39">${p.bot?"BOT":copyId34(p.publicId)}
         <div>${tr('age')}<b>${ageText(p.age)} · ${p.days} ${tr('days')}</b></div>
@@ -170,7 +174,7 @@ function squadView(visitors=null){
     return picker+`<section class="teamList38 ranked74"><div><span>${tr('players')} <b>${team.length}</b></span><span>${tr(squadSort74)} ↓</span></div>
     ${ranked.map(({p,value})=>`<button onclick="${open}(${p.id})">
       <span><strong>${p.num}</strong>${miniPlayer(p,'squad38')}<span>${nation261(p)}${esc(p.name)}<small>${position(p)} · ${ageText(p.age)} · <span class="star342">★ ${star342(p,positions342.get(p.id)).toFixed(1)}</span>${p.listed?' · '+tr('listed'):''}</small></span></span>
-      <b>${Number(value.toFixed(2))}</b></button>`).join('')}</section>`
+      <b>${Math.floor(value)}</b></button>`).join('')}</section>`
   }
   if(!player)return picker+['keepers60','def','mid','atk'].map((key,role)=>{
     const group=team.filter(p=>roleGroup(p)===role)
@@ -178,7 +182,7 @@ function squadView(visitors=null){
       <div><span>${tr(key)} <b>${group.length}</b></span><span>${tr('fitness')}</span><span>${tr('stamina')}</span>${visitors?'<span>'+tr('xp34')+'</span>':''}<span title="${tr('total')}">${tr('rating63')}</span></div>
       ${group.map(p=>`<button onclick="${open}(${p.id})">
         <span><strong>${p.num}</strong>${miniPlayer(p,'squad38')}<span>${nation261(p)}${esc(p.name)}<small>${ageText(p.age)} · <span class="star342">★ ${star342(p,positions342.get(p.id)).toFixed(1)}</span>${p.listed?' · '+tr('listed'):''}</small></span></span>
-        ${[p.fitness,p.stamina].map(v=>`<span>${Math.round(v)}<i style="--v:${v*4}%"></i></span>`).join('')}
+        ${[p.fitness,p.stamina].map(v=>`<span>${Math.floor(v)}<i style="--v:${Math.floor(v)*4}%"></i></span>`).join('')}
         ${visitors?'<span>'+Math.floor(p.xp)+'</span>':''}<b title="${tr('total')}">${p.total}</b></button>`).join('')}
     </section>`
   }).join('')

@@ -1,5 +1,6 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TRIUMPH · Экономика клуба</title><link rel="stylesheet" href="/currency.css?v=306"><script src="/currency.js?v=308"></script>
 <script src="/sponsors315.js?v=373"></script><script src="/gate369.js?v=370"></script>
+<script src="/contracts.js?v=387"></script>
 <style>
 *{box-sizing:border-box}body{background:#090c10;color:#e8ecf1;font:15px/1.5 system-ui;margin:auto;padding:32px 18px 80px;max-width:1100px}header,b,output{color:#f7d977}header{font-weight:800;letter-spacing:3px}h1{font-size:32px;margin:12px 0}h2{font-size:19px;margin:0 0 16px}main,.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}section{padding:22px;background:#131820;border:1px solid #29313d;border-radius:16px}p,small,summary{color:#aab6c7}summary{cursor:pointer}label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:9px 0}input,select,button{background:#080c12;color:white;border:1px solid #374455;padding:8px;border-radius:7px;font:inherit;width:43%;min-width:0}button{width:auto;color:#ffdf75;margin:0 6px 12px 0;cursor:pointer}button:disabled{opacity:.45;cursor:default}button:hover{border-color:gold}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{text-align:right;padding:6px 0;border-bottom:1px solid #28313e}td:first-child,th:first-child{text-align:left}th{font-weight:500;color:#aab6c7}output{font-size:25px;font-weight:750}.bad{color:#ff8e88}.ok{color:#7ddcab}article{background:#090e15;padding:12px;margin:12px 0;border-radius:9px}article span{display:block;color:#9da9ba;font-size:13px}details{margin-top:16px}strong{color:#fff} @media(max-width:810px){main{grid-template-columns:1fr}section{padding:14px}body{font-size:14px}output{font-size:19px}}
 label:has(t-coin){justify-content:flex-start}label t-coin{margin-left:auto}#trips,#stadium{margin-bottom:18px}#results td,#fees td{font-size:14px}td:first-child{padding-right:8px}.cols output{font-size:clamp(14px,1.75vw,20px)}.cols article{min-width:0;overflow:auto}
@@ -14,8 +15,8 @@ label:has(t-coin){justify-content:flex-start}label t-coin{margin-left:auto}#trip
 <details><summary>Как работает расчёт</summary><p>База за неделю — 12 000 000 в высшей лиге. Каждый следующий дивизион получает 80% базы предыдущего. Места с 1-го по 10-е дают соответственно 20%, 17%, 15%, 12%, 10%, 8%, 6%, 4%, 2% и 1%. За каждую победу в кубке добавляется 1% той же базы. Оба результата прошлого сезона действуют каждую неделю следующего. Без результата надбавка равна нулю.</p>
 <p>Прогноз посещаемости — 25% вместимости плюс 2,5 зрителя на каждого участника фан-клуба, в пределах вместимости. Билет на любое место стоит 250. Расчёт сезона учитывает 15 домашних игр лиги. Доход от домашних кубковых игр можно добавить в прочие доходы.</p></details></section>
 <section><h2>02　Бюджет на сезон</h2><div id="results"></div><div id="money"></div></section>
-<section><h2>03　Контракты на сезон</h2><div id="staff"></div><div id="fees"></div>
-<p>Тренер = 100 000 × уровень² + 25 000 × лидерство². Каждый специалист = 50 000 × уровень². Нулевой уровень означает свободное место. Максимум три специалиста помимо тренера.</p><p>Модель предполагает оплату штаба при подписании, зарплат игроков — за 17 недель равными частями. Уже оплаченные контракты повторно не учитывайте.</p></section>
+<section><h2>03　Расходы на персонал</h2><div id="staff"></div><div id="fees"></div>
+<p>Главный тренер первого уровня стоит 1 млн при лидерстве 1. Каждая следующая ступень лидерства повышает цену на 20%. Для уровней 2–5 расчёт идёт от 150 млн за уровень 5 и лидерство 10. Каждый шаг вниз снижает цену на 30% за уровень и на 15% за лидерство. Недельные ставки специалистов по уровням — 100, 200, 300, 500 и 700 тыс. Скидка на два сезона — 10%, на три — 15%. Нулевой уровень означает свободное место. Максимум три специалиста помимо тренера.</p><p>Если тренер уже подписан, выберите «Без найма». В бюджете учтены 17 недель выбранного сезона.</p></section>
 </main>
 <script>
 const el=id=>document.getElementById(id),count=x=>Math.round(x).toLocaleString('ru-RU'),fmt=x=>'<t-cash>'+count(x)+coinT+'</t-cash>',num=id=>+el(id).value
@@ -42,10 +43,13 @@ field('money','scorer','Лучший бомбардир',0,0,1,['Нет','Да']
 field('money','keeper','Лидер по сейвам',0,0,1,['Нет','Да'])
 field('money','other','Прочие доходы',0,0,1e9)
 field('money','cost','Покупки и другие расходы',0,0,1e9)
-field('staff','coach','Главный тренер',3,1,5)
+field('staff','coach','Главный тренер',3,0,5,['Без найма',1,2,3,4,5])
 field('staff','lead','Лидерство',5,1,10)
 const jobs=['Помощник','Врач','Физподготовка','Психолог','Финансист']
-jobs.forEach((j,i)=>field('staff','j'+i,j,0,0,5,['Нет',1,2,3,4,5]))
+jobs.forEach((j,i)=>{
+ field('staff','j'+i,j,0,0,5,['Нет',1,2,3,4,5])
+ field('staff','term'+i,'Срок · '+j,1,1,3,['1 сезон','2 сезона −10%','3 сезона −15%'])
+})
 function preset(i){
  for(const key of ['promoted','scorer','keeper'])el(key).value=0
  const keys=['tier','prev','wins','fans','coach','lead','j0','j1','j2','j3','j4','pay','seats','cash','other','cost','matches','scout1','scout2','scout3']
@@ -60,8 +64,8 @@ function render(){
  const gross=Gate369.revenue(crowd),gate=15*gross
  el('stadium').innerHTML=table([['Единый билет',fmt(Gate369.ticket)],['Аншлаг за игру',fmt(Gate369.revenue(cap))],['Прогноз за игру',fmt(gross)],['Билеты за неделю',fmt(gross*num('matches'))],['Спонсор и билеты за неделю',fmt(weekly+gross*num('matches'))]])
  el('trips').innerHTML=table([['Один выезд',fmt(50000)],['Всего поездок',trips],['Академия за сезон',fmt(academy)]])
- const coach=100000*num('coach')**2+25000*num('lead')**2
- const staff=jobs.map((_,i)=>50000*num('j'+i)**2),total=staff.reduce((a,b)=>a+b,coach)
+ const coach=num('coach')?coachPrice380(num('coach'),num('lead')):0
+ const staff=jobs.map((_,i)=>17*staffWeekly386(num('j'+i),num('term'+i))),total=staff.reduce((a,b)=>a+b,coach)
  const premium=num('promoted')*(Sponsors315.promotion[num('tier')]||0)
  const awards=(num('scorer')+num('keeper'))*Sponsors315.firstPrize
  const income=17*weekly+gate+premium+awards+num('other'),net=income-total-academy-num('pay')-num('cost'),end=num('cash')+net

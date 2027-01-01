@@ -105,7 +105,7 @@ function confirmBid368(form,id){
 function lotBody22(l){
  const p=l.player
  return `${marketTools377(l)}${lotParties364(l)}
- ${playerCard({...p,specialty:p.specialty===undefined?specialtyFor(p.face,p.role):p.specialty})}
+ ${playerCard({...p,specialty:p.specialty===undefined?specialtyFor(p.face,p.role):p.specialty},undefined,true)}
  ${row(tr(l.leader?'current364':'opening22'),priceT(l.price))}${bidForm368(l)}<p class="notice22">${tr('rules22')}</p>`
 }
 let visitorTab170=10
@@ -266,7 +266,7 @@ function forecast377(id){
    const [gain]=projectGrowth({...age,level,coachDecline:staffForecast382(head),target:level+1,minutes,saturday,intensity,trainer,leader,assistant,zone,now,next:nextSession(now,zone),tick:now,progress})
    const percent=v=>(v*100).toLocaleString(locale(),{maximumFractionDigits:2})+'%'
    const result=gain?`<strong>${Math.ceil((gain.at-now)/dayMS)} ${tr('days')}</strong> · ${tr("sessions26")} ${gain.sessions} · ${date26(gain.at,zone)}`:!intensity||!minutes&&!saturday?'—':tr('limit26')
-   out.innerHTML=`<header><b>${tr(skillKeys[skill])}</b><strong>${level} → ${level+1}</strong></header>
+   out.innerHTML=`<header><b>${tr(skillKeys[skill])}</b><strong>${transferLevel392(level,progress)} → ${level+1}</strong></header>
    <progress max="1" value="${progress}"></progress>
    <header><small>${tr('earned377')} · ${percent(progress)}</small><small>${tr('left377')} · ${percent(1-progress)}</small></header>
    <div>${result}</div>`

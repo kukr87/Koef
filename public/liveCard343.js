@@ -28,7 +28,7 @@ function refreshCard343(state){
  <section><div class="face343 visitorPhoto296">${nationBackdrop296(own||p)}${face}</div><div class="bio343">${starMedal348(stars)}
  <small>${tr(skillKeys[line])}</small><small>${p.age?ageText(p.age):''}</small></div></section><div class="trait343">${specialtyBadge(p)}</div>
  <div class="stats343">${stat('total',own?.total??p.total)}${skills}</div>
- <div class="stats343 condition343">${stat('xp34',(own?.xp??p.xp??0).toFixed(2))}${stat('fitness',own?.fitness??p.fitness)}${stat('stamina',own?.stamina??p.stamina)}</div></article>`
+ <div class="stats343 condition343">${stat('xp34',own?.xp??p.xp??0)}${stat('fitness',own?.fitness??p.fitness)}${stat('stamina',own?.stamina??p.stamina)}</div></article>`
  if(root.lastCard343!==html||root.hidden){root.innerHTML=html;root.lastCard343=html}
  root.hidden=false
 }

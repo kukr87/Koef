@@ -57,7 +57,7 @@ function settle(db,now){
  }
  market.settle(db,now)
  // Settle offline wages alongside sponsorship and debt checks.
- const pending=db.prepare('SELECT DISTINCT owner FROM staffDeals WHERE nextPay<ends AND nextPay<=?').all(now)
+ const pending=db.prepare('SELECT DISTINCT owner FROM staffDeals WHERE nextPay<ends AND nextPay<=? UNION SELECT owner FROM scoutJobs WHERE next<=?').all(now,now)
  for(const {owner} of pending)offices.office(db,owner,{},now,false,market.finance(db,owner))
 }
 module.exports={opening,limit,setup,observe,deadline,settle}

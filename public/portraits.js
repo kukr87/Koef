@@ -12,7 +12,7 @@ function portrait(id,num,mini=false,look=null,slot="",entrance=null,person=null)
   const hair=choose(1,['#251b20','#513023','#181921','#8b4326','#b57a42','#352328'])
   const iris=choose(3,['#6b4831','#488399','#49624e','#342421'])
   const female=look?.[11]==='female'
-  const jaw=female?15:look?22:17+rand(13),ear=8+rand(5),eye=look?6:5+rand(3),tilt=look?[0,3,14,-12][look[6]]:rand(19)-10
+  const jaw=female?15:look?22:17+rand(13),ear=8+rand(5),eye=look?([6,4.1,7.6][look[16]]??6):5+rand(3),tilt=look?[0,3,14,-12][look[6]]:rand(19)-10
   const nose=female?4:4+rand(5),brow=look?[2,4,7][look[4]]:3+rand(4),spacing=17+rand(5)
   // Keep the original five haircuts for existing player IDs.
   const cuts=[
@@ -51,6 +51,8 @@ function portrait(id,num,mini=false,look=null,slot="",entrance=null,person=null)
   const size=look?.[15]??(variant%3)
   const hat=Number.isInteger(look?.[11])&&look[11]>=1&&look[11]<=9
   const cutIndex=hat?0:crest?-1:originalCut
+  const ponytail=look&&cutIndex===14
+  const cropped=look&&cutIndex>=11&&cutIndex<=12
   const cut=crest?'M-19 33L-23 15 -14 20 -15 7 -6 15 -2 2 4 13 13 4 12 17 22 10 18 29 15 41 3 48 -10 44Z':cuts[cutIndex]
   let beard=look?look[7]:rand(4),smile=look?look[6]:String(slot).startsWith('terrace')?0:rand(4),moustache=look?look[8]:rand(3)===0||beard===2
   if(!look&&person?.age<15){beard=0;moustache=false}
@@ -60,7 +62,7 @@ function portrait(id,num,mini=false,look=null,slot="",entrance=null,person=null)
   const outfit=person?.visitorKit
   if(outfit&&!mini&&!entrance)entrance={color:outfit.colors?.[0]||outfit.kit||'#135fee',pattern:outfit.patterns?.[0],crest228:outfit,field228:true,club:0}
   const shirtColor=outfit?.colors?.[0]||outfit?.kit||kitColor(0)
-  return `<svg aria-hidden="true" class="portrait"  preserveAspectRatio="xMidYMax meet" viewBox="${entrance?'-134 0 268 348':look?.[11]>=5?(mini?'-106 -46 212 216':'-130 -46 260 318'):look?.[11]>=2?(mini?'-94 -26 188 196':'-130 -26 260 298'):mini?'-85 0 170 170':'-130 0 260 272'}">
+  return `<svg aria-hidden="true" class="portrait"  preserveAspectRatio="xMidYMax meet" viewBox="${entrance?'-134 0 268 348':look?.[11]>=5?(mini?'-106 -46 212 216':'-130 -46 260 318'):(ponytail||look?.[11]>=2)?(mini?'-94 -26 188 196':'-130 -26 260 298'):mini?'-85 0 170 170':'-130 0 260 272'}">
   <defs>
     <linearGradient id="s${key}" x2="1" y2=".35"><stop stop-color="${skin}"/><stop offset=".6" stop-color="${skin}"/><stop offset="1" stop-color="#462227"/></linearGradient>
   </defs>
@@ -83,7 +85,7 @@ function portrait(id,num,mini=false,look=null,slot="",entrance=null,person=null)
   <g ${String(slot).startsWith('studio')?'class="head74"':''} transform="scale(${look?1:.93+rand(13)/100} 1)">
   ${both(()=>`<ellipse cx="43" cy="86" rx="${ear}" ry="${earHeight}" transform="rotate(${earTilt} 43 86)" fill="${skin}" stroke="#38202a" stroke-width="2"/><path d="M44 82Q54 72 46 92" stroke="#632e2e" fill="none" stroke-width="3"/>`)}
   <path fill="url(#s${key})" stroke="#271721" stroke-width="2" d="${facePath}"/>
-  <path fill="#5b2029" opacity=".29" d="M-43 67L-35 46 12 40 30 52 26 68 39 67 31 91 16 99 29 101 19 126 8 137 38 114 45 60 29 30 -41 34Z"/>
+  <path fill="#5b2029" opacity=".29" d="${cropped?"M42 56L36 59":"M-43 67L-35 46 12 40 30 52"} 26 68 39 67 31 91 16 99 29 101 19 126 8 137 38 114 45 60 ${cropped?"42 56":"29 30 -41 34"}Z"/>
   <path fill="#fff2ce" opacity=".34" d="M-38 91L-26 96 -36 100Z M-31 54L12 51 -24 61Z"/>
   ${both(s=>`<g transform="translate(${spacing} 0)">
     <path fill="#54202a" opacity=".25" d="M-15 70L9 62 20 72 13 85 -9 86Z"/>
@@ -103,10 +105,11 @@ function portrait(id,num,mini=false,look=null,slot="",entrance=null,person=null)
   ${both(()=>'<path d="M11 77L36 74L31 79Q24 72 11 77" fill="#251b28"/><circle cx="46" cy="101" r="3" fill="#ffdb87" stroke="#85502b"/>')}`:String(slot).startsWith('studio')?'<g class="mouth22"><path fill="#401826" stroke="#30151a" stroke-width="2" d="M-16 110Q0 106 16 110Q13 127 0 127Q-13 127-16 110Z"/><path fill="#fff4ee" d="M-14 110Q0 108 14 110L11 114H-11Z"/><path fill="#ed8190" d="M-8 123Q0 116 8 123Q0 129-8 123"/></g>':`<path transform="scale(${mouthWidth} 1)" fill="${smile===0?'white':'none'}" stroke="#4c2223" stroke-width="2" stroke-linecap="round" d="${['M-17 110Q0 115 17 110Q0 131-17 110Z','M-14 114Q0 112 14 114','M-15 117Q0 109 16 117','M-13 116Q4 107 14 115'][smile]}"/>`}
   ${(cutIndex===5||cutIndex===6)?`<path fill="${hair}" d="${cutIndex===5?'M-48 52Q-56 90-49 123L-54 165Q-34 143-41 100L-37 54Z M44 47Q57 76 51 121L61 156Q38 143 40 108Z':'M-50 40Q-66 70-49 92Q-64 107-49 136L-47 116Q-39 110-45 86L-39 52Z M44 52Q64 70 50 94Q65 120 43 142L47 111 40 79Z'}"/>`:''}
   ${crest?`<path fill="${hair}" opacity=".28" d="M-45 72Q-48 24 0 22Q48 24 45 72L37 49Q0 24-37 49Z"/>`:''}
-  <path fill="${hair}" stroke="#201727" stroke-width="2.5" d="${hat?'M-45 76L-48 43H48L45 76L38 52H-38Z':cut}"/>
-  <path fill="#fff4cb" opacity="${hat?0:.16}" d="${look&&cutIndex>=7?highlights276[cutIndex-7]:crest?'M-15 25L-6 34 -9 19 0 31 2 16 6 35 15 22 10 38 1 43 -11 37Z':'M-38 33Q-20 15 12 20L-13 26 1 27 -27 36 -22 29Z'}"/>
+  ${ponytail?managerPonytail380(hair):look&&cutIndex===13?managerLocks378(hair):cropped?shortManager377(cutIndex,hair,both):`  <path fill="${hair}" stroke="#201727" stroke-width="2.5" d="${hat?'M-45 76L-48 43H48L45 76L38 52H-38Z':cut}"/>
+  <path fill="#fff4cb" opacity="${hat?0:.16}" d="${look&&cutIndex>=7?highlights276[cutIndex-7]:crest?'M-15 25L-6 34 -9 19 0 31 2 16 6 35 15 22 10 38 1 43 -11 37Z':'M-38 33Q-20 15 12 20L-13 26 1 27 -27 36 -22 29Z'}"/>`}
+
   </g>
-  ${hat?headwear281(look[11],look[16]||data.club,look[12]):''}
+  ${hat?headwear281(look[11],look[17]||data.club,look[12]):''}
   ${String(slot).startsWith("terrace")?supporterCap40(slot):""}</svg>`
 }
 
@@ -280,4 +283,33 @@ function nationalHat360(kind,color,ink){
   <path stroke="${ink}" stroke-width="2" fill="none" d="M4 42Q24 25 47 30"/></g>`).join('')}`
  }
  return `<g fill="${color}" stroke="#191623" stroke-width="2" stroke-linejoin="round">${art[kind]}</g>`
+}
+
+function shortManager377(index,hair,both){
+ const shine='<path d="M-26 41Q-19 26 5 28Q-14 30-26 41" fill="#fff6db" opacity=".35"/>'
+ const high=index===11
+ return shine+both(()=>`<path fill="${hair}" stroke="#261b24" stroke-width="1.6" stroke-linejoin="round" d="${high?'M44 78Q53 36 24 27Q34 35 35 45L33 42 39 56 38 54Z':'M43 83L49 73 48 67 53 70Q56 58 50 49L55 52Q51 41 38 39L43 46 37 44Q43 54 39 62Z'}"/>
+ <path fill="none" stroke="#ffebc4" stroke-linecap="round" opacity=".25" stroke-width="1.6" d="${high?'M33 34Q41 41 42 57M39 39Q44 46 45 54':'M44 44Q51 51 51 61M43 49Q47 57 45 68'}"/>`)
+}
+
+function managerLocks378(hair){
+ const strands=[
+  'M-17 23Q-55 23-52 64T-55 114','M14 24Q53 22 52 67T56 108',
+  'M-9 19Q-48 18-45 57T-47 93','M12 18Q47 18 45 56T48 99',
+  'M-21 21Q-40 33-38 64','M18 20Q42 31 37 59',
+  'M-14 16C-14 35-32 33-31 52','M11 16Q28 24 29 48',
+  'M-5 15C-4 31-23 33-21 55','M4 17Q21 27 17 43',
+  'M3 13C6 29-12 28-10 45','M8 18Q12 30 3 51']
+ return `<g stroke-linecap="round" fill="none"><path fill="${hair}" d="M-48 70Q-55 13 0 12Q55 13 48 70L35 45Q0 33-35 45Z"/>
+ ${strands.map(d=>`<path d="${d}" stroke="#17131d" stroke-width="12"/><path d="${d}" stroke="${hair}" stroke-width="9"/><path d="${d}" transform="translate(-2 -1)" stroke="#ffe3b4" opacity=".21" stroke-width="2" stroke-dasharray="4 4 1 3"/>`).join('')}</g>`
+}
+
+function managerPonytail380(hair){
+ return `<g stroke="#201722" stroke-width="2" stroke-linejoin="round" fill="${hair}">
+  <path d="M-5 13C-14-12 15-24 31-12Q39-6 40 4L34-2Q37 7 32 13Q29-3 16-3Q9-3 6 13Z"/>
+  <path d="M-35 44Q-36 23-10 16L-6 10H7L12 16Q36 23 35 44L26 40Q0 33-26 40Z"/>
+  <path fill="none" stroke="#fff0cd" opacity=".24" stroke-width="1.7" stroke-linecap="round" d="M-29 36Q-25 26-7 20M-17 34L-4 20M0 32V20M8 21Q23 26 29 36M-2 5Q4-14 23-11M5 3Q17-14 31-3"/>
+  <rect x="-8" y="8" width="17" height="7" rx="3" fill="#232334"/>
+  <path stroke="#eab95b" d="M-6 11H7"/>
+ </g>`
 }

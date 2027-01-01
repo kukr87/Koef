@@ -129,7 +129,7 @@ function ledger(period=1){
  const o=data.office
  const entries=[{time:o.joined,amount:o.opening+o.history.filter(h=>h.kind==="openingGrant").reduce((s,h)=>s+h.amount,0),label:tr('balance18'),opening:true},
  ...o.history.filter(h=>h.kind!=="openingGrant").map(h=>({time:h.at||o.joined,amount:h.amount,label:h.kind==='admin'?tr('admin34'):h.kind==="preview" ?"TRIUMPH · DEMO":h.kind==='tickets'?t(16):tr(h.kind+"34")})),
- ...o.missions.filter(m=>m.cost).map(m=>({time:m.started,amount:-m.cost,label:tr('trip19')+' · '+scoutNames[m.scout]})),
+ ...o.missions.filter(m=>m.cost).map(m=>({time:m.started,amount:-m.cost,label:tr('trip19')+' · '+esc(m.agent||scoutNames[m.scout])})),
  ...(o.account.shares||[]).map(r=>({time:r.ends,amount:r.amount,label:t(3)+" · "+esc(r.playerName)+" · "+(lang?"%":r.amount<0?"Отчисления":"Доля от продажи")})),
  ...o.account.trades.map(r=>({time:r.ends,amount:r.price*(r.seller===data.user?1:-1),label:t(3)+' · '+r.playerName+' · '+nick305(r.seller)+' → '+nick305(r.leader)})),
  ...o.grants.map(g=>({time:g.paid,amount:g.amount,label:tr('sponsor18')+' · '+esc(g.brand)})),
@@ -344,7 +344,7 @@ function marketAside(){
 function officeAside(){
  switch(page){
  case 16:return card(tr('construction'),row(t(67),money(data.office.capacity))+row(t(43),priceT(data.perks.balance))+standControls187(data.office)+data.office.builds.slice().reverse().map(b=>row(tr('sector34')+' '+'ABCD'[b.stand],date18(b.finish))).join(''),16)+expansion186(data.office.capacity)
- case 17:return data.office.contracts.some(c=>c.job===5)?coachCard():''
+ case 17:return (data.office.contracts.some(c=>c.job===5)?coachCard():'')+staffEffects390()
  case 18:return expectations()
  case 20:{
   const payroll=roster().reduce((total,p)=>total+salary(p),0)
@@ -361,7 +361,7 @@ function marketCard35(item){
  const p=item.player
  const specialty=p.specialty===undefined?specialtyFor(p.face||p.id,p.role):p.specialty
  const open='showLot22('+item.id+')'
- const stat=(key,value)=>`<div class="stat35${key==='xp34'?' xp368':''}"><span>${tr(key)}</span><b>${key==='xp34'?value.toLocaleString(locale(),{minimumFractionDigits:2,maximumFractionDigits:2}):Math.round(value)}</b><i style="--value:${value*4}%"></i></div>`
+ const stat=(key,value)=>`<div class="stat35${key==='xp34'?' xp368':''}"><span>${tr(key)}</span><b>${Math.floor(value)}</b><i style="--value:${Math.floor(value)*4}%"></i></div>`
  return `<section class="listing37">
  <button class="profile35" onclick="${open}">
  <span class="identity37"><span class="face">${portrait(p.face||p.id,p.num,true,null,'market'+item.id,null,p)}</span>

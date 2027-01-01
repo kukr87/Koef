@@ -370,7 +370,7 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
            const p=resolve(id),{age}=ageAt(p,state.start[id],at)
            const games=played.reduce((sum,m)=>sum+(m.get(id)||0)/90,0)
            const shock=require('./public/progression').randomFor(Math.imul(id,7919)+at/dayMS)(100)<5?2:0
-           const delta=games?.6*games*(1+.1*staff[3]):-.35
+           const delta=games?.6*games*(1+.05*staff[3]):-.35
            const credit=state.formCredit[id]??0
            state.formCredit[id]=Math.max(1-p.fitness,Math.min(25-p.fitness,credit+delta-shock))
            state.form[id]=Math.min(25-p.fitness,Math.floor(state.formCredit[id])+staff[3])

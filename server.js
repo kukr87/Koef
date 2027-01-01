@@ -70,6 +70,7 @@ clubRename.setup(db)
 const admin=require('./admin')
 admin.setup(db)
 admin.renew(db,gameClock.now())
+setInterval(()=>{try{require('./contracts').remind386(db,gameClock.now())}catch(e){console.error(e)}},60000).unref()
 setInterval(()=>admin.renew(db,gameClock.now()),3600000).unref()
 const staffSessions=new Map(),failures=new Map()
 setInterval(()=>{for(const map of [staffSessions,failures])for(const [k,v] of map)if(v.until<Date.now())map.delete(k)},60000).unref()
@@ -314,13 +315,14 @@ if(action==='club'&&request.field==='title'){
 }else if(action==='club'){
   const {field,value}=JSON.parse(raw)
   if(!['stadium','fans','appearance'].includes(field))return send({error:1})
-  const limits=[7,6,11,4,3,3,4,3,2,6,5]
+  const limits=[7,6,15,4,3,3,4,3,2,6,5]
   // 11–13 fields in older clients. Face controls remain free, headwear is Premium.
-  if(value?.length===16)limits.push(premium?10:1,premium?6:1,3,5,3)
+  if(value?.length===16||value?.length===17)limits.push(premium?10:1,premium?6:1,3,5,3)
   else if(premium&&value?.length>=12){
    limits.push(10)
    if(value.length===13)limits.push(6)
   }
+  if(value?.length===17)limits.push(3)
   const valid=field==='appearance'
     ? Array.isArray(value)&&value.length===limits.length&&value.every((v,i)=>Number.isInteger(v)&&v>=0&&v<limits[i])
     : typeof value==='string'&&value.trim().length>0&&value.length<=36
@@ -466,6 +468,7 @@ const topic=['#0','#1','#2','#league'].includes(target)
 const other=find(target)?.name
 const social=network.social(db,user,JSON.parse(raw),now)
 require('./trainingMail').inbox(db,user,request,social,now)
+if(premium)require('./contracts').remind386(db,now,user)
 require('./transferMail').inbox(db,user,request,social)
 if(mailbox.academyLetter&&!mailbox.academyLetter.opened)social.unread++
 if(social.error)return send(social)
