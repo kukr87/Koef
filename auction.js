@@ -85,12 +85,42 @@ function transact(db,fn){
  try{const result=fn();db.exec('COMMIT');return result}
  catch(e){db.exec('ROLLBACK');throw e}
 }
+// Match simulation must finish against the old roster, even for offline clubs.
+// Keep the bidding deadline unchanged until the transfer actually settles.
+function officialEnd(db,owner,deadline,now,kickoff){
+ const fixtures=require('./fixtures')
+ const cal=fixtures.calendar(kickoff,deadline,fixtures.zoneOf(db,owner))
+ const game=[...cal.rounds,...cal.tuesdays.filter(g=>g.cup)].find(g=>g.at<=deadline&&deadline<=g.at+fixtures.duration)
+ if(!game)return deadline
+ const end=game.at+fixtures.duration
+ const key=cal.number+'-'+(game.cup?'cup'+game.cup:'league'+game.round)
+ const state=()=>JSON.parse(db.prepare('SELECT state FROM coaching WHERE owner=?').get(owner)?.state||'{}')
+ const before=state()
+ if(before.appearances?.[key])return end
+ if(game.cup&&before.eliminated?.[cal.number])return deadline
+ if(before.lastFixture>=end)return deadline
+ if(before.live?.key===key&&now<end)return end
+ const at=Math.min(now,end)
+ const staff=require('./office').staffLevels(db,owner,at)
+ require('./coach').coach(db,owner,at,{},false,staff,recruits(db,owner))
+ const after=state()
+ return after.live?.key===key||after.appearances?.[key]?end:deadline
+}
 function settle(db,now){
  const due=db.prepare('SELECT * FROM auctions WHERE closed IS NULL AND ends<=? ORDER BY ends,id').all(now)
  if(!due.length)return
+ const scheduled=db.prepare("SELECT 1 FROM sqlite_master WHERE name='calendar'").get()&&db.prepare('SELECT kickoff FROM calendar WHERE season=8 AND EXISTS(SELECT 1 FROM calendar WHERE season=9)').get()
+ if(scheduled){
+   for(const lot of due){
+     if(!lot.leader||lot.seller===lot.leader)continue
+     lot.ends=Math.max(...[lot.seller,lot.leader].map(owner=>officialEnd(db,owner,lot.ends,now,scheduled.kickoff)))
+   }
+   due.sort((a,b)=>a.ends-b.ends||a.id-b.id)
+ }
  transact(db,()=>{
    for(const lot of due){
      const {id,seller,player,leader,ends,price}=lot
+     if(ends>now)continue
      if(!db.prepare('UPDATE auctions SET closed=0 WHERE id=? AND closed IS NULL').run(id).changes)continue
      db.prepare('UPDATE squad SET listed=0 WHERE owner=? AND id=?').run(seller,player)
      if(!leader||leader===seller||readTeam(db,leader,ends).size>=require('./rosterLimit').limit)continue
@@ -116,7 +146,7 @@ function settle(db,now){
      require('./transferMail').create(db,leader,'auction',id,ends,price,{...p,id:newId,face:p.face||player},num)
      morale.sold(db,seller,id,ends)
      morale.purchase(db,leader,'auction',id,ends,p.temper)
-     db.prepare('UPDATE auctions SET closed=1,playerName=? WHERE id=?').run(p.name,id)
+     db.prepare('UPDATE auctions SET closed=1,playerName=?,ends=? WHERE id=?').run(p.name,ends,id)
    }
  })
 }
@@ -185,7 +215,7 @@ function view(db,user,manager,now){
  const lots=db.prepare(`SELECT a.*,o.amount myBid FROM auctions a LEFT JOIN offers o ON a.id=o.lot AND o.bidder=? WHERE closed IS NULL ORDER BY ends`).all(user).map(l=>{
    const player=team(l.seller).get(l.player)
    const bidders=db.prepare('SELECT bidder FROM offers WHERE lot=? ORDER BY amount DESC').all(l.id).map(o=>o.bidder)
-   return {...l,player,bidders,minimum:nextBid(l)}
+   return {...l,pendingMatch:l.ends<=now,player,bidders,minimum:nextBid(l)}
  }).filter(l=>l.player)
  let visitor=null
  if(typeof manager==='string'&&manager){

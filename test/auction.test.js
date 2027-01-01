@@ -303,3 +303,59 @@ test('Each match since purchase grants one listing, including one minute, even i
  assert.deepEqual(list(later),{})
  db.close()
 })
+
+test('Official match locks the winning bid and both squads until the whistle, including offline settlement',()=>{
+ for(const offline of [false,true]){
+  const {db,act}=fixture()
+  trim(db,'B',25)
+  for(const mod of ['community','office'])require('../'+mod).setup(db)
+  const fixtures=require('../fixtures')
+  db.prepare('UPDATE calendar SET kickoff=?').run(Date.UTC(2026,0,1,14))
+  fixtures.setup(db)
+  const start=Date.UTC(2026,0,3,14),deadline=start+3600000,finish=start+fixtures.duration
+  db.prepare("UPDATE offices SET joined=?,country=0,region=0").run(start-3*86400000)
+  act('A','list',7,50000,deadline-market.duration)
+  act('B','raise',1,50000,start-1)
+  if(!offline){
+   market.settle(db,deadline)
+   assert.equal(market.view(db,'A','',deadline).lots[0].pendingMatch,true)
+   assert.ok(act('C','raise',1,54000,deadline).error)
+   market.settle(db,finish-1)
+   assert.equal(market.finance(db,'B').held,50000)
+   assert.ok(market.readTeam(db,'A',finish-1).has(7))
+   assert.ok(!market.readTeam(db,'B',finish-1).has(100000001))
+  }
+  market.settle(db,finish+Number(offline)*60000)
+  market.settle(db,finish+60001)
+  assert.equal(market.finance(db,'B').trades[0].ends,finish)
+  assert.equal(market.finance(db,'B').net,-50000)
+  assert.ok(market.readTeam(db,'B',finish).has(100000001))
+  assert.ok(!market.readTeam(db,'A',finish).has(7))
+  for(const r of db.prepare('SELECT state FROM coaching').all())assert.equal(JSON.parse(r.state).appearances['8-league14'].at,finish)
+  db.close()
+ }
+})
+
+test('Cup games delay transfers, a free cup slot with a friendly does not',()=>{
+ for(const friendly of [true,false]){
+  const {db,act}=fixture()
+  trim(db,'B',25)
+  for(const mod of ['community','office'])require('../'+mod).setup(db)
+  const fixtures=require('../fixtures'),start=Date.UTC(2026,0,1,14),deadline=start+3600000
+  db.prepare('UPDATE calendar SET kickoff=?').run(start)
+  fixtures.setup(db)
+  db.prepare('UPDATE offices SET joined=?,country=0,region=0').run(start-86400000)
+  for(const owner of ['A','B'])require('../coach').coach(db,owner,start-1000,{},false)
+  if(friendly){
+   db.exec("UPDATE coaching SET state=json_set(state,'$.eliminated.8',1)")
+   db.prepare("INSERT INTO friendlies(host,guest,at,status) VALUES('A','B',?,1)").run(start)
+  }
+  act('A','list',7,50000,deadline-market.duration)
+  act('B','raise',1,50000,start-1)
+  market.settle(db,deadline)
+  assert.equal(market.finance(db,'B').held,friendly?0:50000)
+  market.settle(db,start+fixtures.duration)
+  assert.equal(market.finance(db,'B').trades[0].ends,friendly?deadline:start+fixtures.duration)
+  db.close()
+ }
+})

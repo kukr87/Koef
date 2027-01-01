@@ -1,4 +1,5 @@
 Object.assign(dictionary,Object.fromEntries(`bid368|Сделать ставку|Place bid|Enchérir|Pujar|Bieten|Fazer lance
+pending375|Торги завершены. Переход после официального матча.|Bidding closed. Transfer after the official match.|Enchères closes. Transfert après le match officiel.|Puja cerrada. Traspaso tras el partido oficial.|Auktion beendet. Wechsel nach dem Pflichtspiel.|Leilão encerrado. Transferência após o jogo oficial.
 quota374|Осталось выставлений|Listings left|Mises en vente restantes|Ventas disponibles|Verbleibende Angebote|Anúncios restantes
 rule374|Каждый матч за клуб после покупки даёт одно выставление. Достаточно одной минуты. Попытка расходуется и без продажи.|Each game since purchase with at least one minute played grants one listing, even if unsold.|Une minute jouée par match après achat donne une mise en vente, même sans vente.|Un minuto jugado por partido tras la compra permite un anuncio, aunque no se venda.|Ein Einsatz ab einer Minute nach dem Kauf erlaubt ein Angebot, auch ohne Verkauf.|Cada jogo de pelo menos um minuto após a compra dá um anúncio, mesmo sem venda.
 keep374|Если ваша ставка победит, игрок останется в клубе, а резерв вернётся в бюджет.|If you win, the player stays and reserved funds are released.|Si vous gagnez, le joueur reste et les fonds sont libérés.|Si ganas, el jugador se queda y se libera el dinero.|Bei Sieg bleibt der Spieler und der Betrag wird freigegeben.|Se ganhar, o jogador fica e o valor é liberado.
@@ -74,11 +75,12 @@ function lotClub364(owner){
 }
 function lotParties364(l){
  const others=(l.bidders||[]).filter(n=>n!==l.leader)
- return `<div class="parties364"><div>${tr('seller22')} ${clock22(l.ends)}</div>${lotClub364(l.seller)}
+ return `<div class="parties364"><div>${tr('seller22')} ${l.pendingMatch?'':clock22(l.ends)}</div>${lotClub364(l.seller)}
  <div>${l.leader?tr('leader22'):tr('noBids364')}</div>${l.leader?lotClub364(l.leader):''}
  ${others.length?`<details><summary>${tr('offer18')} · +${others.length}</summary>${others.map(lotClub364).join('')}</details>`:''}</div>`
 }
 function bidForm368(l){
+ if(l.pendingMatch)return `<p class="notice22">${tr('pending375')}</p>`
  const own=l.seller===data.user
  const leading=l.leader===data.user
  const disabled=leading||(own&&!l.leader)?' disabled':''
