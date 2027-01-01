@@ -96,7 +96,18 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
    state.experience[formation]=Math.min(8,(state.experience[formation]||0)+1)
  }
 
- for(const id of ids)state.start[id]??=now
+ for(const id of ids){
+   state.start[id]??=now
+   const shares=incoming[id]?.trainingShare
+   if(!shares)continue
+   shares.forEach((share,k)=>{
+     const key=id+'-'+k
+     if(share>0&&state.progress[key]==null){
+       state.progress[key]=share
+       state.targets[key]=1
+     }
+   })
+ }
  const plans=[plan('league'),plan('cup')]
  const skillValue=(p,k)=>p.skills[k]+get('SELECT count(*) n FROM upgrades WHERE owner=? AND id=? AND skill=?',p.id,k).n-(state.loss[p.id+'-'+k]||0)
  // Freeze the actual substitution log once per scheduled fixture. Replaying
@@ -132,6 +143,16 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
  function finishMatch(index,at,key,opponent,number,live=false){
    if(state.played[key]&&!state.live)return
    staffing(at-fixtures.duration)
+   const ready=require('./contracts').hasCoach(db,user,at-fixtures.duration)
+   function walkover(score){
+     if(live)return
+     state.appearances[key]={at,index,opponent,score,forfeit:true,formation:'4-4-2',lineup:[],changes:[],minutes:{}}
+     if(index)state.eliminated[number]=true
+   }
+   if(!ready&&state.live?.key!==key){
+     const shared=!index&&seat&&seat.season===number&&scheduled&&pyramid.match(db,seat,Number(key.match(/\d+$/)[0]),at,null)
+     return walkover(shared?.score||[0,3])
+   }
    let {formation,lineup,subs,order}=state.live?.key===key?state.live:scheduled?plan(index?'cup':'league',key.replace(/^(\d+)-(league|cup)(\d+)$/,'$2-$1-$3'),at-fixtures.duration):plans[index]
    if(!lineup.every(Boolean))return
    let summary={},publicView,attendanceInfo
@@ -155,6 +176,7 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
      }
      if(db.prepare("SELECT 1 FROM sqlite_master WHERE name='clubCity'").get())Object.assign(side,db.prepare("SELECT city,country FROM clubCity WHERE owner=?").get(user))
      const shared=state.live?.key===key?state.live:!index&&seat&&seat.season===number&&scheduled?pyramid.match(db,seat,serial,at,side,crew,weather,state.fans):null
+     if(shared?.forfeit)return walkover(shared.score)
      const sides=shared?.sides||[side,engine.rival(opponent)]
      if(!shared&&!index)side.awayKit=!(((serial-1)%15%2===0)!==(serial>15))
      if(!shared&&index){

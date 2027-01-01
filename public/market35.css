@@ -89,7 +89,6 @@ main .row>span:first-child{flex:1 1 min-content}
 .parties364 time.urgent22{color:#ff9688}
 .lotClub364{width:100%;text-align:left;color:#ffde88;padding:4px 0;font-weight:700;font-size:12px}
 .lotClub364 span{flex:1;min-width:0;overflow-wrap:anywhere}
-.lotClub364 small{display:block;color:#ccc;font-weight:400}
 .lotClub364 .crest{width:24px;height:27px;flex:none}
 .lotClub364:hover span,.parties364 summary{text-decoration:underline;cursor:pointer}
 .cost364{margin-top:auto}
@@ -123,3 +122,19 @@ main .row>span:first-child{flex:1 1 min-content}
 .bid368 button{background:#ffda72;color:#201804;font-weight:750;font-size:12px;border-radius:7px;padding:8px;min-height:35px}
 @container(max-width:245px){.bid368{grid-template-columns:1fr}.bid368 button{width:100%}}
 .bid368 small{grid-column:1/-1;color:#c9d2dd;white-space:normal}.bid368 :disabled{opacity:.65;cursor:default}
+.tools377,.forecast377 header,.load377,.staff377{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.rating364.tools377{flex-wrap:nowrap;justify-content:flex-start;gap:6px;padding:4px 10px;background:#ffffff05;border-block:1px solid #ffffff0d}
+.tools377 button:first-of-type{margin-left:auto}
+.tools377 button{display:inline-flex;align-items:center;justify-content:center;height:30px;padding:0 7px;gap:4px;font-size:11px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;flex:none;color:#eee;background:#ffffff08;border-radius:7px;border:1px solid #ffffff18}
+.tools377 .icon{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linejoin:round}
+.tools377 button:disabled{opacity:.48;cursor:default}
+.tools377 button:not(:disabled):hover,.tools377 [aria-pressed=true],.saved377{color:#ffdf84;border-color:#ffda7070}
+.tools377 [aria-pressed=true] .icon{fill:currentColor}
+.forecast377{padding:16px 20px 20px;display:grid;gap:12px;background:#181818;color:#f2f2f2;font-size:13px}
+.forecast377 small,.staff377,.load377 label{font-size:12px;color:#c4c4c4}
+.forecast377 strong,.staff377 b{color:#ffdf84;font-size:15px}
+.staff377 span,.load377 label{display:grid;gap:5px;flex:1;min-width:0}
+.staff377{align-items:end;padding-block:10px;border-block:1px solid #ffffff19}
+.forecast377 input,.forecast377 select{width:100%;min-width:0;box-sizing:border-box;border:1px solid #ffffff29;border-radius:8px;padding:9px;background:#242424;color:white}
+.forecast377 output{display:grid;gap:10px;border:1px solid #ffda703a;padding:14px;border-radius:12px;background:linear-gradient(120deg,#30291a,#161616)}
+.forecast377 progress{width:100%;height:9px;accent-color:#ffd567}

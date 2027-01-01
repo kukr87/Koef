@@ -54,7 +54,18 @@ function benefits(db,user,premium,request,now=require('./gameClock').now(),coach
   if(action==='release')run('DELETE FROM practice WHERE owner=? AND id=?',user,id)
   const purchases=()=>all('SELECT id,price FROM purchases WHERE owner=?',user)
   const balance=()=>require('./budget').opening+(office?.adjustment||0)-purchases().reduce((sum,p)=>sum+p.price,0)
-  if(action==='buy'||action==='watch')return invalid
+  if(action==='buy')return invalid
+  if(action==='watch'){
+    if(!Number.isSafeInteger(id)||id<1||typeof request.enabled!=='boolean')return invalid
+    if(!request.enabled)run('DELETE FROM tracked WHERE owner=? AND id=?',user,id)
+    else{
+      if(!get('SELECT 1 FROM auctions WHERE id=? AND seller<>? AND closed IS NULL AND ends>?',id,user,now))return {error:9}
+      if(!get('SELECT 1 FROM tracked WHERE owner=? AND id=?',user,id)){
+        if(get('SELECT count(*) n FROM tracked WHERE owner=?',user).n>=30)return {error:4}
+        run('INSERT INTO tracked VALUES(?,?)',user,id)
+      }
+    }
+  }
   if(action==='createCup'){
     if(typeof request.title!=='string'||!request.title.trim()||request.title.length>40)return invalid
     const cup=run('INSERT INTO cups(host,name) VALUES(?,?)',user,request.title.trim()).lastInsertRowid

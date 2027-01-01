@@ -312,10 +312,10 @@ function range20(k,i,q){
 }
 function exchange(watched){
  const q=marketDraft363||query18||{ranges:[...skillKeys.map(()=>[0,25]),[0,25],[15,50]],max:''}
- const list=available18().filter(p=>watched?p.myBid||p.seller===data.user:matches18(p))
- const pages=Math.ceil(list.length/12)
+ const list=available18().filter(p=>watched?p.myBid||p.seller===data.user||data.perks.watched.includes(p.id):matches18(p))
+ const perPage=watched?8:10,pages=Math.ceil(list.length/perPage)
  marketPage34=Math.max(0,Math.min(marketPage34,pages-1))
- const results=list.length?'<div class="market35">'+list.slice(marketPage34*12,marketPage34*12+12).map(marketCard35).join('')+'</div>'+(pages>1?pager34('marketPage34',pages,(marketPage34+1)+' / '+pages):''):''
+ const results=list.length?'<div class="market35">'+list.slice(marketPage34*perPage,(marketPage34+1)*perPage).map(marketCard35).join('')+'</div>'+(pages>1?pager34('marketPage34',pages,(marketPage34+1)+' / '+pages):''):''
  const filters=`<form class="filters18" oninput="marketDraft363=marketQuery363(this)" onsubmit="searchMarket(event)">
  <div class="skills18">${[...skillKeys,'xp34','age'].map((k,i)=>range20(k,i,q)).join('')}</div>
  <div class="price18">
@@ -324,7 +324,7 @@ function exchange(watched){
  const tools=watched?'':`<button onclick="filters236=!filters236;render()">${icon(2)} ${tr('search18')} ${filters236?'▴':'▾'}</button>
  ${query18&&!filters236?`<button onclick="resetMarket363();render()">${tr('clear18')}</button>`:''}`
  const title=watched?t(19):tr(query18?'found18':'listed18')
- return `<div class="tools"><strong>${title} · ${list.length}</strong>${tools}<button onclick="${watched?'go(3)':'go(0,19)'}">${watched?t(3):t(19)} →</button></div>
+ return `<div class="tools"><strong>${title} · ${list.length}</strong>${watched&&data.club.premium?`<small class="saved377">★ ${data.perks.watched.length} / 30</small>`:''}${tools}<button onclick="${watched?'go(3)':'go(0,19)'}">${watched?t(3):t(19)} →</button></div>
  ${!watched&&filters236?filters:''}${results||row(t(52))}`
 }
 function searchMarket(e){
@@ -366,7 +366,9 @@ function marketCard35(item){
  <button class="profile35" onclick="${open}">
  <span class="identity37"><span class="face">${portrait(p.face||p.id,p.num,true,null,'market'+item.id,null,p)}</span>
  <span class="name126"><strong>${esc(p.name)}</strong><small>${position(p)} · ${ageText(p.age)}</small></span><span class="traits126">${specialtyBadge({specialty})}<b class="overall126" title="${tr('total')}">${p.total}</b></span></span>
- <span class="rating364">${starMedal348(star342(p),tr('preStars342'))}</span>
+ </button>
+ ${marketTools377(item)}
+ <button class="profile35" aria-label="${esc(p.name)}" onclick="${open}">
  <div class="attributes35">${skillKeys.map((k,i)=>stat(k,p.skills[i])).join('')}${stat('xp34',p.xp||0)}</div>
  <div class="condition35">${stat('fitness',p.fitness)}${stat('stamina',p.stamina)}</div>
  </button>

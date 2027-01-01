@@ -127,7 +127,7 @@ function sign255(){
 }
 let medalId257=0
 function medal257(p){
- const wins=data.club.playerAwards?.[p.publicId]
+ const wins=p.medals??data.club.playerAwards?.[p.publicId]
  if(!wins)return ''
  return [false,true].map(keeper=>{
   const list=wins.filter(w=>w.keeper===keeper)

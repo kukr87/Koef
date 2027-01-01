@@ -1,5 +1,8 @@
 Object.assign(dictionary,Object.fromEntries(`soon20|Скоро будет матч|Match coming soon|Match à venir|Próximo partido|Bald geht’s los|Partida em breve
 watch20|Смотреть демо-матч|Watch demo match|Voir la démo|Ver partido de prueba|Testspiel ansehen|Ver demonstração
+injury384|Травма|Injury|Blessure|Lesión|Verletzung|Lesão
+off384|Ушёл с поля|Off|Sortie|Sale|Ausgewechselt|Saiu
+on384|Вышел на поле|On|Entrée|Entra|Eingewechselt|Entrou
 subs20|Замены|Substitutions|Remplacements|Cambios|Wechsel|Substituições
 finish20|Закончили матч|Finished on the pitch|Sur le terrain à la fin|Terminaron el partido|Bei Abpfiff auf dem Feld|Terminaram em campo
 pitch20|На поле|On the pitch|Sur le terrain|En el campo|Auf dem Platz|Em campo
@@ -68,17 +71,26 @@ function speech20(game,view,quiet,pre=null){
 function substitutions75(sides,log){
  const changes=log.filter(e=>e.type==='sub'||e.type==='injury')
  if(!changes.length)return ''
- return `<section class="subs75" aria-label="${tr('subs20')}">${sides.map((s,side)=>{
-  const rows=changes.filter(e=>e.side===side).map(e=>{
-   const out=s.players[e.out],incoming=s.players[e.id]
-   const injury=e.type==='injury'?`<small><i>✚</i> ${tr('return21')} · ${e.recoveryHours?hours21(e.recoveryHours):e.weeks+' '+tr('week')}</small>`:''
-   return `<div class="sub75"><time>${clockLabel47(e.minute)}′</time>
-    ${miniPlayer(out,'off75-'+side+'-'+e.minute+'-')}
-    <div><div><b>↓</b> ${out.num} · ${esc(out.name)}</div>
-     <div><b>↑</b> ${incoming.num} · ${esc(incoming.name)}</div>${injury}</div></div>`
+ // Use the pitch order, including fixtures where the viewer manages the away side.
+ const halves=sides.map((team,side)=>{
+  const rows=changes.filter(e=>e.side===side).reverse().map((e,index)=>{
+   const hurt=e.type==='injury'
+   const recovery=e.recoveryHours?hours21(e.recoveryHours):e.weeks?e.weeks+' '+tr('week'):''
+   const player=(p,on)=>{
+    if(!p)return ''
+    const label=tr(on?'on384':'off384')
+    return `<div class="change384 ${on?'in384':'out384'}" title="${label} · ${esc(p.name)}">
+     <b aria-label="${label}">${on?'↑':'↓'}</b>${miniPlayer(p,'switch384-'+side+'-'+index+'-'+Number(on)+'-')}
+     <span>${p.num}</span><strong>${esc(p.name)}</strong></div>`
+   }
+   return `<div class="sub75${hurt?' hurt384':''}">
+    <time>${clockLabel47(e.minute)}′</time>
+    <div>${player(team.players[e.out],false)}${player(team.players[e.id],true)}
+     ${hurt?`<small>✚ ${tr('injury384')}${recovery?' · '+tr('return21')+' '+recovery:''}</small>`:''}</div></div>`
   }).join('')
-  return `<div><h4>${esc(s.name)}</h4>${rows||'<div class="noSub75">—</div>'}</div>`
- }).join('')}</section>`
+  return `<div data-side="${side}"><h4>${esc(team.name)}</h4>${rows||'<div class="noSub75">—</div>'}</div>`
+ })
+ return `<section class="subs75" aria-label="${tr('subs20')} · ${tr('injury384')}">${halves.join('')}</section>`
 }
 function changes20(view,end=false){
  const changes=view.log.filter(e=>e.type==='sub'||e.type==='injury')

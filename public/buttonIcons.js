@@ -36,7 +36,7 @@
   const old=b.querySelector(':scope > .actionGlyph')
   const label=b.textContent.trim().toLowerCase()
   if(!/[\p{L}]/u.test(label)||b.querySelector('svg:not(.actionGlyph),img,canvas,.icon')||
-    b.matches('.logo,.houseAd,.tile189,.token16,[data-place],[draggable],.award,.badge132,.roster button,.drillTabs button,.paper181 button,[style*="background"]')){
+    b.matches('.profile35,.logo,.houseAd,.tile189,.token16,[data-place],[draggable],.award,.badge132,.roster button,.drillTabs button,.paper181 button,[style*="background"]')){
    old?.remove()
    return
   }

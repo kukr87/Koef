@@ -120,6 +120,13 @@ function match(db,me,round,at,side,crew,weather,sideFans){
   return game
  }
  const manager=db.prepare('SELECT owner FROM leagueSeats WHERE country=? AND slot=?').get(me.country,other)
+ // A vacant seat is a bot. An occupied seat without a coach cannot field a team.
+ const otherReady=!manager||require('./contracts').hasCoach(db,manager.owner,at-7200000)
+ if(!side||!otherReady){
+  const score=[side?3:0,otherReady?3:0]
+  db.prepare('INSERT OR IGNORE INTO leagueGames(country,division,season,round,home,score,finish) VALUES(?,?,?,?,?,?,?)').run(...key,JSON.stringify(home?score.slice().reverse():score),at)
+  return {forfeit:true,score}
+ }
  const engine=require('./public/engine')
  const rival=manager&&require('./fixtures').lineup(db,manager.owner,at-7200000,'league-'+me.season+'-'+round)
  const sides=[side,rival||engine.rival(index)]

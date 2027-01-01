@@ -76,6 +76,7 @@ function lineup(db,name,at,fixture='friendly-'+at,excluded=[]){
  const origin=db.prepare('SELECT kickoff FROM calendar WHERE season=8').get()
  if(origin)require('./transferSpirit').update(db,name,state,calendar(origin.kickoff,at),at)
  const contracts=require('./contracts').active(db,name,at)
+ if(fixture!=='public-rating'&&!contracts.some(c=>c.job===5))return null
  const staff=require('./contracts').levels(contracts)
  const type=fixture.split('-')[0]
  require('./pyramid').previousLeague(db,name,at,state)
@@ -175,7 +176,7 @@ function manage(db,user,request,now,bot){
 module.exports={orderWindow,freeSlot,homeColor,awayColor,lineup,zoneOf,setup,manage,settle,calendar,week,season,duration}
 
 // Only qualified fixtures count toward the three upcoming matches.
-function orderWindow(db,user,now,cal){
+function orderWindow(db,user,now,cal,starts={}){
  const state=JSON.parse(db.prepare('SELECT state FROM coaching WHERE owner=?').get(user)?.state||'{}')
  const games=cal.rounds.filter(g=>cal.restart||cal.number!==8||g.round>=13)
  if(!state.eliminated?.[cal.number]){
@@ -200,6 +201,7 @@ function orderWindow(db,user,now,cal){
  for(const g of next){
   if(g.deadline<=now)continue
   const type=g.round?'league':g.cup?'cup':null
+  starts[g.fixture]=g.at
   options[g.fixture]=type&&next.find(m=>g.round?m.round:m.cup)===g?state.bans?.[type]||[]:[]
  }
  return options

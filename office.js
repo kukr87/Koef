@@ -79,6 +79,7 @@ function office(db,user,request,now,bot=false,account={net:0,held:0,trades:[]}){
    profile.country=country;profile.region=region
    paymentAt=seasonContracts(db,profile)
  }
+ deals.payroll(db,user,now)
  const contracts=deals.active(db,user,now)
  const grades=deals.levels(contracts).map(n=>n||1)
  const builds=all('SELECT * FROM builds WHERE owner=? ORDER BY started')
@@ -107,7 +108,7 @@ function office(db,user,request,now,bot=false,account={net:0,held:0,trades:[]}){
  if(action==='hire'){
    const job=request.job
    const options=request.mode==='sign'&&request.candidate!==undefined
-    ?deals.candidates(user,job,profile.country,require('./people').account(db,user).staff?.[job===5?0:job+4]):null
+    ?deals.vacancy(db,user,job,profile.country,require('./people').account(db,user).staff?.[job===5?0:job+4]):null
    const failure=deals.change(db,user,request,now,spending,contracts,options)
    return failure||office(db,user,{},now,bot,account)
  }

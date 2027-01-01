@@ -10,6 +10,7 @@ function database(){
  for(let i=1;i<=16;i++)db.prepare('INSERT INTO users VALUES(?,0)').run('team'+i)
  for(const mod of ['community','coach','office','premium','auction','tournaments'])require('../'+mod).setup(db)
  for(let i=1;i<=16;i++)require('../directory').club(db,'team'+i)
+ db.exec('INSERT INTO staffDeals(owner,job,level,leader,starts,ends) SELECT name,5,1,1,0,4102444800000 FROM users')
  return db
 }
 const create={action:'newTournament',title:'League',format:'single',size:3,date:'2026-01-01',time:'14:00',days:1}
@@ -151,4 +152,17 @@ test('Three-hour rounds respect the daytime window, knockout orders and the fina
   assert.ok(read().every(g=>g.result))
   db.close()
  }
+})
+test('Private tournament checks the head coach again after orders lock',()=>{
+ const db=database()
+ enroll(db,3,'single')
+ const [first]=call(db,1).list[0].games
+ cup.tick(db,first.deadline)
+ db.prepare('UPDATE staffDeals SET ends=? WHERE owner=?').run(first.at-1,first.home)
+ cup.tick(db,first.at)
+ const sim=JSON.parse(db.prepare('SELECT events FROM tournamentGames WHERE id=?').get(first.id).events)
+ assert.equal(sim.forfeit,true)
+ assert.deepEqual(sim.score,[0,3])
+ assert.deepEqual(sim.log,[])
+ db.close()
 })

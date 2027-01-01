@@ -136,7 +136,7 @@ function mountTactics(cup){
  }
  for(const [key,g] of Object.entries(data.coach.records)){
    const m=key.match(/^(\d+)-(league|cup)(\d+)$/)
-   if(!m||!g.score||!g.lineup)continue
+   if(!m||g.forfeit||!g.score||!g.lineup)continue
    const fixture=m[2]+'-'+m[1]+'-'+m[3]
    const label=(g.index?t(13)+' · '+roundName(+m[3]):t(33)+' '+m[3]+' · '+esc(team127(g.opponent)))+' · '+g.score.join(' : ')
    past.set(fixture,{at:g.at-7200000,label,plan:g.plan||data.orders[fixture]||g})
@@ -343,6 +343,7 @@ function mountTactics(cup){
    }else if('remove' in d)team.subs.splice(+d.remove,1)
    else if('erase' in d){if(confirm(tr('delete296')))return store('removePreset');return}
    else if(b.matches('.saveLook')||'store' in d){
+     if(!('store' in d)&&!data.office.contracts.some(c=>c.job===5))return alert(tr('needCoach376'))
      if(!team.captain||!team.taker){
        attempted=true
        draw()

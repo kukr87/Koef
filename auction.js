@@ -1,6 +1,6 @@
 const TransferValue328=require('./public/transferValue328')
 const {basePlayer,playerName,playerSalary}=require('./public/progression')
-const {ageAt}=require('./public/drills')
+const {ageAt,earnedShare}=require('./public/drills')
 const duration=72*3600000, extension=180000, minimum=TransferValue328.minimum
 const directory=require('./directory')
 function setup(db,now=require('./gameClock').now()){
@@ -56,7 +56,7 @@ function finance(db,user){
  const shares=db.prepare('SELECT lot,amount,ends,playerName FROM transferShares JOIN auctions ON lot=id WHERE owner=? AND closed=1').all(user)
  return {trades,shares,held,net:shares.reduce((sum,r)=>sum+r.amount,0)+trades.reduce((sum,t)=>sum+(t.leader===user?-t.price:t.price),0)-held}
 }
-function readTeam(db,owner,now){
+function readTeam(db,owner,now,training=false){
  const rows=db.prepare('SELECT * FROM squad WHERE owner=?').all(owner)
  const initial=recruits(db,owner)
  const state=JSON.parse(db.prepare('SELECT state FROM coaching WHERE owner=?').get(owner)?.state||'{}')
@@ -71,10 +71,18 @@ function readTeam(db,owner,now){
    const {age,days}=ageAt(p,state.start?.[id]??now,now)
    const boosts=gains.filter(b=>b.id===id)
    const skills=p.skills.map((v,i)=>v-(state.loss?.[id+'-'+i]||0)+boosts.filter(b=>b.skill===i).length)
+   // A player's local ID changes on transfer. Carry completed training as fractions,
+   // independent of the seller's coach speed and of uncredited match minutes.
+   const trainingShare=training?skills.map((level,k)=>{
+       const key=id+'-'+k
+       if(level>=25)return 0
+       if(state.progress?.[key]==null)return p.trainingShare?.[k]||0
+       return earnedShare(state,key,age,level)
+     }):null
    const gained=(p.gains||0)+boosts.length
    const xp=state.xp?.[id]??p.xp??0
    team.set(id,{id,num,injured:injured.has(id),specialty:p.specialty===undefined?require('./public/progression').specialtyFor(p.face||id,p.role):p.specialty,face:p.face||id,name:p.name||playerName(id),age,days,role:p.role,temper:p.temper,
-     xp,fitness:Math.min(25,p.fitness+(state.form?.[id]||0)),stamina:state.stamina?.[id]??p.stamina,
+     ...(training?{trainingShare}:{}),xp,fitness:Math.min(25,p.fitness+(state.form?.[id]||0)),stamina:state.stamina?.[id]??p.stamina,
      skills,total:skills.reduce((a,b)=>a+b,0),gains:gained,pay:playerSalary({skills,xp})})
  }
  return team
@@ -122,9 +130,10 @@ function settle(db,now){
      const {id,seller,player,leader,ends,price}=lot
      if(ends>now)continue
      if(!db.prepare('UPDATE auctions SET closed=0 WHERE id=? AND closed IS NULL').run(id).changes)continue
+     db.prepare('DELETE FROM tracked WHERE id=?').run(id)
      db.prepare('UPDATE squad SET listed=0 WHERE owner=? AND id=?').run(seller,player)
      if(!leader||leader===seller||readTeam(db,leader,ends).size>=require('./rosterLimit').limit)continue
-     const p=readTeam(db,seller,ends).get(player)
+     const p=readTeam(db,seller,ends,true).get(player)
      if(!p)continue
      const used=new Set([...readTeam(db,leader,ends).values()].map(p=>p.num))
      let num=1
@@ -206,7 +215,7 @@ function view(db,user,manager,now){
  const cache=new Map()
  function team(name){
    if(!cache.has(name)){
-     const roster=readTeam(db,name,now)
+     const roster=readTeam(db,name,now,true)
      directory.register(db,name,roster)
      cache.set(name,roster)
    }

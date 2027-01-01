@@ -1,5 +1,18 @@
+function retire375(uid,button,name=roster().find(p=>p.publicId===uid)?.name){
+ const question=[
+  'Завершить карьеру и добавить в зал славы? Игрок навсегда покинет состав. Форма, статистика и награды сохранятся.',
+  'Retire this player permanently and induct him into the Hall of Fame? His kit, stats and awards will be saved.',
+  'Retraite définitive et entrée au Hall des légendes ? Maillot, statistiques et trophées seront conservés.',
+  '¿Retirar definitivamente al jugador e incluirlo en el Salón de la fama? Se guardarán su equipación, estadísticas y premios.',
+  'Karriere endgültig beenden und in die Ruhmeshalle aufnehmen? Trikot, Statistiken und Titel bleiben erhalten.',
+  'Encerrar a carreira definitivamente e incluir no Hall da fama? Equipamento, estatísticas e troféus serão guardados.'
+ ]
+ if(!name||button.disabled||!confirm(name+'\n\n'+question[lang]))return
+ button.disabled=true
+ api('retire375',{uid,confirmed:true}).finally(()=>button.disabled=false)
+}
 const hallText359=[
- 'Зал славы|Открыть|Выйти|Образец|За клуб|Матчи|Голы|Передачи|Сейвы|Минуты|Добавить в зал|Пока нет завершивших карьеру игроков|Потяните для обзора|Не удалось открыть зал',
+ 'Зал славы|Открыть|Выйти|Образец|За клуб|Матчи|Голы|Передачи|Сейвы|Минуты|В зал славы|Пока нет завершивших карьеру игроков|Потяните для обзора|Не удалось открыть зал',
  'Hall of Fame|Enter|Exit|Demo|For the club|Games|Goals|Assists|Saves|Minutes|Induct|No retired players yet|Drag to look around|Could not open the hall',
  'Hall des légendes|Entrer|Sortir|Exemple|Pour le club|Matchs|Buts|Passes|Arrêts|Minutes|Ajouter|Aucun retraité|Glissez pour regarder|Ouverture impossible',
  'Salón de la fama|Entrar|Salir|Ejemplo|Con el club|Partidos|Goles|Asistencias|Paradas|Minutos|Añadir|Sin retirados|Arrastra para mirar|No se ha podido abrir',
@@ -18,7 +31,7 @@ function hallEntry359(){
  ${enabled?'<club-hall>…</club-hall>':`<p>${tr('locked')}</p>`}</article>`
 }
 function trophies360(p){
- if(p.demo)return p.awards
+ if(p.awards)return p.awards
  return earned().filter(([year,tier])=>year&&p.played.some(g=>g.season===year&&g.competition===(tier?'league':'cup')))
 }
 customElements.define('club-hall',class extends HTMLElement{
@@ -26,9 +39,9 @@ customElements.define('club-hall',class extends HTMLElement{
   this.owner=data.user
   this.load()
  }
- async load(add){
+ async load(){
   try{
-   const res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'hall359',add})})
+   const res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'hall359'})})
    const info=await res.json()
    if(!this.isConnected||data.user!==this.owner)return
    if(!res.ok||!info.members)throw Error()
@@ -41,7 +54,7 @@ customElements.define('club-hall',class extends HTMLElement{
  }
  legend(p,index){
   const labels=hallText359[lang]
-  const art=portrait(p.face,p.num,false,null,'hall359_'+index,shirt45({name:teams[0]},p.role),p)
+  const art=portrait(p.face,p.num,false,null,'hall359_'+index,p.kit||shirt45({name:teams[0]},p.role),p)
   const stats=[['games',5],p.role===0?['saves',8]:['goals',6],['assists',7],['minutes',9]]
   const awards=trophies360(p)
   return `<div class="legend360">
@@ -50,7 +63,7 @@ customElements.define('club-hall',class extends HTMLElement{
     <small>${esc(position(p))}</small>
     <h3>${esc(p.name)}</h3>
     <div class="stats360">${stats.map(([key,label])=>`<span><b>${p[key]}</b>${labels[label]}</span>`).join('')}</div>
-    <strong>${tr('awards')} · ${awards.length}</strong>
+    <strong>${tr('awards')} · ${awards.length+(p.medals?.length||0)}</strong>${medal257(p)}
     <div class="cups360">${awards.map(([year,tier],i)=>trophy([year,tier],'hall'+index+'_'+i)).join('')}</div>
    </div></div>`
  }
@@ -72,6 +85,9 @@ customElements.define('club-hall',class extends HTMLElement{
    this.querySelectorAll('.turn360 button')[i].focus({preventScroll:true})
   })
   const add=this.querySelector('.add360 button')
-  if(add)add.onclick=()=>{add.disabled=true;this.load(Number(this.querySelector('select').value))}
+  if(add)add.onclick=()=>{
+   const uid=Number(this.querySelector('select').value)
+   retire375(uid,add,candidates.find(c=>c.uid===uid)?.name)
+  }
  }
 })

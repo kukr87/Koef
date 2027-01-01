@@ -46,3 +46,10 @@
 .candidates220 button{display:grid;justify-items:center;gap:12px;align-content:start;padding:14px 8px;border-radius:12px;background:radial-gradient(ellipse at top,#423928,#161617);border:1px solid #685536;color:white;overflow-wrap:anywhere}
 .candidates220 button:is(:hover,:focus-visible){border-color:#ffd275;color:#ffdb84}
 .candidates220 .portrait{width:100%;max-width:155px;border-bottom:1px solid #be9956}
+
+.actions376{display:grid;gap:5px}
+.staff113 .actions376 button{grid-column:1;justify-content:center;justify-self:stretch;padding:7px 10px}
+.staff113 .actions376 button:last-child:not(:hover){background:transparent;border-color:#ffffff20;color:#ccc}
+@container(max-width:470px){.actions376{grid-column:2;display:flex;flex-wrap:wrap}}
+
+.vacancy378{display:block;margin:4px 0 0;color:#b8ae9e;font-size:11px;font-weight:500}.candidates220 .vacancy378{color:#ffda80;margin:0}

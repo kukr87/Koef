@@ -23,10 +23,13 @@ function community(db,user,premium,bot,request,now,chatKey='#league',visitor=nul
   const invalid={error:1}
   const kickoff=get('SELECT kickoff FROM calendar WHERE season=8').kickoff
   const fixture=request.fixture||(request.cup?'cup-8-64':'league-8-13')
+  if(action==='order'&&!require('./contracts').hasCoach(db,user,now))return {error:12}
   if(action==='order'&&get('SELECT 1 FROM calendar WHERE season=9')){
     const f=require('./fixtures'),cal=f.calendar(kickoff,now,f.zoneOf(db,user))
-    const window=f.orderWindow(db,user,now,cal)
+    const starts={}
+    const window=f.orderWindow(db,user,now,cal,starts)
     if(!request.fixture||!Object.hasOwn(window,fixture)||!Array.isArray(lineup)||!Array.isArray(request.bench??[]))return invalid
+    if(!require('./contracts').hasCoach(db,user,starts[fixture]))return {error:12}
     if([...lineup,...(request.bench||[])].some(id=>window[fixture].includes(id)))return invalid
     if(typeof fixture==='string'&&fixture.startsWith('private-')){
       if(!Array.isArray(lineup)||!Array.isArray(request.bench)||!require('./tournaments').canOrder(db,user,fixture,now,[...lineup,...request.bench]))return invalid

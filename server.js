@@ -262,16 +262,17 @@ if(action==='redeem'){
    db.exec('COMMIT')
  }catch(e){db.exec('ROLLBACK');throw e}
 }
-if(['buy','bid','watch'].includes(action))return send({error:1})
+if(['buy','bid'].includes(action))return send({error:1})
 const keepingPlayer=action==='raise'&&Number.isSafeInteger(request.id)&&get('SELECT 1 FROM auctions WHERE id=? AND seller=? AND closed IS NULL',request.id,user)
 if(!keepingPlayer&&['signYouth','raise','restore128'].includes(action)&&auction.readTeam(db,user,now).size+get('SELECT count(*) n FROM auctions WHERE leader=? AND seller<>leader AND closed IS NULL',user).n>=rosterLimit.limit)return send({error:11})
 const premium=(identity()?.premiumUntil||0)>gameClock.now()
 if(action==='committee'&&!premium){res.statusCode=403;return send({error:1})}
 const bot=premiumTools.control(db,user,premium)
-if(bot&&['boost','train','list','raise','delist','release','number','kit','crest','club','academyPick','academyDecline','joinCup','createCup'].includes(action))return send({error:1})
-if(action==='hall359'){
+if(bot&&['watch','boost','train','list','raise','delist','release','number','kit','crest','club','academyPick','academyDecline','joinCup','createCup'].includes(action))return send({error:1})
+if(action==='hall359'||action==='retire375'){
  if(!premium||bot){res.statusCode=403;return send({error:1})}
- return send(hall.read(db,user,now,request.add))
+ if(action==='hall359')return send(request.add===undefined?hall.read(db,user,now):{error:1})
+ if(request.confirmed!==true)return send({error:1})
 }
 if(action==='stadiumStyle'){
  if(!premium||bot||!require('./decor').valid(request.decor))return send({error:1})
@@ -375,10 +376,10 @@ office.staffOptions=Array.from({length:6},(_,job)=>{
  const contract=office.contracts.find(c=>c.job===job)
  const index=job===5?0:job+4
  if(contract?.person){
-  contract.person=JSON.parse(contract.person)
+  contract.person=require('./staffNames').normalize(JSON.parse(contract.person),office.country)
   if(club.staff)club.staff[index]=contract.person
  }
- return contract?null:require('./contracts').candidates(user,job,office.country,club.staff?.[index])
+ return contract?null:require('./contracts').vacancy(db,user,job,office.country,club.staff?.[index])
 })
 const head109=office.contracts.find(c=>c.job===5)
 Object.assign(coach,{level:head109?.level||1,leadership:head109?.leader||1,temper:head109?.temper??null})
@@ -525,6 +526,17 @@ club.captainUsed=slots.some(s=>s.captain)
 club.styleUsed=club.tattooUsed&&club.captainUsed
 club.styles=life.styles(db,user)
 club.playerAwards=require('./nominations').awards(db,schedule,now)
+if(action==='retire375'){
+ if(coach.live||schedule.games?.some(g=>g.live))return send({denied:'Завершить карьеру можно после матча.'})
+ const awards=office.leagueArchive.filter(a=>a.table[0]?.id===0&&a.table[0].tier).map(a=>[a.season,a.table[0].tier])
+ if(schedule.rounds.at(-1).at+7200000<=now&&require('./public/competition').leagueData(8,schedule,coach.scores).table[0].id===0)
+  awards.unshift([schedule.number,office.sponsor.division])
+ for(const season of office.cupWins)awards.push([season,0])
+ const {design,title,shield,letter}=club
+ const kit={club:0,color:club.colors?.[0]||'#135fee',pattern:club.patterns[0],sponsor:office.sponsor.brand,crest228:{design,title,shield,letter}}
+ if(!hall.retire(db,user,now,request.uid,kit,awards,club.playerAwards[request.uid]||[]))
+  return send({denied:'Игрок недоступен. Проверьте состав и действующие торги.'})
+}
 if(request.nominees255)office.nominees=require('./nominations').read(db,schedule,now)
 world89.snapshot(db,schedule,now)
 Object.assign(office.world,world89.summary(db,user))

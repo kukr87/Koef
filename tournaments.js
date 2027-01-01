@@ -122,13 +122,19 @@ function complete(g,sim){
 function tick(db,now){
  // Catch up in chronological order after sleep, including newly opened playoffs.
  while(true){
-  const g=db.prepare('SELECT * FROM tournamentGames WHERE result IS NULL AND at<=? AND ((events IS NULL AND deadline<=?) OR at<=?) ORDER BY at,id LIMIT 1').get(now+lock,now,now-duration)
+  const g=db.prepare('SELECT * FROM tournamentGames WHERE result IS NULL AND at<=? AND ((events IS NULL AND deadline<=?) OR (at<=? AND json_extract(events, \'$.coachChecked\') IS NULL) OR at<=?) ORDER BY at,id LIMIT 1').get(now+lock,now,now,now-duration)
   if(!g)return
   db.exec('SAVEPOINT tournamentTick')
   try{
-   const sim=g.events?JSON.parse(g.events):freeze(db,g)
+   let sim=g.events?JSON.parse(g.events):freeze(db,g)
+   // Lineups lock one hour early. Staff can still leave before kickoff.
+   if(now>=g.at&&!sim.coachChecked){
+    const ready=[g.home,g.away].map(owner=>require('./contracts').hasCoach(db,owner,g.at))
+    if(!ready.every(Boolean))sim={score:ready.map(ok=>ok?3:0),log:[],end:90,forfeit:true}
+    sim.coachChecked=true
+   }
    if(!sim.final)sim.final=complete(g,sim)
-   if(!g.events)db.prepare('UPDATE tournamentGames SET events=? WHERE id=?').run(JSON.stringify(sim),g.id)
+   db.prepare('UPDATE tournamentGames SET events=? WHERE id=?').run(JSON.stringify(sim),g.id)
    if(now>=g.at+duration){
     db.prepare('UPDATE tournamentGames SET result=? WHERE id=?').run(JSON.stringify(sim.final),g.id)
     advance(db,db.prepare('SELECT * FROM tournaments WHERE id=?').get(g.cup))

@@ -108,7 +108,7 @@ function weeklyCredits(minutes,saturday){
  const tue=creditedMinutes(minutes),sat=creditedMinutes(saturday)
  return [tue,leagueCredit(tue,sat)]
 }
-function projectGrowth({age,days,level,target,minutes,saturday,prior=0,banked=0,now=0,trainer,leader,assistant,intensity,next,tick,zone="UTC",progress=0}){
+function projectGrowth({age,days,level,target,minutes,saturday,coachDecline=()=>0,prior=0,banked=0,now=0,trainer,leader,assistant,intensity,next,tick,zone="UTC",progress=0}){
  const credits=weeklyCredits(minutes,saturday)
  const full=trainingPoints(intensity,assistant)
  const gains=[]
@@ -126,15 +126,17 @@ function projectGrowth({age,days,level,target,minutes,saturday,prior=0,banked=0,
      const sat=localInstant(wall-dayMS-3*3600000,zone)
      minutesThisWeek=banked+(now<=tue?credits[0]:0)+(now<=sat?leagueCredit(now<=tue?credits[0]:prior,creditedMinutes(saturday)):0)
    }
-   let points=progress*workload(current.age,level,trainer,leader)+full*minutesThisWeek/90
+   const loss=coachDecline(at)
+   const required=()=>workload(current.age,level,Math.max(1,trainer-loss),Math.max(1,leader-loss))
+   let points=progress*required()+full*minutesThisWeek/90
    while(level<target){
-     const need=workload(current.age,level,trainer,leader)
+     const need=required()
      if(points<need-1e-8)break
      points=Math.max(0,points-need)
      level++
      gains.push({level,at,sessions,...current})
    }
-   progress=points/workload(current.age,level,trainer,leader)
+   progress=points/required()
  }
  return gains
 }

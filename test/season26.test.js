@@ -28,6 +28,7 @@ test('15 weeks with 30 league rounds and one confirmed friendly per free Thursda
  for(const mod of ['community','coach','office','premium','auction'])require('../'+mod).setup(db)
  db.prepare('UPDATE calendar SET kickoff=?').run(thu)
  fixtures.setup(db)
+ db.exec('INSERT INTO staffDeals(owner,job,level,leader,starts,ends) SELECT name,5,1,1,0,4102444800000 FROM users')
  const now=thu-5*dayMS,at=thu
  const act=(user,action,more={})=>fixtures.manage(db,user,{action,...more},now,false)
  assert.ok(act('a','invite26',{guest:'b',at:thu+5*dayMS}).error)

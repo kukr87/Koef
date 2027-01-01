@@ -2,12 +2,34 @@ const staffTerm109=119*86400000
 function price109(job,level,leader=1){
  return job===5?100000*level**2+25000*leader**2:50000*level**2
 }
-function release109(c,now){
- return Math.ceil(price109(c.job,c.level,c.leader)*.4*Math.max(0,c.ends-now)/staffTerm109)
+// Round cumulative wages so all 17 instalments sum to the exact season price.
+function weekly383(annual,index=0){
+ return Math.round(annual*(index+1)/17)-Math.round(annual*index/17)
 }
-if(typeof module!=='undefined')module.exports={staffTerm109,price109,release109}
+function release109(c){
+ return Math.round(c.paid/5)
+}
+function coachLoss382(starts,at){
+ return Math.max(0,Math.floor((at-starts)/staffTerm109)-2)
+}
+function staffForecast382(head){
+ return at=>head?.nextLoss&&at>=head.nextLoss?1+Math.floor((at-head.nextLoss)/staffTerm109):0
+}
+function nextLoss382(c,at){
+ return c.starts+(3+coachLoss382(c.starts,at))*staffTerm109
+}
+if(typeof module!=='undefined')module.exports={weekly383,staffTerm109,price109,release109,coachLoss382,nextLoss382}
 if(typeof dictionary!=='undefined')Object.assign(dictionary,{
- fee109:['Компенсация при расторжении — 40% стоимости оставшегося срока.','Early termination costs 40% of the remaining term.','Résiliation anticipée · 40 % du solde','Rescisión · 40 % del plazo restante','Kündigung · 40 % der Restlaufzeit','Rescisão · 40% do período restante'],
+ needCoach376:['Указания не сохранены. Для матча нужен главный тренер с действующим контрактом. Подпишите его в разделе «Персонал».','Orders not saved. Hire a head coach under Staff with a contract covering the match.','Consignes non enregistrées. Engagez un entraîneur principal sous contrat pour le match dans Personnel.','Instrucciones sin guardar. Contrata a un entrenador principal para el partido en Personal.','Anweisungen nicht gespeichert. Verpflichte unter Personal einen Cheftrainer mit gültigem Vertrag für das Spiel.','Instruções não guardadas. Contrate um treinador principal para o jogo em Pessoal.'],
+ prior378:['Из вашего штаба','Former staff','Ancien du club','Ya trabajó en el club','Ehemaliger Mitarbeiter','Já trabalhou no clube'],
+ renew376:['Продлить','Extend','Prolonger','Renovar','Verlängern','Renovar'],
+ paid383:['Уже оплачено','Paid to date','Déjà payé','Ya pagado','Bereits bezahlt','Já pago'],
+ extend383:['Ещё один сезон · оплата по неделям','One more season · paid weekly','Une saison de plus · paiement hebdomadaire','Una temporada más · pago semanal','Eine weitere Saison · wöchentliche Zahlung','Mais uma época · pagamento semanal'],
+ staffExit34:['Компенсация за увольнение','Dismissal fee','Indemnité de départ','Indemnización','Abfindung','Indemnização'],
+ fee109:['При увольнении спишется только 20% от уже оплаченной суммы с учётом продлений.','Dismissal costs 20% of the amount already paid, including extensions.','Le départ coûte 20 % des sommes versées, prolongations comprises.','El despido cuesta el 20 % de lo pagado, incluidas las renovaciones.','Entlassung kostet 20 % der bisherigen Zahlungen inklusive Verlängerungen.','A dispensa custa 20% do valor pago, incluindo renovações.'],
+ permanent382:['Бессрочно','Permanent','Durée indéterminée','Indefinido','Unbefristet','Sem prazo'],
+ decline382:['После 3 сезонов уровень и лидерство снижаются на 1 каждый сезон, минимум 1.','After 3 seasons, level and leadership drop by 1 each season to a minimum of 1.','Après 3 saisons, niveau et leadership baissent de 1 par saison, minimum 1.','Tras 3 temporadas, nivel y liderazgo bajan 1 por temporada, mínimo 1.','Nach 3 Saisons sinken Stufe und Führung pro Saison um 1, mindestens auf 1.','Após 3 épocas, nível e liderança descem 1 por época, mínimo 1.'],
+ nextLoss382:['Следующее снижение','Next decline','Prochaine baisse','Próxima reducción','Nächster Rückgang','Próxima redução'],
  duration109:['Срок в сезонах','Seasons','Saisons','Temporadas','Spielzeiten','Temporadas'],
  staff34:['Контракты штаба','Staff contracts','Contrats','Contratos','Verträge','Contratos'],
  sign109:['Подписать','Hire','Engager','Contratar','Einstellen','Contratar'],
@@ -33,43 +55,47 @@ function staffPage(){
  const stat=(label,value)=>`<span>${label} <b>${value}</b></span>`
  function slot(job){
   const {main,name,role,c,face}=person113(job)
-  if(!c)return `<section class="staff113 vacant220" data-job="${job}"><strong>${role}</strong>
+  if(!c)return `<section class="staff113 vacant220" data-job="${job}"><strong>${role}<small class="vacancy378">${tr("vacant113")}</small></strong>
    ${main||o.members.length<3?`<button type="button" onclick="choose220(${job})">${tr('sign109')}</button>`:''}</section>`
   const years=Math.round((c.ends-c.starts)/staffTerm109)
   const {level,leader}=c
   return `<section class="staff113 ${main?'chief113':''}" data-job="${job}">
    ${face}<div class="bio113"><small>${role}</small><strong>${name}</strong>
-   <div class="stats113">${stat(tr('coachLvl'),level+'/5')}${main?stat(tr('leader'),leader+'/10'):''}${stat(tr('duration109'),years)}</div>
-   <div class="status113"> ${'✓ '+tr('until109')+' '+date26(c.ends)+(main?' · '+terms('temperaments')[c.temper]:'')}</div></div>
-   <button type="button" onclick="dismiss133(${job})" title="${tr('fee109')}">${tr('release109')}</button></section>`
+   <div class="stats113">${stat(tr('coachLvl'),level+'/5')}${main?stat(tr('leader'),leader+'/10'):''}${main?'':stat(tr('duration109'),years)}</div>
+   <div class="stats113">${stat(tr('weeklyPay341'),priceT(c.weekly))}${stat(tr('paid383'),priceT(c.paid))}</div>
+   <div class="status113"> ${main?[tr('permanent382'),terms('temperaments')[c.temper]].filter(Boolean).join(' · '):'✓ '+tr('until109')+' '+date26(c.ends)}
+   ${c.nextPay&&c.nextPay<c.ends?"<br>"+tr("payment18")+" · "+date26(c.nextPay):""}
+   ${main&&c.nextLoss?'<br>'+tr('nextLoss382')+' · '+date26(c.nextLoss):''}</div></div>
+   <div class="actions376">${main?'':`<button type="button" onclick="renew376(${job})">${tr("renew376")}</button>`}<button type="button" onclick="dismiss133(${job})" title="${tr('fee109')}">${tr('release109')}</button></div></section>`
  }
  const hired=new Set(o.contracts.map(c=>c.job))
  const jobs=staff18.map((_,i)=>i).sort((a,b)=>Number(hired.has(b))-Number(hired.has(a)))
- return `<div class="list113">${hired.has(5)?slot(5):''}<div class="limit113">${tr('staffLimit')}<b>${o.members.length}/3</b></div>${jobs.map(slot).join('')}${hired.has(5)?'':slot(5)}</div>`
+ return `<div class="list113">${slot(5)}<div class="limit113">${tr('staffLimit')}<b>${o.members.length}/3</b></div>${jobs.map(slot).join('')}</div>`
 }
 function choose220(job){
  const {main,c,role}=person113(job)
  const options=data.office.staffOptions?.[job]
  if(c||!options||(!main&&data.office.members.length>=3))return
  popup(role,`<div class="candidates220">${options.map((p,i)=>`<button type="button" onclick="this.closest('dialog').close();edit113(${job},${i})">
- ${portrait(p.id,0,false,p.look,'candidate'+job+'_'+i,null,{headCoach:main})}<strong>${esc(p.name)}</strong></button>`).join('')}</div>`)
+ ${portrait(p.id,0,false,p.look,'candidate'+job+'_'+i,null,{headCoach:main})}<strong>${esc(p.name)}</strong>${p.prior?`<small class="vacancy378">${tr("prior378")}</small>`:""}</button>`).join('')}</div>`)
 }
 function edit113(job,candidate){
  const {main,c,role}=person113(job)
- const selected=data.office.staffOptions[job][candidate]
+ const selected=data.office.staffOptions[job]?.[candidate]
+ if(!selected)return alert(tr("changed22"))
  if(c||!main&&data.office.members.length>=3)return
- const pick=(key,label,max)=>`<label>${label}<select name="${key}">${Array.from({length:max},(_,i)=>option16(i+1,i+1,1)).join('')}</select></label>`
- popup(role,`<form class="terms109 edit113" data-candidate="${candidate}" data-job="${job}" oninput="quote109(this)" onsubmit="event.preventDefault();hire109(this)">
+ const pick=(key,label,max)=>`<label>${label}<select name="${key}">${Array.from({length:max},(_,i)=>option16(i+1,i+1,selected.prior?.[key]||1)).join('')}</select></label>`
+ popup(role,`<form class="terms109 edit113" data-person="${selected.id}" data-candidate="${candidate}" data-job="${job}" oninput="quote109(this)" onsubmit="event.preventDefault();hire109(this)">
  <strong>${esc(selected.name)}</strong>
  ${pick('level',tr('coachLvl'),5)+(main?pick('leader',tr('leader'),10):'')}
- <small data-effect>${main?tr('temper')+' · '+tr('hidden109'):staffEffect21(job,1)}</small>
- ${pick('years',tr('duration109'),3)}
- <button class="action18">${tr('sign109')} · <span data-fee>${priceT(price109(job,1,1))}</span></button></form>`)
+ <small data-effect>${main?tr('temper')+' · '+(terms('temperaments')[selected.prior?.temper]??tr('hidden109')):staffEffect21(job,selected.prior?.level||1)}</small>
+ ${main?'<small>'+tr('permanent382')+' · '+tr('decline382')+'</small>':'<small>'+tr('duration109')+' · 1</small>'}
+ <button class="action18">${tr('sign109')} · ${tr('weeklyPay341')} · <span data-fee>${priceT(weekly383(price109(job,selected.prior?.level||1,selected.prior?.leader||1)))}</span></button></form>`)
 }
 function quote109(form){
  const job=+form.dataset.job,f=form.elements
- const level=+f.level.value,leader=+(f.leader?.value||1),years=+f.years.value
- const amount=price109(job,level,leader)*years
+ const level=+f.level.value,leader=+(f.leader?.value||1),years=1
+ const amount=weekly383(price109(job,level,leader))
  form.querySelector('[data-fee]').innerHTML=priceT(amount)
  if(job!==5)form.querySelector('[data-effect]').innerHTML=staffEffect21(job,level)
  return {job,level,leader,years,amount}
@@ -77,13 +103,21 @@ function quote109(form){
 function hire109(form){
  const {job,level,leader,years,amount}=quote109(form)
  const candidate=Number(form.dataset.candidate)
- if(confirm(tr('sign109')+' · '+data.office.staffOptions[job][candidate].name+' · '+currencyText(amount)+'?'))api('hire',{mode:'sign',job,level,leader,years,candidate})
+ if(data.office.staffOptions[job]?.[candidate]?.id!==Number(form.dataset.person))return alert(tr('changed22'))
+ if(confirm(tr('sign109')+' · '+tr('weeklyPay341')+' · '+data.office.staffOptions[job][candidate].name+' · '+currencyText(amount)+'?'))api('hire',{mode:'sign',job,level,leader,years,candidate,personId:Number(form.dataset.person)})
+}
+function renew376(job){
+ const {c,name,role}=person113(job)
+ if(!c||job===5)return
+ if(confirm(name+' · '+tr('extend383')+'\n'+tr('weeklyPay341')+' · '+currencyText(weekly383(price109(job,c.level,c.leader)))+'\n'+tr('until109')+' '+date26(c.ends+staffTerm109)+'?')){
+  api('hire',{mode:'renew',job,deal:c.id,ends:c.ends,years:1})
+ }
 }
 function dismiss133(job){
  const {c,name}=person113(job)
  if(!c)return
- const fee=release109(c,data.marketplace.now)
- if(confirm(tr('fee109')+'\n'+tr('release109')+' · '+name+' · '+currencyText(fee)+'?'))api('hire',{mode:'release',job,deal:c.id,ends:c.ends})
+ const fee=release109(c)
+ if(confirm(tr('paid383')+' · '+currencyText(c.paid)+'\n'+tr('fee109')+'\n'+tr('release109')+' · '+name+' · '+currencyText(fee)+'?'))api('hire',{mode:'release',job,deal:c.id,ends:c.ends,fee})
 }
 function poolAside109(){
  const {dates,queues,games,number}=data.schedule

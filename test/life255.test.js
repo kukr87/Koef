@@ -191,24 +191,34 @@ test('Public career resolves the player by permanent id and only returns recorde
  assert.deepEqual(career.details(db,12,2,101).map(s=>s.fee),[60000,50000])
  db.close()
 })
-test('Hall of fame accepts released players of this club only and counts official minutes for this club',()=>{
+test('Hall of fame permanently retires own players and preserves their kit, stats and earned titles',()=>{
  const db=database(),hall=require('../hall')
  try{
   hall.setup(db)
-  db.exec(`CREATE TABLE squad(owner,id,num,removed,listed);
+  db.exec(`CREATE TABLE squad(owner,id,num,removed,listed,PRIMARY KEY(owner,id));
    CREATE TABLE starterProfiles(owner,roster);
    CREATE TABLE recruits(owner,id,profile);
    INSERT INTO squad VALUES('A',1,9,1,0),('A',2,10,0,0),('A',3,3,2,0),('A',4,4,1,0);
    INSERT INTO playerRef VALUES(13,'A',2,'Active'),(14,'A',3,'Reserve'),(15,'B',4,'Sold');
    INSERT INTO playerCareerGames VALUES(12,'A','1-league1',1,20,90,2,1,0,0,0,0,5),
     (12,'B','league',1,10,40,1,0,0,0,0,0,4),(12,'A','2-cup1',2,50,90,3,0,0,0,0,0,5)`)
-  assert.deepEqual(hall.read(db,'A',30).candidates,[{uid:12,name:'John'}])
-  for(const id of [13,14,15,'12'])assert.equal(hall.read(db,'A',30,id).error,1)
-  assert.equal(hall.read(db,'B',30,12).error,1)
-  assert.equal(hall.read(db,'A',30,12).members.length,1)
-  assert.equal(hall.read(db,'A',30,12).error,1)
+  db.exec(`INSERT INTO playerRef VALUES(16,'A',5,'Starter'),(17,'A',6,'Listed');
+   INSERT INTO squad VALUES('A',6,6,0,1)`)
+  const kit={color:'#0000aa',pattern:2,crest228:{title:'United'}}
+  const retire=id=>hall.retire(db,'A',30,id,kit,[[1,2],[1,0],[2,0]],[{keeper:true}])
+  assert.deepEqual(hall.read(db,'A',30).candidates.map(c=>c.uid),[13,16,12,14])
+  for(const id of [15,17,'12'])assert.equal(retire(id),false)
+  for(const id of [13,14,16,12])assert.ok(retire(id))
+  assert.equal(retire(12),false)
+  assert.equal(db.prepare("SELECT count(*) n FROM squad WHERE owner='A' AND id IN (1,2,3,5) AND removed=1").get().n,4)
+  assert.equal(require('../rosterLimit').restore(db,'A',3,new Map()),false)
+  kit.color='#000000'
+  db.exec('DELETE FROM playerCareerGames')
+  assert.equal(hall.read(db,'A',40).members.find(m=>m.uid===13).kit.color,'#0000aa')
   const p=hall.read(db,'A',30).members[0]
   assert.deepEqual([p.num,p.games,p.goals,p.assists,p.minutes],[9,1,2,1,90])
+  assert.deepEqual(p.awards,[[1,2]])
+  assert.deepEqual(p.medals,[{keeper:true}])
   assert.deepEqual(p.played.map(r=>[r.season,r.competition]),[[1,'league']])
  }finally{db.close()}
 })

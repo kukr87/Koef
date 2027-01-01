@@ -142,6 +142,7 @@ function actions(p){
     <button onclick="list22(${p.id})">${icon(3)}${p.listed?tr('listed'):tr('offer')+(quota?' · '+quota.remaining+'/'+quota.games:'')}</button>
     <button onclick="changeShirt(${p.id},${p.num})">${icon(11)}${tr('number')}</button>
     ${styleButton255(p)}
+    ${data.club.premium&&!data.club.bot&&p.publicId?`<button class="retire375" ${p.listed?'disabled':''} onclick="retire375(${p.publicId},this)">${icon(13)}${hallText359[lang][10]}</button>`:''}
     <button ${p.listed?'disabled':''} onclick="releasePlayer(${p.id})"><svg class="icon" viewBox="0 0 24 24"><path d="M3 6H21M9 6V3H15V6M5 6L7 21H17L19 6M10 10V17M14 10V17"/></svg>${tr('release')}</button>
   </div>`
 }

@@ -60,7 +60,7 @@ function portrait(id,num,mini=false,look=null,slot="",entrance=null,person=null)
   const outfit=person?.visitorKit
   if(outfit&&!mini&&!entrance)entrance={color:outfit.colors?.[0]||outfit.kit||'#135fee',pattern:outfit.patterns?.[0],crest228:outfit,field228:true,club:0}
   const shirtColor=outfit?.colors?.[0]||outfit?.kit||kitColor(0)
-  return `<svg aria-hidden="true" class="portrait"  preserveAspectRatio="xMidYMax meet" viewBox="${entrance?'-134 0 268 348':mini&&person?.headCoach?'-117 0 234 234':look?.[11]>=5?(mini?'-106 -46 212 216':'-130 -46 260 318'):look?.[11]>=2?(mini?'-94 -26 188 196':'-130 -26 260 298'):mini?'-85 0 170 170':'-130 0 260 272'}">
+  return `<svg aria-hidden="true" class="portrait"  preserveAspectRatio="xMidYMax meet" viewBox="${entrance?'-134 0 268 348':look?.[11]>=5?(mini?'-106 -46 212 216':'-130 -46 260 318'):look?.[11]>=2?(mini?'-94 -26 188 196':'-130 -26 260 298'):mini?'-85 0 170 170':'-130 0 260 272'}">
   <defs>
     <linearGradient id="s${key}" x2="1" y2=".35"><stop stop-color="${skin}"/><stop offset=".6" stop-color="${skin}"/><stop offset="1" stop-color="#462227"/></linearGradient>
   </defs>
@@ -79,7 +79,6 @@ function portrait(id,num,mini=false,look=null,slot="",entrance=null,person=null)
   <g transform="translate(31 192) scale(.44)">${shieldArt(0,outfit)}</g>
   ${!mini?sponsorMark(0,250,112,kitInk(shirtColor),outfit?.brand):''}${shirtNumber115(num,shirtColor)}
   `}
-  ${person?.headCoach?whistle358():''}
   ${person?.style255?.neck?neckInk357(person.style255.neck):''}
   <g ${String(slot).startsWith('studio')?'class="head74"':''} transform="scale(${look?1:.93+rand(13)/100} 1)">
   ${both(()=>`<ellipse cx="43" cy="86" rx="${ear}" ry="${earHeight}" transform="rotate(${earTilt} 43 86)" fill="${skin}" stroke="#38202a" stroke-width="2"/><path d="M44 82Q54 72 46 92" stroke="#632e2e" fill="none" stroke-width="3"/>`)}
@@ -187,20 +186,6 @@ function headwear281(kind,club,index){
  <g stroke="none" transform="translate(-11 32) scale(.35)">${shieldArt(0,club)}</g></g>`
 }
 
-function whistle358(){
- return `<g stroke-linejoin="round">
- <path d="M-32 140Q-24 177 0 202Q24 177 32 140" fill="none" stroke="#101620" stroke-width="5"/>
- <path d="M-32 140Q-24 177 0 202Q24 177 32 140" fill="none" stroke="#ebbb54" stroke-width="2" stroke-dasharray="7 2"/>
- <rect x="-4" y="196" width="8" height="9" rx="2" fill="#383e49" stroke="#14171f"/>
- <circle cy="207" r="4" fill="none" stroke="#ccd6df" stroke-width="2"/>
- <g transform="translate(0 211) rotate(28)" stroke="#111925" stroke-width="1.6">
- <path d="M-5 0H6L10 5H23V13H9A10 10 0 1 1-5 0Z" fill="#8796a7"/>
- <path d="M-6 3L-3 1H5L9 6H22V8H7Z" fill="#f6fcff" stroke="none"/>
- <path d="M6 3L10 7H15L12 4Z" fill="#182330"/>
- <circle cy="10" r="7" fill="#c7d5e1"/><circle cy="10" r="4" fill="#5b6f83" stroke="none"/>
- <path d="M-5 9Q-3 4 2 5" stroke="white" fill="none"/>
- </g></g>`
-}
 function ushanka358(color){
  return `<g stroke="#171721" stroke-width="2" stroke-linejoin="round">
  <path fill="${color}" d="M-55 40L-52 2Q-52 -15 -33 -18Q0 -24 33 -18Q52 -15 52 2L55 40Z"/>

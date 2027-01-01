@@ -312,6 +312,7 @@ test('Official match locks the winning bid and both squads until the whistle, in
   const fixtures=require('../fixtures')
   db.prepare('UPDATE calendar SET kickoff=?').run(Date.UTC(2026,0,1,14))
   fixtures.setup(db)
+ db.exec('INSERT INTO staffDeals(owner,job,level,leader,starts,ends) SELECT name,5,1,1,0,4102444800000 FROM users')
   const start=Date.UTC(2026,0,3,14),deadline=start+3600000,finish=start+fixtures.duration
   db.prepare("UPDATE offices SET joined=?,country=0,region=0").run(start-3*86400000)
   act('A','list',7,50000,deadline-market.duration)
@@ -344,6 +345,7 @@ test('Cup games delay transfers, a free cup slot with a friendly does not',()=>{
   const fixtures=require('../fixtures'),start=Date.UTC(2026,0,1,14),deadline=start+3600000
   db.prepare('UPDATE calendar SET kickoff=?').run(start)
   fixtures.setup(db)
+ db.exec('INSERT INTO staffDeals(owner,job,level,leader,starts,ends) SELECT name,5,1,1,0,4102444800000 FROM users')
   db.prepare('UPDATE offices SET joined=?,country=0,region=0').run(start-86400000)
   for(const owner of ['A','B'])require('../coach').coach(db,owner,start-1000,{},false)
   if(friendly){
@@ -358,4 +360,36 @@ test('Cup games delay transfers, a free cup slot with a friendly does not',()=>{
   assert.equal(market.finance(db,'B').trades[0].ends,friendly?deadline:start+fixtures.duration)
   db.close()
  }
+})
+test('Premium favourites are private, limited to 30 and never reserve money',()=>{
+ const {db,act}=fixture()
+ for(let i=1;i<=31;i++)act('A','list',i,50000)
+ const watch=(id,enabled=true,user='B',premium=true)=>require('../premium').benefits(db,user,premium,{action:'watch',id,enabled},now)
+ assert.ok(watch(1,true,'B',false).error)
+ assert.ok(watch(1,true,'A').error)
+ for(let i=1;i<=30;i++)assert.equal(watch(i).watched.length,i)
+ assert.equal(watch(30).watched.length,30)
+ assert.equal(watch(31).error,4)
+ assert.deepEqual(watch(2,true,'C').watched,[2])
+ assert.equal(watch(2,false).watched.length,29)
+ assert.equal(watch(31).watched.length,30)
+ assert.equal(market.finance(db,'B').held,0)
+ assert.equal(db.prepare('SELECT count(*) n FROM offers').get().n,0)
+ market.settle(db,end)
+ assert.equal(db.prepare('SELECT count(*) n FROM tracked').get().n,0)
+ assert.ok(watch(1).error)
+ db.close()
+})
+test('Listed and sold players retain fractional training for each skill',()=>{
+ const {db,act,view}=fixture()
+ trim(db,'B',25)
+ db.prepare('INSERT INTO coaching VALUES(?,?)').run('A',JSON.stringify({progress:{'10-1':75,'10-4':10},targets:{'10-1':100,'10-4':50}}))
+ act('A','list',10,50000)
+ const expected=[0,.75,0,0,.2,0,0]
+ assert.deepEqual(view().lots[0].player.trainingShare,expected)
+ assert.equal(view().visitor.players[0].trainingShare,undefined)
+ act('B','raise',1,50000)
+ market.settle(db,end)
+ assert.deepEqual(market.readTeam(db,'B',end,true).get(100000001).trainingShare,expected)
+ db.close()
 })

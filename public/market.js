@@ -71,7 +71,7 @@ function showLot22(id){
 }
 function lotClub364(owner){
  const club=data.marketplace.clubs?.[owner]||{title:owner}
- return `<button type="button" class="lotClub364" data-owner="${esc(owner)}" onclick="visitManager22(this.dataset.owner)">${badge(0,club)}<span>${esc(club.title)}<small>${nick305(owner)}</small></span>›</button>`
+ return `<button type="button" class="lotClub364" data-owner="${esc(owner)}" onclick="visitManager22(this.dataset.owner)">${badge(0,club)}<span>${esc(club.title)}</span></button>`
 }
 function lotParties364(l){
  const others=(l.bidders||[]).filter(n=>n!==l.leader)
@@ -104,7 +104,7 @@ function confirmBid368(form,id){
 }
 function lotBody22(l){
  const p=l.player
- return `${lotParties364(l)}
+ return `${marketTools377(l)}${lotParties364(l)}
  ${playerCard({...p,specialty:p.specialty===undefined?specialtyFor(p.face,p.role):p.specialty})}
  ${row(tr(l.leader?'current364':'opening22'),priceT(l.price))}${bidForm368(l)}<p class="notice22">${tr('rules22')}</p>`
 }
@@ -216,4 +216,61 @@ function privateBody38(p){
  const nav=`<div class="playerNav visitNav316">${step(-1,'previous316','←')}<button onclick="visitorRoster316()">${t(11)}</button><span>${index+1} / ${team.length}</span>${step(1,'nextPlayer','→')}</div>`
  return nav+playerCard({...p,id:p.publicId,visitorKit:data.office.visitor})+career(p,data.marketplace.visitor.name)
 
+}
+
+Object.assign(dictionary,Object.fromEntries(`favorite377|В избранное|Add to favourites|Ajouter aux favoris|Añadir a favoritos|Merken|Adicionar aos favoritos
+remove377|Убрать из избранного|Remove from favourites|Retirer des favoris|Quitar de favoritos|Entfernen|Remover dos favoritos
+limit377|В избранном уже 30 игроков|Already tracking 30 players|Déjà 30 favoris|Ya tienes 30 favoritos|Bereits 30 Favoriten|Já tem 30 favoritos
+forecast377|Прогноз с вашим штабом с даты перехода|Forecast with your staff from transfer day|Prévision avec votre staff dès le transfert|Previsión con tu personal desde el traspaso|Prognose mit deinem Stab ab Transfer|Previsão com a sua equipa desde a transferência
+left377|Осталось|Remaining|Reste|Falta|Verbleibend|Falta
+earned377|Накоплено|Completed|Acquis|Completado|Erreicht|Acumulado
+missing377|Нет главного тренера. Для примера взят уровень 1 и лидерство 1.|No head coach. Showing level 1 and leadership 1.|Sans entraîneur. Simulation au niveau 1, leadership 1.|Sin entrenador. Ejemplo de nivel 1 y liderazgo 1.|Kein Trainer. Beispiel mit Stufe 1 und Führung 1.|Sem treinador. Exemplo de nível 1 e liderança 1.
+minutes377|Минуты на тренируемой позиции|Minutes in trained position|Minutes au poste entraîné|Minutos en la posición entrenada|Minuten auf Trainingsposition|Minutos na posição treinada`.split('\n').map(line=>{const [key,...values]=line.split('|');return [key,values]})))
+
+function marketTools377(l){
+ const saved=data.perks.watched.includes(l.id)
+ const label=tr(saved?'remove377':'favorite377')
+ const star=`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 15 8.5 22 9.5 17 14.5 18 22 12 18.4 6 22 7 14.5 2 9.5 9 8.5Z"/></svg>`
+ return `<div class="rating364 tools377">
+ ${starMedal348(star342(l.player),tr('preStars342'))}
+ <button type="button" onclick="forecast377(${l.id})" aria-label="${tr('calc26')}" title="${tr('calc26')}">${icon(14)} ${t(14)}</button>
+ ${l.seller===data.user?'':`<button type="button" aria-pressed="${saved}" aria-label="${label}" title="${label} · Premium" ${!data.club.premium||l.pendingMatch&&!saved?'disabled':''} onclick="api('watch',{id:${l.id},enabled:${!saved}})">${star} ${data.perks.watched.length}/30</button>`}
+ </div>`
+}
+function forecast377(id){
+ const lot=data.marketplace.lots.find(l=>l.id===id)
+ if(!lot)return
+ const p=lot.player,head=data.office.contracts.find(c=>c.job===5)
+ const assistant=activeGrade(2),trainer=head?.level||1,leader=head?.leader||1
+ const day=n=>new Date(Date.UTC(2026,0,n)).toLocaleDateString(locale(),{weekday:'short',timeZone:'UTC'})
+ const minutes=(key,n)=>`<label>${day(n)} · min<input type="number" name="${key}" min="0" max="90" value="90"></label>`
+ const startSkill=p.skills[p.role]<25?p.role:Math.max(0,p.skills.findIndex(s=>s<25))
+ const dialog=popup(tr('calc26'),`<form class="forecast377" onsubmit="return false">
+ <header><strong>${esc(p.name)}</strong><span>${ageText(p.age)} · ${p.days} ${tr('days')}</span></header>
+ <small>${tr('forecast377')} · ${date26(Math.max(lot.ends,gameNow293()),data.coach.zone)}</small>
+ <div class="staff377"><span>${tr('coachTitle')} <b>${trainer}/5</b></span><span>${tr('leader')} <b>${leader}/10</b></span><span>${terms('jobs18')[2]} <b>${assistant}/5</b></span></div>
+ ${head?'':`<small>${tr('missing377')}</small>`}
+ <select name="skill" aria-label="${t(14)}">${skillKeys.map((k,i)=>option16(i,tr(k)+' · '+p.skills[i],startSkill)).join('')}</select>
+ <small>${tr('minutes377')}</small>
+ <div class="load377">${minutes('minutes',6)}${minutes('saturday',10)}<label>${tr('intensity')} %<input name="intensity" type="number" min="0" max="100" value="${data.coach.intensity}"></label></div>
+ <output></output></form>`)
+ const form=dialog.querySelector('form'),out=form.querySelector('output')
+ function calculate(){
+   if(!form.checkValidity()){out.textContent='—';return}
+   const {skill,minutes,saturday,intensity}=Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,+v]))
+   const level=p.skills[skill],progress=p.trainingShare?.[skill]||0
+   if(level>=25){out.textContent=tr(skillKeys[skill])+' · 25 / 25 MAX';return}
+   const zone=data.coach.zone,now=Math.max(lot.ends,gameNow293())
+   const age=ageAt(p,data.marketplace.now,now)
+   if(age.age>35){out.textContent=tr(skillKeys[skill])+' · '+level+' / 25 · '+tr('maintain24');return}
+   const [gain]=projectGrowth({...age,level,coachDecline:staffForecast382(head),target:level+1,minutes,saturday,intensity,trainer,leader,assistant,zone,now,next:nextSession(now,zone),tick:now,progress})
+   const percent=v=>(v*100).toLocaleString(locale(),{maximumFractionDigits:2})+'%'
+   const result=gain?`<strong>${Math.ceil((gain.at-now)/dayMS)} ${tr('days')}</strong> · ${tr("sessions26")} ${gain.sessions} · ${date26(gain.at,zone)}`:!intensity||!minutes&&!saturday?'—':tr('limit26')
+   out.innerHTML=`<header><b>${tr(skillKeys[skill])}</b><strong>${level} → ${level+1}</strong></header>
+   <progress max="1" value="${progress}"></progress>
+   <header><small>${tr('earned377')} · ${percent(progress)}</small><small>${tr('left377')} · ${percent(1-progress)}</small></header>
+   <div>${result}</div>`
+ }
+ form.oninput=calculate
+ calculate()
 }

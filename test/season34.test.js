@@ -12,6 +12,7 @@ function database(){
  db.prepare('UPDATE calendar SET kickoff=?').run(thu)
  db.prepare('UPDATE offices SET joined=?').run(thu-6*dayMS)
  fixtures.setup(db)
+ db.exec('INSERT INTO staffDeals(owner,job,level,leader,starts,ends) SELECT name,5,1,1,0,4102444800000 FROM users')
  return db
 }
 test('Local 14:00 games and Sunday 19:00 training even over DST',()=>{
@@ -113,8 +114,8 @@ test('Stadium, roof and weekly financier reserve use one ledger',()=>{
  db.prepare("INSERT INTO ledger VALUES('a','preview',0,?)").run(1200000000)
  const act=(action,fields={})=>office.office(db,'a',{action,...fields},thu)
  assert.equal(act('roof').error,1)
- assert.equal(act('hire',{mode:'sign',job:4,level:5,years:1}).available,1e9-1250000)
- assert.equal(act('withdraw').available,1050000000-1250000)
+ assert.equal(act('hire',{mode:'sign',job:4,level:5,years:1}).available,1e9-Math.round(1250000/17))
+ assert.equal(act('withdraw').available,1050000000-Math.round(1250000/17))
  assert.equal(act('withdraw').error,1)
  for(let j=0;j<17;j++)for(let i=0;i<4;i++)assert.ok(!act('build',{stand:i}).error)
  assert.equal(act().capacity,150000)
@@ -269,5 +270,26 @@ test('Home ticket receipts use actual attendance once and away league matches pa
  assert.equal(rows.length,1)
  assert.equal(rows[0].at,home.at)
  assert.equal(rows[0].amount,250*home.attendance)
+ db.close()
+})
+
+test('Orders require a coach through kickoff and a later dismissal prevents play',()=>{
+ const db=database(),now=thu-4*dayMS,kickoff=thu-2*dayMS
+ const read=at=>coach.coach(db,'a',at,{},false)
+ read(now)
+ const lineup=Array.from({length:11},(_,i)=>i+1)
+ const order=()=>community.community(db,'a',false,false,{action:'order',fixture:'league-8-13',formation:'4-4-2',lineup,captain:1,taker:9},now)
+ const end=db.prepare("UPDATE staffDeals SET ends=? WHERE owner='a' AND job=5")
+ end.run(kickoff)
+ assert.equal(order().error,12)
+ end.run(kickoff+dayMS)
+ assert.ok(!order().error)
+ end.run(now)
+ assert.equal(order().error,12)
+ assert.ok(!read(kickoff+60000).live)
+ const record=read(kickoff+fixtures.duration).records['8-league13']
+ assert.deepEqual(record.score,[0,3])
+ assert.deepEqual(record.lineup,[])
+ assert.ok(record.forfeit)
  db.close()
 })

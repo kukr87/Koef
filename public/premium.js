@@ -13,7 +13,7 @@ defaultKit|Синяя и белая|Blue and white|Bleu et blanc|Azul y blanco|B
 anyKit|Цвет и рисунок формы|Kit colours and patterns|Couleurs et motifs|Colores y diseños|Farben und Muster|Cores e padrões
 watch|Наблюдение|Watchlist|Suivi|Seguimiento|Beobachtung|Observação
 noWatch|TOP 5 · Без наблюдения|TOP 5 · No watchlist|TOP 5 · Sans suivi|TOP 5 · Sin seguimiento|TOP 5 · Keine Merkliste|TOP 5 · Sem observação
-watch50|TOP 10 · До 50 игроков в «Торгах»|TOP 10 · Track up to 50 players|TOP 10 · Suivez 50 joueurs|TOP 10 · Sigue hasta 50 jugadores|TOP 10 · Bis zu 50 Spieler merken|TOP 10 · Segue até 50 jogadores
+watch30|TOP 10 · До 30 игроков в «Торгах»|TOP 10 · Track up to 30 players|TOP 10 · Suivez 30 joueurs|TOP 10 · Sigue hasta 30 jugadores|TOP 10 · Bis zu 30 Spieler merken|TOP 10 · Segue até 30 jogadores
 compareTeams|Сравнение сил|Team comparison|Comparaison des équipes|Comparar equipos|Teamvergleich|Comparar equipas
 oneMatch|Внутри матча|In match details|Dans la fiche du match|En cada partido|In den Spieldetails|Nos detalhes do jogo
 previewMatch|На поле до матча|On the pitch before kickoff|Sur le terrain avant le match|En el campo antes de jugar|Vor Anpfiff auf dem Feld|No campo antes do jogo
@@ -52,7 +52,7 @@ const perksList=[
  ['advert','withAds','noAds',0],
  [8,'10','moreFriends',8],
  ['uniform','defaultKit','anyKit','kit'],
- ['watch','noWatch','watch50',3],
+ ['watch','noWatch','watch30',3],
  ['compareTeams','oneMatch','previewMatch',15],
  ['events','noEvents','yesEvents','events'],
  ['trainPanel','notify','sliders',14],
