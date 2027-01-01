@@ -29,11 +29,29 @@ function staffLevels(db,user,at=require('./gameClock').now()){
 }
 function contract({country,division,place,cup,owner}){
  const brand=sponsors.partner(country,division,owner)
- const base=Math.round(160000*.72**(division-1))
- const leagueBonus=Math.round(base*(17-place)/32)
- const cupBonus=Math.round(base*[.6,.44,.3,.2,.1,0][cup])
- const weekly=base+leagueBonus+cupBonus
- return {brand,base,leagueBonus,cupBonus,weekly,place,cup,division}
+ return {brand,...sponsors.payment(division,place,cup),place,cup,division}
+}
+// Select the completed season relative to each payment date, including offline weeks.
+function seasonContracts(db,profile){
+ const cache=new Map()
+ const ready=db.prepare("SELECT count(*) n FROM sqlite_master WHERE type='table' AND name IN ('calendar','leagueArchive','awardGames')").get().n===3
+ const kickoff=ready?db.prepare('SELECT kickoff FROM calendar WHERE season=8').get()?.kickoff:null
+ const archive=ready&&db.prepare('SELECT standings FROM leagueArchive WHERE owner=? AND season=?')
+ const wins=ready&&db.prepare(`SELECT count(*) n FROM awardGames
+   WHERE owner=? AND season=? AND fixture GLOB '*-cup[0-9]*'
+   AND json_extract(facts,'$.score[0]')>json_extract(facts,'$.score[1]')`)
+ return at=>{
+   const season=kickoff==null?null:require('./fixtures').calendar(kickoff,at).number
+   if(!cache.has(season)){
+     const table=y=>JSON.parse(archive.get(profile.owner,y)?.standings||'[]')
+     const previous=season==null?[]:table(season-1)
+     const place=previous.findIndex(r=>r.id===0)+1
+     const cup=season==null?0:wins.get(profile.owner,season-1).n
+     const division=season==null?profile.division:table(season)[0]?.tier||profile.division
+     cache.set(season,{...contract({...profile,division,place,cup}),season})
+   }
+   return cache.get(season)
+ }
 }
 function office(db,user,request,now,bot=false,account={net:0,held:0,trades:[]}){
  const {action,stand,members,id,amount,country,region}=request
@@ -44,9 +62,10 @@ function office(db,user,request,now,bot=false,account={net:0,held:0,trades:[]}){
  if(bot&&['build','hire','bid','location','scout','signYouth','declineYouth'].includes(action))return invalid
  const profile=get('SELECT * FROM offices WHERE owner=?')
  const grants=all('SELECT * FROM grants WHERE owner=? ORDER BY paid')
- const sponsor=contract(profile)
+ let paymentAt=seasonContracts(db,profile)
  let next=(grants.at(-1)?.paid||profile.joined)+week
  while(next<=now){
+   const sponsor=paymentAt(next)
    run('INSERT INTO grants VALUES(?,?,?,?)',next,sponsor.weekly,sponsor.brand)
    grants.push({paid:next,amount:sponsor.weekly,brand:sponsor.brand})
    next+=week
@@ -58,6 +77,7 @@ function office(db,user,request,now,bot=false,account={net:0,held:0,trades:[]}){
    else if(country!==profile.country||request.city===null)run('DELETE FROM clubCity WHERE owner=?')
    db.prepare('UPDATE offices SET country=?,region=? WHERE owner=?').run(country,region,user)
    profile.country=country;profile.region=region
+   paymentAt=seasonContracts(db,profile)
  }
  const contracts=deals.active(db,user,now)
  const grades=deals.levels(contracts).map(n=>n||1)
@@ -180,6 +200,6 @@ function office(db,user,request,now,bot=false,account={net:0,held:0,trades:[]}){
  const activity=db.prepare(`SELECT country,division,count(*) n FROM offices JOIN users ON owner=name
  LEFT JOIN clubControl USING(owner) WHERE guest=0 AND coalesce(bot,0)=0 AND seen>? GROUP BY country,division ORDER BY n DESC,country LIMIT 10`).all(now-45000)
  const debt=profile.guest?null:budget.observe(db,user,now,available+(account.held||0))
- return {debt,opening:budget.opening,reserve,canWithdraw:!released,history,roof,roofAt,roofCost,demolition,trial,account,available,activity,grades,missions,scoutFees,country:profile.country,region:profile.region,joined:profile.joined,guest:!!profile.guest,regions,sponsor:contract(profile),next,grants,builds,levels,capacity,increments,allowed,sectorSeats,costs,adjustment:adjustment(),fans,count,contracts,members:contracts.filter(c=>c.job!==5).map(c=>c.job),bids:all('SELECT id,amount FROM bids WHERE owner=?')}
+ return {debt,opening:budget.opening,reserve,canWithdraw:!released,history,roof,roofAt,roofCost,demolition,trial,account,available,activity,grades,missions,scoutFees,country:profile.country,region:profile.region,joined:profile.joined,guest:!!profile.guest,regions,sponsor:paymentAt(now),next,grants,builds,levels,capacity,increments,allowed,sectorSeats,costs,adjustment:adjustment(),fans,count,contracts,members:contracts.filter(c=>c.job!==5).map(c=>c.job),bids:all('SELECT id,amount FROM bids WHERE owner=?')}
 }
-module.exports={setup,office,contract,week,staffLevels}
+module.exports={setup,office,contract,week,staffLevels,seasonContracts}

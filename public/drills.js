@@ -55,11 +55,19 @@ function autoEleven(ids,formation,resolve=basePlayer){
 const dayMS=86400000
 function nextSession(after,zone="UTC"){
  if(!Number.isFinite(after))throw new RangeError('Invalid session time')
- let at=Math.floor(after/dayMS)*dayMS+17*3600000
+ let at=Math.floor(after/dayMS)*dayMS+19*3600000
  at-=dayMS
  while(new Date(at).getUTCDay()!==0)at+=dayMS
  const next=localInstant(at,zone)
  return next>after?next:localInstant(at+7*dayMS,zone)
+}
+// A zero start means the manager may edit the active pair of league games.
+function trainingPlanStart(now,zone='UTC'){
+ const day=new Intl.DateTimeFormat('en-US',{timeZone:zone,weekday:'short',hour:'2-digit',hourCycle:'h23'}).formatToParts(now)
+ const weekday=day.find(p=>p.type==='weekday').value
+ const hour=Number(day.find(p=>p.type==='hour').value)
+ if(weekday==='Mon'||weekday==='Sun'&&hour>=20)return 0
+ return nextSession(now-3600000,zone)+3600000
 }
 const zoneFormats=new Map()
 function localInstant(wall,zone='UTC'){
@@ -100,31 +108,33 @@ function weeklyCredits(minutes,saturday){
  const tue=creditedMinutes(minutes),sat=creditedMinutes(saturday)
  return [tue,leagueCredit(tue,sat)]
 }
-function projectGrowth({age,days,level,target,minutes,saturday,prior=0,now=0,trainer,leader,assistant,intensity,next,tick,zone="UTC",progress=0}){
+function projectGrowth({age,days,level,target,minutes,saturday,prior=0,banked=0,now=0,trainer,leader,assistant,intensity,next,tick,zone="UTC",progress=0}){
  const credits=weeklyCredits(minutes,saturday)
  const full=trainingPoints(intensity,assistant)
  const gains=[]
- if(!full||!credits.some(Boolean)||age>=36)return gains
+ if(!full||(!banked&&!credits.some(Boolean))||age>=36)return gains
  const cutoff=tick+((36-age)*102-days)*dayMS
  let sessions=0
- // Anchor the two local final whistles to the Sunday report, even across DST.
- const wall=next+(next-localInstant(next,zone))
- for(let sunday=wall;sunday<cutoff+7*dayMS&&level<target;sunday+=7*dayMS){
+ // Both match credits become player progress at the Sunday session.
+ for(let at=next;at<cutoff&&level<target;at=nextSession(at,zone)){
    sessions++
-   for(const [i,offset] of [5,1].entries()){
-     const at=localInstant(sunday-offset*dayMS-3600000,zone)
-     if(at<now||at>=cutoff)continue
-     const n=i&&sessions===1&&prior?leagueCredit(prior,creditedMinutes(saturday)):credits[i]
-     if(!n)continue
-     const current=ageAt({age,days},tick,at)
+   const current=ageAt({age,days},tick,at)
+   let minutesThisWeek=credits[0]+credits[1]
+   if(sessions===1){
+     const wall=at+(at-localInstant(at,zone))
+     const tue=localInstant(wall-5*dayMS-3*3600000,zone)
+     const sat=localInstant(wall-dayMS-3*3600000,zone)
+     minutesThisWeek=banked+(now<=tue?credits[0]:0)+(now<=sat?leagueCredit(now<=tue?credits[0]:prior,creditedMinutes(saturday)):0)
+   }
+   let points=progress*workload(current.age,level,trainer,leader)+full*minutesThisWeek/90
+   while(level<target){
      const need=workload(current.age,level,trainer,leader)
-     progress+=full*n/90/need
-     if(progress<1-1e-10)continue
+     if(points<need-1e-8)break
+     points=Math.max(0,points-need)
      level++
      gains.push({level,at,sessions,...current})
-     if(level>=target)break
-     progress=Math.max(0,progress-1)*need/workload(current.age,level,trainer,leader)
    }
+   progress=points/workload(current.age,level,trainer,leader)
  }
  return gains
 }
@@ -146,7 +156,7 @@ function ageAt(p,born,at){
  const days=p.days+Math.max(0,Math.floor((at-born)/dayMS))
  return {age:p.age+Math.floor(days/102),days:days%102}
 }
-if(typeof module!=='undefined')module.exports={weeklyCredits,leagueCredit,localInstant,projectGrowth,creditedMinutes,trainingDays,earnedShare,forecastTraining,spiritGain,formLimit,trainingPoints,formations,slotsFor,trains,autoEleven,nextSession,dayMS,workload,trainingMinutes,trainingIds,ageAt}
+if(typeof module!=='undefined')module.exports={trainingPlanStart,weeklyCredits,leagueCredit,localInstant,projectGrowth,creditedMinutes,trainingDays,earnedShare,forecastTraining,spiritGain,formLimit,trainingPoints,formations,slotsFor,trains,autoEleven,nextSession,dayMS,workload,trainingMinutes,trainingIds,ageAt}
 
 // Wall-clock calendar in the host's zone. Zero days selects the three-hour format.
 function tournamentWall95(wall,days,round){

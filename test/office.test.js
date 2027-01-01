@@ -48,7 +48,8 @@ test('staff and region constraints exclude guests and bots from rankings',()=>{
  assert.equal(read({action:'location',country:'RU',region:'invalid'}).error,1)
  const o=read({action:'location',country:'RU',region})
  assert.deepEqual(o.regions.map(r=>[r.country,r.region,r.n]),[['RU',region,1]])
- const s=o.sponsor
+ assert.equal(o.sponsor.weekly,12000000)
+ const s={...o.sponsor,place:1,cup:6,weekly:15120000}
  for(const change of [{division:2},{cup:4},{place:10}])assert.ok(contract({...s,country:'RU',...change}).weekly<s.weekly)
 })
 test('direct buying and legacy bids are closed but old purchases still count against budget',()=>{

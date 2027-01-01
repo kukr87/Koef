@@ -221,6 +221,7 @@ user=name
 }
 if(!user)return send({})
 const now=gameClock.now(),request=JSON.parse(raw)
+if(action==='readTraining')return send({ok:Number.isSafeInteger(request.letter)&&!!run('UPDATE trainingMail SET opened=1 WHERE owner=? AND id=? AND stamp<=?',user,request.letter,now).changes})
 if(action==='readTransfer')return send({ok:Number.isSafeInteger(request.letter)&&!!run('UPDATE transferMail SET opened=1 WHERE owner=? AND id=?',user,request.letter).changes})
 if(action==='permanentGameBan'){
  try{return send(admin.permanentGameBan(db,user,request.manager,request.reason))}
@@ -262,7 +263,8 @@ if(action==='redeem'){
  }catch(e){db.exec('ROLLBACK');throw e}
 }
 if(['buy','bid','watch'].includes(action))return send({error:1})
-if(['signYouth','raise','restore128'].includes(action)&&auction.readTeam(db,user,now).size+get('SELECT count(*) n FROM auctions WHERE leader=? AND closed IS NULL',user).n>=rosterLimit.limit)return send({error:11})
+const keepingPlayer=action==='raise'&&Number.isSafeInteger(request.id)&&get('SELECT 1 FROM auctions WHERE id=? AND seller=? AND closed IS NULL',request.id,user)
+if(!keepingPlayer&&['signYouth','raise','restore128'].includes(action)&&auction.readTeam(db,user,now).size+get('SELECT count(*) n FROM auctions WHERE leader=? AND seller<>leader AND closed IS NULL',user).n>=rosterLimit.limit)return send({error:11})
 const premium=(identity()?.premiumUntil||0)>gameClock.now()
 if(action==='committee'&&!premium){res.statusCode=403;return send({error:1})}
 const bot=premiumTools.control(db,user,premium)
@@ -361,6 +363,7 @@ if(['release','number'].includes(action)){
   if(action==='release')run('UPDATE squad SET removed=1,listed=0 WHERE owner=? AND id=?',user,id)
 }
 run('UPDATE users SET seen=? WHERE name=?',now,user)
+const leagueSeats=pyramid.arrange(db,schedule.number)
 let office=offices.office(db,user,request,now,bot,auction.finance(db,user))
 if(['list','delist','raise'].includes(action)){
  const result=auction.act(db,user,request,now,office.available)
@@ -380,7 +383,7 @@ office.staffOptions=Array.from({length:6},(_,job)=>{
 const head109=office.contracts.find(c=>c.job===5)
 Object.assign(coach,{level:head109?.level||1,leadership:head109?.leader||1,temper:head109?.temper??null})
 office.decor=readDecor(user,now)
-office.seats=pyramid.arrange(db,schedule.number)
+office.seats=leagueSeats
 champions.ensure(db,schedule,now)
 if(request.champions295){
  office.champions=champions.read(db,schedule.number,now)
@@ -449,12 +452,19 @@ const tour=tournaments.manage(db,user,premium,bot,request,now)
 if(tour.error)return send(tour)
 const view=request.leagueView
 const browsing=view&&typeof view.code==='string'&&Object.hasOwn(require('./public/countries'),view.code)&&Number.isInteger(view.group)&&view.group>=0&&view.group<255
+if(request.leaguePage235||browsing||request.cupStats){
+ const country=browsing?view.code:office.country
+ const group=browsing?view.group:(seat?.slot||0)>>4
+ const key=request.cupStats?'cupPlayers':'leaguePlayers'
+ schedule.rankings[key]=require('./playerCareer').leaders(db,schedule.number,now,country,request.cupStats?null:group)
+}
 if(request.leaguePage235||browsing)office.news235=matchDay.news(db,schedule,browsing?view.code:office.country,browsing?view.group:(seat?.slot||0)>>4,now)
 if(browsing)office.groupView=pyramid.groupSummary(db,office.visitor?.calendar||schedule,now,view.code,view.group,office.seats)
 const chatKey=browsing?'#league:'+view.code+':'+view.group:'#league:'+office.country+':'+((seat?.slot||0)>>4)
 const topic=['#0','#1','#2','#league'].includes(target)
 const other=find(target)?.name
 const social=network.social(db,user,JSON.parse(raw),now)
+require('./trainingMail').inbox(db,user,request,social,now)
 require('./transferMail').inbox(db,user,request,social)
 if(mailbox.academyLetter&&!mailbox.academyLetter.opened)social.unread++
 if(social.error)return send(social)
@@ -535,6 +545,14 @@ if(office.visitor){
  v.medals=career.awards(career.progress(db,v.owner,{...v,builds:all('SELECT finish FROM builds WHERE owner=?',v.owner)},now),false)
 }
 const marketplace=auction.view(db,user,office.visitor?.owner,now)
+const participants=new Set(marketplace.lots.flatMap(l=>[l.seller,l.leader,...l.bidders]).filter(Boolean))
+marketplace.clubs=Object.fromEntries([...participants].map(owner=>{
+ const style=clubStyles.get(owner) || get(`SELECT p.title,i.shield,i.letter,e.design FROM users u
+ LEFT JOIN clubPeople p ON p.owner=u.name LEFT JOIN identity i ON i.owner=u.name
+ LEFT JOIN crests e ON e.owner=u.name WHERE u.name=?`,owner) || {}
+ const {title,shield,letter,design}=style
+ return [owner,{title:title||'Northbridge FC',shield,letter,design:typeof design==='string'?JSON.parse(design):design}]
+}))
 nationality.attach(db,marketplace)
 send({tour,refMoves,refBans,refereeStats,schedule,marketplace,social,user,club,coach,office,perks,...mailbox,...community,squad:squad(),online:get('SELECT count(*) n FROM users WHERE seen>?',now-45000).n,refs,redeemed:all('SELECT days FROM referrals WHERE owner=?',user).map(x=>x.days),friends,posts})
 }catch{res.writeHead(400).end()}

@@ -22,6 +22,7 @@ function counts235(){
  const head=['Дисквалификации в лиге','Травмы','Покупки за сезон','Продажи за сезон']
  const rows=leagueSeason120().table.map(({id})=>{
   const owner=viewedLeague119?groupSeat120(id)?.owner:id?seat48(id)?.owner:data.user
+  if(!owner||owner===data.user&&data.club.bot)return ''
   const values=info?.rows?.[owner]||[0,0,0,0]
   return '<tr><td>'+esc(team127(id,!!viewedLeague119))+'</td>'+values.map((v,i)=>'<td title="'+head[i]+'">'+(v?'<b>'+v+'</b>':'0')+'</td>').join('')+'</tr>'
  })

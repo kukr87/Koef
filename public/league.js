@@ -124,27 +124,22 @@ function leagueGoals45(club,season,before=Infinity){
  }
  return {team,tally}
 }
-function scorers(year){
-  const first=['Mason','Louis','Ben','Noah','Sam','Adam','Leo','Kai','Elias','Dan','Marco','Jack','Luis','Aaron','Owen','Theo']
-  const last=['Frost','Silva','Ward','Bennett','Rossi','Doyle','Young','Cooper','Reed','García','Costa','Hughes','Scott','Brown','Palmer','Cook']
-  const season=leagueData(year)
-  season.top??=season.table.flatMap(c=>{
-    if(c.id===0&&year===8)return roster().map(p=>({club:0,name:p.name,goals:fixtures(p,8).filter(g=>g.season===data.schedule.number&&!g.cup).reduce((n,g)=>n+g.scored,0)}))
-    if(c.id&&year===8){
-      const {team,tally}=leagueGoals45(c.id,season)
-      return Object.entries(tally).map(([id,goals])=>({club:c.id,name:team.players[id].name,goals}))
-    }
-    const rng=randomFor(c.id*53+year)
-    const goals=[0,0,0,0,0]
-    for(let i=0;i<c.for;i++)goals[Math.floor((rng(100)/100)**1.7*5)]++
-    return goals.map((g,i)=>({club:c.id,name:first[(c.id+i*5)%16]+' '+last[(c.id*3+i*2)%16],goals:g}))
-  }).sort((a,b)=>b.goals-a.goals).slice(0,5)
-  return season.top.map((p,i)=>`<div class="scorer"><span>${i+1}</span><div>${p.name}<small>${badge(p.club)}${team127(p.club)}</small></div><b>${p.goals}</b></div>`).join('')
+function playerRanking367(key,cup=false){
+ const stats=data.schedule.rankings?.[cup?'cupPlayers':'leaguePlayers']
+ if(!stats)return row('…')
+ return stats[key].map((p,i)=>{
+   const club=data.office.seats.find(s=>s.owner===p.owner)
+   return `<div class="scorer"><span>${i+1}</span><div>${esc(p.name)}<small>${badge(0,club||p)}${esc(p.title)}</small></div><b>${p[key]}</b></div>`
+ }).join('')||row(t(52))
+}
+function playerTables367(cup=false){
+ const suffix=cup?' · TOP 5':''
+ return card(tr('scorers')+suffix,playerRanking367('goals',cup),14)+card('🧤 '+tr('saves34')+suffix,playerRanking367('saves',cup))
 }
 function leagueAside(){
   if(viewedLeague119)return groupAside120()
-  const sorted=leagueData(leagueYear).table.map(c=>({...c,rating:teamRating34(c.id)})).sort((a,b)=>b.rating-a.rating)
-  return card(tr('scorers'),scorers(leagueYear),14)+saves34()+
+  const sorted=leagueData(leagueYear).table.filter(c=>c.id===0?!data.club.bot:seat48(c.id)).map(c=>({...c,rating:teamRating34(c.id)})).sort((a,b)=>b.rating-a.rating)
+  return playerTables367()+
     card(tr('teamRanks'),sorted.map((c,i)=>`<div class="teamRating"><span>${i+1}</span>${badge(c.id)}${team127(c.id)}<b>${c.rating.toLocaleString(locale(),{minimumFractionDigits:1,maximumFractionDigits:1})}</b></div>`).join(''),12)+
     roundStars107()+counts235()+leagueHistory63()
 }
@@ -165,7 +160,7 @@ function roundStars107(){
 }
 function starsCard120(r,totals,mark){
  const title=['Звёзды команд тура','Team stars','Étoiles des équipes','Estrellas por equipo','Teamsterne','Estrelas das equipas'][lang]
- return card(title+' · №'+r,totals.sort((a,b)=>b.total-a.total||a.id-b.id).map(({id,total},i)=>
+ return card(title+' · №'+r,totals.filter(c=>viewedLeague119?groupSeat120(c.id):c.id===0?!data.club.bot:seat48(c.id)).sort((a,b)=>b.total-a.total||a.id-b.id).map(({id,total},i)=>
   `<div class="teamRating stars107"><span>${i+1}</span>${mark(id)}${team127(id,!!viewedLeague119)}<b>★ ${total.toFixed(1)}</b></div>`).join(''),null)
 }
 
@@ -201,21 +196,14 @@ function history120(table=leagueSeason120().table){
 function groupAside120(){
  const {games,ratings}=groupInfo120(),season=leagueSeason120(),round=currentRound26(leagueSchedule170())
  const sides=teams.map((_,i)=>rivalSheet(i,viewedLeague119.code))
- const leaders={goal:new Map(),save:new Map()},stars=[]
+ const stars=[]
  for(const [r,pairs] of season.rounds.entries())for(const {home,away,a} of pairs){
   if(a===null)continue
   const result=games[r+'-'+home]||neutralGame34(home,away,leagueSchedule170().rounds[r].at,viewedLeague119.group)
-  for(const [side,id,type,name] of result.leaders||[]){
-   const club=side?away:home,key=club+'-'+id
-   const player=leaders[type].get(key)||{club,name:name||sides[club].players[id]?.name||'#'+id,count:0}
-   player.count++
-   leaders[type].set(key,player)
-  }
   if(r+1===round&&result.stars)stars.push({id:home,total:result.stars[0]},{id:away,total:result.stars[1]})
  }
- const top=kind=>[...leaders[kind].values()].sort((a,b)=>b.count-a.count).slice(0,5).map((p,i)=>`<div class="scorer"><span>${i+1}</span><div>${esc(p.name)}<small>${groupBadge120(p.club)}${team127(p.club,true)}</small></div><b>${p.count}</b></div>`).join('')||row(t(52))
- const sorted=sides.map((s,id)=>({id,rating:ratings[id]??MatchEngine.rate(s).total})).sort((a,b)=>b.rating-a.rating)
- return card(tr('scorers'),top('goal'),14)+card('🧤 '+tr('saves34'),top('save'))+
+ const sorted=sides.map((s,id)=>({id,rating:ratings[id]??MatchEngine.rate(s).total})).filter(c=>groupSeat120(c.id)).sort((a,b)=>b.rating-a.rating)
+ return playerTables367()+
  card(tr('teamRanks'),sorted.map(({id,rating},i)=>`<div class="teamRating"><span>${i+1}</span>${groupBadge120(id)}${team127(id,true)}<b>${rating.toLocaleString(locale(),{minimumFractionDigits:1,maximumFractionDigits:1})}</b></div>`).join(''),12)+
  (stars.length?starsCard120(round,stars,groupBadge120):'')+counts235()+leagueHistory63()
 }

@@ -52,10 +52,6 @@ main .row>span:first-child{flex:1 1 min-content}
 .listing37 .age36 .specialty{display:flex;justify-content:center;align-items:center;gap:4px;font-size:10px;overflow-wrap:anywhere}
 .listing37 .specialty .icon{width:14px;height:14px;flex:none}
 .center:has(.market35){container-type:inline-size}
-@container (max-width:435px){
- article .market35:has(.listing37){grid-template-columns:minmax(0,1fr)}
- .listing37:nth-child(even){border-left:0}
-}
 .fixture37{border-bottom:1px solid #ffffff12;text-align:center;padding-bottom:4px}
 .round .fixture37 .fixture{width:100%;border:0;min-height:34px}
 .fixture37 .id34,.tie37 .id34,.managerNext .id34,.game34 .id34,.row .id34{padding:3px 6px;gap:4px;font-size:10px;white-space:nowrap;flex:none}
@@ -84,3 +80,46 @@ main .row>span:first-child{flex:1 1 min-content}
 .bids236 summary{cursor:pointer;text-decoration:underline}
 .market35 .trade35{margin-top:auto}
 @container (max-width:280px){.identity37 .traits126{flex-direction:column-reverse}.identity37 .traits126 .specialty{max-width:74px}}
+.rating364,.parties364>div,.cost364>div,.lotClub364{display:flex;align-items:center;gap:5px}
+.rating364,.parties364>div{justify-content:space-between}
+.rating364,.parties364,.cost364{font-size:11px;padding:6px 9px;color:#c8cbd3}
+.rating364{background:#ffffff08}
+.rating364 b,.parties364 time{color:white;font-variant-numeric:tabular-nums}
+.parties364,.cost364{border-top:1px solid #ffffff19}
+.parties364 time.urgent22{color:#ff9688}
+.lotClub364{width:100%;text-align:left;color:#ffde88;padding:4px 0;font-weight:700;font-size:12px}
+.lotClub364 span{flex:1;min-width:0;overflow-wrap:anywhere}
+.lotClub364 small{display:block;color:#ccc;font-weight:400}
+.lotClub364 .crest{width:24px;height:27px;flex:none}
+.lotClub364:hover span,.parties364 summary{text-decoration:underline;cursor:pointer}
+.cost364{margin-top:auto}
+.cost364>div{margin-top:5px;flex-wrap:wrap}
+.cost364 b{color:white;white-space:nowrap;font-size:13px}
+.cost364 button{margin-left:auto;padding:8px;border-radius:7px;background:linear-gradient(110deg,#fce68c,#edbd3b);font-weight:800;color:#221b0b}
+@container (max-width:255px){
+ .market35 .identity37{flex-wrap:wrap;padding:5px}
+ .market35 .identity37 .traits126{width:100%;flex-direction:row;justify-content:space-between}
+ .market35 .identity37 strong{font-size:11px}
+ .market35 .attributes35,.market35 .condition35{padding:5px;gap:5px}
+ .market35 .stat35{font-size:10px;overflow-wrap:anywhere}
+ .rating364,.parties364,.cost364{font-size:10px;padding:5px}
+ .cost364>div>span{width:100%}
+ .cost364 b{font-size:clamp(9px,6.8cqi,12px)}
+ .cost364 button{padding:7px 4px;font-size:10px}
+}
+@container (max-width:185px){
+ .market35 .condition35{grid-template-columns:1fr}
+ .market35 .stat35{grid-template-columns:1fr}
+ .parties364>div{flex-wrap:wrap}
+}
+
+.market35 .stat35.xp368 i{background:linear-gradient(90deg,#1aa867,#96ef68 var(--value),#303c4d var(--value))}
+.xp368 b{color:#a2ee84}
+.bid368{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;margin:10px 8px}
+.cost364 .bid368{margin:6px 0 2px}
+.bid368 label{grid-column:1/-1;color:#c9d2dd;font-size:11px}
+.bid368 input{min-width:0;width:100%;box-sizing:border-box;height:35px;background:#11171f;color:white;border:1px solid #566378;border-radius:7px;padding:4px 7px;font:600 13px system-ui;appearance:textfield}
+.bid368 input::-webkit-inner-spin-button{appearance:none}
+.bid368 button{background:#ffda72;color:#201804;font-weight:750;font-size:12px;border-radius:7px;padding:8px;min-height:35px}
+@container(max-width:245px){.bid368{grid-template-columns:1fr}.bid368 button{width:100%}}
+.bid368 small{grid-column:1/-1;color:#c9d2dd;white-space:normal}.bid368 :disabled{opacity:.65;cursor:default}

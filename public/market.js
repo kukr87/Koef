@@ -1,4 +1,12 @@
-Object.assign(dictionary,Object.fromEntries(`changed22|Торги изменились. Проверьте сумму, срок и текущего лидера.|Auction changed. Check price, deadline and leader.|Enchère modifiée. Vérifiez le montant et le délai.|La subasta cambió. Comprueba precio y plazo.|Auktion geändert. Preis und Frist prüfen.|Leilão alterado. Verifique o valor e o prazo.
+Object.assign(dictionary,Object.fromEntries(`bid368|Сделать ставку|Place bid|Enchérir|Pujar|Bieten|Fazer lance
+quota374|Осталось выставлений|Listings left|Mises en vente restantes|Ventas disponibles|Verbleibende Angebote|Anúncios restantes
+rule374|Каждый матч за клуб после покупки даёт одно выставление. Достаточно одной минуты. Попытка расходуется и без продажи.|Each game since purchase with at least one minute played grants one listing, even if unsold.|Une minute jouée par match après achat donne une mise en vente, même sans vente.|Un minuto jugado por partido tras la compra permite un anuncio, aunque no se venda.|Ein Einsatz ab einer Minute nach dem Kauf erlaubt ein Angebot, auch ohne Verkauf.|Cada jogo de pelo menos um minuto após a compra dá um anúncio, mesmo sem venda.
+keep374|Если ваша ставка победит, игрок останется в клубе, а резерв вернётся в бюджет.|If you win, the player stays and reserved funds are released.|Si vous gagnez, le joueur reste et les fonds sont libérés.|Si ganas, el jugador se queda y se libera el dinero.|Bei Sieg bleibt der Spieler und der Betrag wird freigegeben.|Se ganhar, o jogador fica e o valor é liberado.
+wait374|Можно перебить ставку другого клуба|You can outbid another club|Vous pouvez surenchérir sur un autre club|Puedes superar a otro club|Sie können einen anderen Verein überbieten|Pode superar a oferta de outro clube
+confirm368|Подтвердить ставку|Confirm bid|Confirmer l’enchère|Confirmar oferta|Gebot bestätigen|Confirmar lance
+current364|Ставка|Bid|Offre|Puja|Gebot|Lance
+noBids364|Нет ставок|No bids|Aucune offre|Sin pujas|Keine Gebote|Sem lances
+changed22|Торги изменились. Проверьте сумму, срок и текущего лидера.|Auction changed. Check price, deadline and leader.|Enchère modifiée. Vérifiez le montant et le délai.|La subasta cambió. Comprueba precio y plazo.|Auktion geändert. Preis und Frist prüfen.|Leilão alterado. Verifique o valor e o prazo.
 held22|В резерве под ставки|Reserved bids|Enchères réservées|Pujas reservadas|Reservierte Gebote|Lances reservados
 opening22|Стартовая цена|Starting price|Prix de départ|Precio inicial|Startpreis|Preço inicial
 leader22|Лидер торгов|Highest bidder|Meilleur enchérisseur|Mejor postor|Höchstbietender|Maior lance
@@ -27,8 +35,11 @@ function list22(id){
  const lot=data.marketplace.lots.find(l=>l.seller===data.user&&l.player.id===id)
  if(lot)return showLot22(lot.id)
  const p=roster().find(p=>p.id===id)
+ const limit=data.marketplace.listingLimits?.[id]
+ const quota=limit?`<p class="notice22">${tr('quota374')} · ${limit.remaining} / ${limit.games}<br>${tr('rule374')}</p>`:''
+ if(limit?.remaining===0)return popup(tr('offer'),quota)
  const box=popup(tr('offer'),`<div class="lotHero22">${miniPlayer(p,'sell')}<b>${p.name}<small>${position(p)}</small></b></div>
- ${valuationRow328(p)}
+ ${quota}${valuationRow328(p)}
  <p class="notice22">${lang?"Agent 5% · Previous club 3% · First club 5%":"Агенту 5%, предыдущему клубу 3%, первому клубу 5%. Доли одного клуба суммируются. Ваши доли и 3% при отсутствии предыдущего клуба остаются у вас."}</p>
  <form class="raise22"><label>${tr('opening22')} · min ${priceT(TransferValue328.minimum)}<input type="number" required min="${TransferValue328.minimum}" max="1000000000000" value="${TransferValue328.minimum}"></label><button>${tr('offer')}</button></form><p class="notice22">${tr('rules22')}</p>`)
  box.querySelector('form').onsubmit=e=>{e.preventDefault();if(!confirm(tr('final34')))return;api('list',{id,amount:+box.querySelector('input').value})}
@@ -57,16 +68,43 @@ function auctionRow22(l,compact){
 function showLot22(id){
  openProfile38('lot',id)
 }
+function lotClub364(owner){
+ const club=data.marketplace.clubs?.[owner]||{title:owner}
+ return `<button type="button" class="lotClub364" data-owner="${esc(owner)}" onclick="visitManager22(this.dataset.owner)">${badge(0,club)}<span>${esc(club.title)}<small>${nick305(owner)}</small></span>›</button>`
+}
+function lotParties364(l){
+ const others=(l.bidders||[]).filter(n=>n!==l.leader)
+ return `<div class="parties364"><div>${tr('seller22')} ${clock22(l.ends)}</div>${lotClub364(l.seller)}
+ <div>${l.leader?tr('leader22'):tr('noBids364')}</div>${l.leader?lotClub364(l.leader):''}
+ ${others.length?`<details><summary>${tr('offer18')} · +${others.length}</summary>${others.map(lotClub364).join('')}</details>`:''}</div>`
+}
+function bidForm368(l){
+ const own=l.seller===data.user
+ const leading=l.leader===data.user
+ const disabled=leading||(own&&!l.leader)?' disabled':''
+ const note=leading?'✓ '+tr('lead22'):own?tr(l.leader?'keep374':'wait374'):''
+ return `<form class="bid368" onsubmit="event.preventDefault();confirmBid368(this,${l.id})">
+ <label>${tr('minimum22')} ${l.leader?'(+8%)':''} · ${priceT(l.minimum)}</label>
+ <input name="amount" aria-label="${tr('offer18')}" type="number" inputmode="numeric" min="${l.minimum}" step="1" max="1000000000000" value="${l.minimum}" required${disabled}>
+ <button type="submit"${disabled}>${tr('bid368')}</button>
+ ${note?`<small>${note}</small>`:''}</form>`
+}
+function confirmBid368(form,id){
+ const lot=data.marketplace.lots.find(l=>l.id===id)
+ if(!lot||lot.minimum!==Number(form.elements.amount.min)||lot.ends<=gameNow293()){
+   alert(tr('changed22'))
+   render()
+   return
+ }
+ const amount=form.elements.amount.valueAsNumber
+ if(!form.reportValidity())return
+ if(confirm(tr('confirm368')+'?\n'+lot.player.name+' · '+amount.toLocaleString(locale())+(lot.seller===data.user?'\n'+tr('keep374'):'')))api('raise',{id,amount})
+}
 function lotBody22(l){
  const p=l.player
- const own=l.seller===data.user
- const bid=own?'':
- l.leader===data.user?`<div class="leading22">✓ ${tr('lead22')}</div>`:
- `<form class="raise22" onsubmit="event.preventDefault();api('raise',{id:${l.id},amount:+this.elements.amount.value})"><label>${tr('minimum22')} ${l.leader?'+8%':''}${coinT}<input name="amount" type="number" min="${l.minimum}" max="1000000000000" value="${l.minimum}" required></label><button>${tr('offer18')}</button></form>`
- return `<div class="lotHead22"><button class="managerLink22" onclick="visitManager22('${esc(l.seller)}')">${tr('seller22')} · ${nick305(l.seller)} ›</button>${clock22(l.ends)}</div>
+ return `${lotParties364(l)}
  ${playerCard({...p,specialty:p.specialty===undefined?specialtyFor(p.face,p.role):p.specialty})}
- ${valuationRow328(p,false)}
- ${row(tr(l.leader?'leader22':'opening22')+(l.leader?` · <button onclick="visitManager22('${l.leader}')">${badge(0)} Northbridge FC · ${nick305(l.leader)} ›</button>`:''),priceT(l.price))}${bid}<p class="notice22">${tr('rules22')}</p>`
+ ${row(tr(l.leader?'current364':'opening22'),priceT(l.price))}${bidForm368(l)}<p class="notice22">${tr('rules22')}</p>`
 }
 let visitorTab170=10
 function visitorMenu170(){

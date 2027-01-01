@@ -116,3 +116,11 @@ button.plan.ordered,.demoLaunch16 button.plan.ordered{background:#96ed58;color:#
 .cityBox89 .tools button:disabled{opacity:.25}
 .cityBox89 small,.cityBox89 a{color:#b3b7c2}
 .leader126.wealth177{gap:6px;padding:11px 10px;font-size:12px}.wealth177 b{font-variant-numeric:tabular-nums}.wealth177:nth-of-type(-n+3) span:first-child{color:#ffda70;font-weight:bold}
+
+.grant368{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:14px 18px;background:linear-gradient(105deg,#153a36,#17262c);border-radius:12px}
+.grant368 small{display:block;color:#bad3ca;margin-bottom:4px}
+.grant368 strong{color:#bcf588;font-size:20px;white-space:nowrap}
+
+.prizes373 summary{cursor:pointer;color:#ffda72;padding:12px 14px;font-size:13px}
+.prizes373 small{display:block;line-height:1.45;color:#c1cbd9;padding:12px}
+.prizes373 .row{font-size:12px}

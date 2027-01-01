@@ -166,7 +166,7 @@ function openMail126(peer){
  window.scrollTo(0,0)
 }
 function refreshPanel126(){
- if(![9,21,77,83,84,89,92,93,95].includes(page))return
+ if(![9,21,77,83,84,89,92,93,94,95].includes(page))return
  if(busy)return setTimeout(refreshPanel126,100)
  api('check')
 }

@@ -137,8 +137,9 @@ function releasePlayer(id){
   if(confirm(tr('remove')+' · '+roster().find(p=>p.id===id).name+'?'))api('release',{id})
 }
 function actions(p){
+  const quota=data.marketplace?.listingLimits?.[p.id]
   return `<div class="actions playerTools286">
-    <button onclick="list22(${p.id})">${icon(3)}${p.listed?tr('listed'):tr('offer')}</button>
+    <button onclick="list22(${p.id})">${icon(3)}${p.listed?tr('listed'):tr('offer')+(quota?' · '+quota.remaining+'/'+quota.games:'')}</button>
     <button onclick="changeShirt(${p.id},${p.num})">${icon(11)}${tr('number')}</button>
     ${styleButton255(p)}
     <button ${p.listed?'disabled':''} onclick="releasePlayer(${p.id})"><svg class="icon" viewBox="0 0 24 24"><path d="M3 6H21M9 6V3H15V6M5 6L7 21H17L19 6M10 10V17M14 10V17"/></svg>${tr('release')}</button>
@@ -217,7 +218,6 @@ Object.assign(dictionary,{
   forward:['Нападающий','Forward','Attaquant','Delantero','Stürmer','Avançado'],
   stats:['Статистика','Statistics','Statistiques','Estadísticas','Statistik','Estatísticas'],
   official:['Официальные матчи','Competitive matches','Matchs officiels','Partidos oficiales','Pflichtspiele','Jogos oficiais'],
-  calculator339:['Калькулятор игрока','Player calculator','Calculateur du joueur','Calculadora del jugador','Spielerrechner','Calculadora do jogador'],
   preStars342:['Звёзды до матча','Pre-match stars','Étoiles avant match','Estrellas previas','Sterne vor Anpfiff','Estrelas pré-jogo'],
   injured342:['Травмированных','Injured','Blessés','Lesionados','Verletzt','Lesionados'],
   weeklyPay341:['Зарплата в неделю','Weekly salary','Salaire hebdomadaire','Salario semanal','Wochengehalt','Salário semanal'],
@@ -274,10 +274,8 @@ function fixtures(p,firstSeason=8){
   }
   return games
 }
-function valuationRow328(p,showPrice=true){
- const params=new URLSearchParams({age:p.age,xp:p.xp||0,skills:p.skills.join(',')})
- return (showPrice?row(tr('playerEstimate329'),priceT(TransferValue328.estimate(p))):'')+
- `<button class="more" onclick="window.open('/economy.html#${params}','_blank','noopener')">${icon(20)} ${tr('calculator339')} ↗</button>`
+function valuationRow328(p){
+ return row(tr('playerEstimate329'),priceT(TransferValue328.estimate(p)))
 }
 // All player views share the same career panel, keyed by permanent player ID.
 let careerState354=null,logSeason34=0

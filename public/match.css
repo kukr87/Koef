@@ -72,3 +72,31 @@ button.fixture{width:100%;padding:0}
 .honourShelf .award:nth-child(5n+1) span{left:0;transform:none}
 .honourShelf .award:nth-child(5n) span{left:auto;right:0;transform:none}
 .stars107 b{color:#ffda86;font-variant-numeric:tabular-nums}
+.quiet365{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px;padding:12px 14px;border-bottom:1px solid var(--line);font-size:12px}
+.quiet365 small{color:#aebaca;font-size:11px}
+.letter365{--change:#78ebb1;--glow:#44e09d24}
+.letter365.down365{--change:#ff998d;--glow:#ff695924}
+.letter365 summary strong,.letter365 .change365 strong,.letter365 .changed365 b{color:var(--change)}
+.message365{padding-bottom:12px}
+.change365{display:flex;align-items:center;gap:12px;margin:12px 16px;padding:12px 14px;background:linear-gradient(100deg,var(--glow),transparent);border-left:3px solid var(--change);border-radius:5px;font-size:13px}
+.change365 b{margin-left:auto;font-size:17px;white-space:nowrap}
+.change365 strong{padding:5px 9px;background:var(--glow);border-radius:9px;font-size:18px}
+.letter365 .changed365{background:var(--glow);border-radius:5px;box-shadow:0 0 0 4px var(--glow)}
+.letter365 .profile38 .changed365 .segments{overflow:visible}
+.letter365.up365 .profile38 .skills .meter .segments>.step365{background:var(--change)}
+@media(prefers-reduced-motion:no-preference){
+ .change365 strong{animation:delta365 .85s .2s both}
+ .letter365 .step365{animation:level365 1.1s .25s both;transform-origin:bottom}
+ .letter365.down365 .step365{animation:loss365 1.15s .25s backwards}
+}
+@keyframes delta365{0%{opacity:0;transform:translateY(9px) scale(.7)}60%{transform:scale(1.2)}100%{opacity:1;transform:none}}
+@keyframes level365{0%{opacity:0;transform:scaleY(.1)}55%{background:white;box-shadow:0 0 12px var(--change);transform:scale(1.35,1.75)}100%{transform:none}}
+@keyframes loss365{0%,45%{background:var(--change);box-shadow:0 0 10px var(--change)}85%{opacity:0;transform:translateY(6px) scaleY(.15)}100%{opacity:1;transform:none}}
+.reportLine .name365{display:block;text-align:left;color:inherit;font-weight:inherit;padding:0}
+.reportLine .name365:hover{color:var(--lime);text-decoration:underline}
+.reportLine small{display:block}
+.week34 .minutes365{white-space:nowrap;font-variant-numeric:tabular-nums}
+
+.when367{display:grid;gap:6px;margin:2px 0 12px;padding:12px 14px;background:#ffffff08;border-left:3px solid var(--lime);border-radius:7px;line-height:1.45;font-size:13px}
+.when367 small,#apply367{color:#c7d4e2;font-size:12px}
+#apply367{flex:1}

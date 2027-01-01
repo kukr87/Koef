@@ -179,3 +179,35 @@ test('League cup badges follow finished ties, including elimination and the fina
  assert.deepEqual(flags(rounds.at(-1).at+duration),[false,false,false])
  db.close()
 })
+test('Promotion and league player prizes are credited once before old seats are replaced',()=>{
+ const db=new DatabaseSync(':memory:')
+ league.setup(db)
+ db.exec(`CREATE TABLE offices(owner,country,guest,joined,division,place);
+ CREATE TABLE clubControl(owner,bot);
+ CREATE TABLE calendar(season,kickoff);
+ INSERT INTO calendar VALUES(8,1600000000000);
+ CREATE TABLE ledger(owner,kind,at,amount,PRIMARY KEY(owner,kind,at));
+ CREATE TABLE playerCareerGames(uid,owner,season,at,fixture,minutes,goals,saves);
+ CREATE TABLE playerRef(id,name);
+ CREATE TABLE clubPeople(owner,title);
+ INSERT INTO playerRef VALUES(1,'One'),(2,'Two');
+ INSERT INTO playerCareerGames VALUES(1,'C0',8,1600000000000,'8-league1',90,3,0),
+ (2,'C0',8,1600000000000,'8-league1',90,0,8),
+ (2,'C1',8,1600000000000,'8-cup1',90,10,10);`)
+ const add=db.prepare("INSERT INTO leagueGames(country,division,season,round,home,score) VALUES('GB',?,8,?,?,?)")
+ const amounts=[15,12,10,7,5,3,2,1]
+ for(let i=0;i<8;i++){
+   const group=2**(i+1)-1
+   db.prepare("INSERT INTO offices VALUES(?,'GB',0,1,?,1)").run('C'+i,i+2)
+   db.prepare("INSERT INTO leagueSeats VALUES(?,'GB',?,8)").run('C'+i,group*16)
+   for(let r=0;r<30;r++)for(const {home,away} of pairings48(r))
+     add.run(group,r+1,home,home===0?'[2,0]':away===0?'[0,2]':'[0,0]')
+ }
+ league.arrange(db,9)
+ league.arrange(db,9)
+ const payments=db.prepare('SELECT owner,kind,amount FROM ledger ORDER BY owner,kind').all()
+ assert.equal(payments.length,10)
+ assert.deepEqual(payments.filter(r=>r.kind==='promotion').map(r=>r.amount),amounts.map(n=>n*1000000))
+ assert.deepEqual(payments.filter(r=>r.kind!=='promotion').map(r=>[r.owner,r.kind,r.amount]),[['C0','topKeeper',500000],['C0','topScorer',500000]])
+ db.close()
+})

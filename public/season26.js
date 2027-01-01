@@ -50,7 +50,7 @@ function compute26(form,changed){
  }
  const current=p.age===values.age&&p.days===values.days&&p.skills[skill]===values.level
  const progress=current?earnedShare(data.coach,p.id+'-'+skill,p.age,values.level):0
- const gains=projectGrowth({...values,now,prior:current?data.coach.trainingLoad?.[p.id]||0:0,zone:data.coach.zone,progress,next:data.coach.next,tick:current?data.coach.ageTick[p.id]??now:now})
+ const gains=projectGrowth({...values,now,banked:current?data.coach.week[p.id+'-'+skill]?.unsettled||0:0,prior:current?data.coach.trainingLoad?.[p.id]||0:0,zone:data.coach.zone,progress,next:data.coach.next,tick:current?data.coach.ageTick[p.id]??now:now})
  form.querySelector('.wide26 b').textContent=values.intensity+'%'
  const last=gains.at(-1)
  const [tue,sat]=weeklyCredits(values.minutes,values.saturday)

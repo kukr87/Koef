@@ -121,6 +121,7 @@ test('Reversing a resale restores the first club share and both trading balances
  const initial=clubs.map(balance)
  let time=Date.now()
  for(const [seller,buyer,player,lot] of [['Club','Staff',2,1],['Staff','Owner',100000001,2]]){
+  if(lot===2)require('./playedFriendly.cjs')(db,seller,player,time+=8000000)
   market.act(db,seller,{action:'list',id:player,amount:50000},time,balance(seller))
   market.act(db,buyer,{action:'raise',id:lot,amount:50000},time,balance(buyer))
   time+=market.duration

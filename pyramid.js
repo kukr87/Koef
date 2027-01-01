@@ -1,4 +1,5 @@
 const {leagueData,pairings48}=require('./public/competition')
+const {promotion,firstPrize}=require('./public/sponsors315')
 const tier=slot=>1+Math.floor(Math.log2(1+Math.floor(slot/16)))
 function setup(db){
  db.exec('CREATE TABLE IF NOT EXISTS groupHistory(country TEXT,division INTEGER,season INTEGER,standings TEXT,PRIMARY KEY(country,division,season))')
@@ -28,10 +29,26 @@ function arrange(db,number){
   if(old.length){
    if(db.prepare("SELECT 1 FROM sqlite_master WHERE name='matchRef'").get())
     for(const year of new Set(old.map(r=>r.season)))require('./world').cupTitles(db,year,require('./gameClock').now())
-   db.prepare('DELETE FROM leagueSeats WHERE season<?').run(number)
    const {calendar,season}=require('./fixtures')
    const start=db.prepare('SELECT kickoff FROM calendar WHERE season=8').get().kickoff
    const tables=new Map()
+   const paidAt=calendar(start,start+(number-8)*season).start
+   const pay=db.prepare("SELECT 1 FROM sqlite_master WHERE name='ledger'").get()&&
+     db.prepare('INSERT OR IGNORE INTO ledger(owner,kind,at,amount) VALUES(?,?,?,?)')
+   // Rank the outgoing groups while their real managers are still in their old seats.
+   if(pay&&db.prepare("SELECT 1 FROM sqlite_master WHERE name='playerCareerGames'").get()){
+     const groups=new Set()
+     for(const r of old){
+       const group=r.slot>>4
+       const key=JSON.stringify([r.country,group,r.season])
+       if(groups.has(key))continue
+       groups.add(key)
+       const top=require('./playerCareer').leaders(db,r.season,paidAt-1,r.country,group)
+       if(top.goals.length)pay.run(top.goals[0].owner,'topScorer',paidAt,firstPrize)
+       if(top.saves.length)pay.run(top.saves[0].owner,'topKeeper',paidAt,firstPrize)
+     }
+   }
+   db.prepare('DELETE FROM leagueSeats WHERE season<?').run(number)
    const archive=db.prepare('INSERT OR IGNORE INTO leagueArchive VALUES(?,?,?)')
    for(const r of old){
     const group=r.country+':'+r.season+':'+Math.floor(r.slot/16)
@@ -50,7 +67,9 @@ function arrange(db,number){
     archive.run(r.owner,r.season,JSON.stringify(rows))
     const place=rows.findIndex(c=>!c.id)+1
     r.slot=movement(r.slot,place,depth[r.country])
-    update.run(tier(r.slot),place,r.owner)
+    const destination=tier(r.slot)
+    if(pay&&destination<rows[0].tier&&promotion[destination])pay.run(r.owner,'promotion',paidAt,promotion[destination])
+    update.run(destination,place,r.owner)
     insert.run(r.owner,r.country,r.slot,number)
    }
   }

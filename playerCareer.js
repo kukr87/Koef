@@ -93,3 +93,23 @@ function details(db,uid,tab,now){
  })
 }
 module.exports.details=details
+
+// League seats are assigned only to registered managers. Use the recorded
+// player's permanent ID, never a generated opponent or a simulated tally.
+function leaders(db,season,now,country,division=null){
+ const cup=division===null
+ const rows=db.prepare(`SELECT g.uid,g.owner,p.name,coalesce(nullif(c.title,''),g.owner) title,
+    sum(g.goals) goals,sum(g.saves) saves
+   FROM leagueSeats s JOIN playerCareerGames g ON g.owner=s.owner
+   JOIN playerRef p ON p.id=g.uid
+   LEFT JOIN clubPeople c ON c.owner=g.owner
+   LEFT JOIN clubControl b ON b.owner=g.owner
+   WHERE s.country=? AND s.season=? AND g.season=? AND g.at<=? AND g.minutes>0
+   AND coalesce(b.bot,0)=0 AND g.fixture GLOB ?
+   ${cup?'':'AND s.slot BETWEEN ? AND ?'}
+   AND (g.goals>0 OR g.saves>0)
+   GROUP BY g.uid,g.owner`).all(country,season,season,now,season+(cup?'-cup*':'-league*'),...(cup?[]:[division*16,division*16+15]))
+ const top=key=>rows.filter(p=>p[key]>0).sort((a,b)=>b[key]-a[key]||a.uid-b.uid).slice(0,5)
+ return {goals:top('goals'),saves:top('saves')}
+}
+module.exports.leaders=leaders

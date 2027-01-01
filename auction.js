@@ -93,7 +93,7 @@ function settle(db,now){
      const {id,seller,player,leader,ends,price}=lot
      if(!db.prepare('UPDATE auctions SET closed=0 WHERE id=? AND closed IS NULL').run(id).changes)continue
      db.prepare('UPDATE squad SET listed=0 WHERE owner=? AND id=?').run(seller,player)
-     if(!leader||readTeam(db,leader,ends).size>=require('./rosterLimit').limit)continue
+     if(!leader||leader===seller||readTeam(db,leader,ends).size>=require('./rosterLimit').limit)continue
      const p=readTeam(db,seller,ends).get(player)
      if(!p)continue
      const used=new Set([...readTeam(db,leader,ends).values()].map(p=>p.num))
@@ -120,6 +120,34 @@ function settle(db,now){
    }
  })
 }
+// Purchase lot IDs identify a single spell at a club, even on a return transfer.
+function listingLimits(db,user,now){
+ const limits={}
+ const purchases=db.prepare(`SELECT r.id,a.ends,pr.id uid,
+   (SELECT count(*) FROM auctions x WHERE x.seller=r.owner AND x.player=r.id) used
+   FROM recruits r JOIN auctions a ON a.id=r.id-100000000 AND a.closed=1 AND a.leader=r.owner
+   LEFT JOIN playerRef pr ON pr.owner=r.owner AND pr.local=r.id
+   JOIN squad s ON s.owner=r.owner AND s.id=r.id AND s.removed=0 WHERE r.owner=?`).all(user)
+ if(!purchases.length)return limits
+ const exists=name=>db.prepare("SELECT 1 FROM sqlite_master WHERE name=?").get(name)
+ const official=exists('playerCareerGames')&&db.prepare('SELECT count(*) n FROM playerCareerGames WHERE uid=? AND owner=? AND at>? AND at<=? AND minutes>=1')
+ for(const {id,uid,ends,used} of purchases){
+   const games=official?official.get(uid,user,ends,now).n:0
+   limits[id]={games,used}
+ }
+ if(exists('friendlies')){
+   const games=db.prepare('SELECT host,result FROM friendlies WHERE (host=? OR guest=?) AND status=1 AND result IS NOT NULL AND at>=? AND at<=?')
+   for(const row of games.iterate(user,user,Math.min(...purchases.map(p=>p.ends)),now)){
+     const side=JSON.parse(row.result)[row.host===user?0:1]
+     if(!side?.lineup||side.at>now)continue
+     for(const [id,minutes] of require('./public/drills').trainingMinutes([side],6,true)){
+       if(limits[id]&&minutes>=1)limits[id].games++
+     }
+   }
+ }
+ for(const entry of Object.values(limits))entry.remaining=Math.max(0,entry.games-entry.used)
+ return limits
+}
 function act(db,user,request,now,available){
  const {action,id,amount}=request
  const invalid={error:9}
@@ -129,13 +157,14 @@ function act(db,user,request,now,available){
      const lot=db.prepare('SELECT * FROM auctions WHERE seller=? AND player=? AND closed IS NULL').get(user,id)
      if(action==='delist')return invalid
      if(lot||!Number.isSafeInteger(amount)||amount<minimum||amount>1e12||!readTeam(db,user,now).has(id))return invalid
+     if(listingLimits(db,user,now)[id]?.remaining===0)return invalid
      db.prepare('INSERT INTO squad(owner,id,num,listed) VALUES(?,?,?,1) ON CONFLICT(owner,id) DO UPDATE SET listed=1').run(user,id,id)
      db.prepare('INSERT INTO auctions(seller,player,price,ends) VALUES(?,?,?,?)').run(user,id,amount,now+duration)
      return {}
    }
    const lot=db.prepare('SELECT * FROM auctions WHERE id=? AND closed IS NULL AND ends>?').get(id,now)
-   if(action!=='raise'||!lot||lot.seller===user||lot.leader===user||!Number.isSafeInteger(amount)||amount<nextBid(lot)||amount>1e12)return invalid
-   if(readTeam(db,user,now).size+db.prepare('SELECT count(*) n FROM auctions WHERE leader=? AND closed IS NULL').get(user).n>=require('./rosterLimit').limit)return invalid
+   if(action!=='raise'||!lot||(lot.seller===user&&!lot.leader)||lot.leader===user||!Number.isSafeInteger(amount)||amount<nextBid(lot)||amount>1e12)return invalid
+   if(lot.seller!==user&&readTeam(db,user,now).size+db.prepare('SELECT count(*) n FROM auctions WHERE leader=? AND seller<>leader AND closed IS NULL').get(user).n>=require('./rosterLimit').limit)return invalid
    if(amount>available)return {error:6}
    const ends=lot.ends+(lot.leader&&lot.ends-now<=extension?extension:0)
    db.prepare('UPDATE auctions SET leader=?,price=?,ends=? WHERE id=?').run(user,amount,ends,id)
@@ -172,7 +201,7 @@ function view(db,user,manager,now){
    }
  }
  const ids=Object.fromEntries([...team(user)].map(([local,p])=>[local,p.publicId]))
- return {lots,visitor,now,ids,clubId:directory.club(db,user)}
+ return {lots,visitor,now,ids,listingLimits:listingLimits(db,user,now),clubId:directory.club(db,user)}
 }
 // recruits.profile is the immutable snapshot taken when the auction settled.
 function similarSales(db,owner,player,now){

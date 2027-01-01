@@ -59,6 +59,7 @@ function setup(db){
  db.exec(`CREATE TABLE IF NOT EXISTS awardGames(owner TEXT,fixture TEXT,season INTEGER,at INTEGER,cup INTEGER,facts TEXT,PRIMARY KEY(owner,fixture));
  CREATE INDEX IF NOT EXISTS awardPeriod ON awardGames(season,at)`)
  require('./playerCareer').setup(db)
+ db.exec('CREATE INDEX IF NOT EXISTS playerCompetition ON playerCareerGames(owner,season,fixture,at)')
  const report=db.prepare('SELECT summary FROM finalReports WHERE fixture=?')
  const exists=db.prepare('SELECT 1 FROM awardGames WHERE owner=? AND fixture=?')
  for(const row of db.prepare('SELECT owner,staff,state FROM coaching JOIN clubPeople USING(owner)').iterate()){

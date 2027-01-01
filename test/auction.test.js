@@ -64,7 +64,8 @@ test('Outbids release funds, extend repeatedly and settle once, including resale
  const p=Object.values(market.recruits(db,'B'))[0]
  assert.equal(p.face,original.face)
  assert.deepEqual(p.skills,original.skills)
- assert.deepEqual(act('B','list',p.id,60000,end+360001),{})
+ require('./playedFriendly.cjs')(db,'B',p.id,end+8000000)
+ assert.deepEqual(act('B','list',p.id,60000,end+8000000),{})
  assert.equal(view().lots[0].player.name,original.name)
  db.close()
 })
@@ -83,6 +84,7 @@ test('Public IDs distinguish all squads, follow two transfers and ignore shirt n
  trim(db,'B',25);trim(db,'C',25)
  let local=10,time=now
  for(const [seller,buyer] of [['A','B'],['B','C']]){
+   if(local>100000000)require('./playedFriendly.cjs')(db,seller,local,time+=8000000)
    assert.deepEqual(act(seller,'list',local,50000,time),{})
    const [lot]=team(buyer).lots
    assert.equal(lot.player.publicId,id)
@@ -149,6 +151,7 @@ test('Sale shares follow first and previous club, combine and return to the sell
  for(const name of ['A','B','C'])trim(db,name,25)
  let time=now,player=10,id=0
  for(const [seller,buyer,split] of [['A','B',{A:-2500}],['B','C',{A:4000,B:-6500}],['C','A',{A:2500,B:1500,C:-6500}],['A','B',{A:-4000,C:1500}]]){
+   if(player>100000000)require('./playedFriendly.cjs')(db,seller,player,time+=8000000)
    assert.deepEqual(act(seller,'list',player,50000,time),{})
    assert.deepEqual(act(buyer,'raise',++id,50000,time),{})
    time+=market.duration
@@ -252,5 +255,51 @@ test('Default transfer search includes zero skills, youth and veterans for both 
   assert.equal(vm.runInContext('query18.ranges[0][0]=1;available18().filter(matches18).length',ctx),0)
   assert.match(vm.runInContext('resetMarket363();exchange(false)',ctx),/lot-1/)
  }
+ db.close()
+})
+
+test('Seller can match the 8% increase even at capacity and retain the original player',()=>{
+ const {db,act,view}=fixture()
+ trim(db,'B',25)
+ act('A','list',7,50000)
+ const uid=view().lots[0].player.publicId
+ act('B','raise',1,50000)
+ assert.ok(act('A','raise',1,53999).error)
+ assert.deepEqual(act('A','raise',1,54000),{})
+ assert.equal(market.finance(db,'B').held,0)
+ assert.equal(market.finance(db,'A').held,54000)
+ assert.ok(act('A','raise',1,58320).error)
+ market.settle(db,end)
+ assert.equal(view().visitor.players.find(p=>p.publicId===uid).publicId,uid)
+ assert.equal(market.finance(db,'A').net,0)
+ assert.equal(market.finance(db,'A').trades.length,0)
+ db.close()
+})
+
+test('Each match since purchase grants one listing, including one minute, even if unsold',()=>{
+ const {db,act}=fixture()
+ trim(db,'B',25)
+ act('A','list',7,50000)
+ const uid=market.view(db,'A','',now).ids[7]
+ act('B','raise',1,50000)
+ market.settle(db,end)
+ const id=100000001,t=end+8000000
+ const list=at=>act('B','list',id,50000,at)
+ assert.ok(list(end).error)
+ require('./playedFriendly.cjs')(db,'B',id,t,90)
+ assert.ok(list(t).error)
+ db.exec('CREATE TABLE playerCareerGames(uid,owner,fixture,at,minutes)')
+ const insert=db.prepare("INSERT INTO playerCareerGames VALUES(?,'B',?,?,?)")
+ insert.run(uid,'previous',now,90)
+ insert.run(uid,'bench',t,0)
+ insert.run(uid,'league',t+1,1)
+ assert.ok(list(t).error)
+ assert.deepEqual(list(t+1),{})
+ market.settle(db,t+1+market.duration)
+ const later=t+2+market.duration
+ assert.ok(list(later).error)
+ require('./playedFriendly.cjs')(db,'B',id,later)
+ assert.deepEqual(market.view(db,'B','',later).listingLimits[id],{games:2,used:1,remaining:1})
+ assert.deepEqual(list(later),{})
  db.close()
 })

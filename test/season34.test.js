@@ -14,7 +14,7 @@ function database(){
  fixtures.setup(db)
  return db
 }
-test('Local 14:00 games and Sunday 17:00 training even over DST',()=>{
+test('Local 14:00 games and Sunday 19:00 training even over DST',()=>{
  for(const zone of ['Europe/London','Europe/Moscow','Asia/Kamchatka','America/New_York','Asia/Kathmandu']){
    const cal=fixtures.calendar(thu,thu,zone)
    const clock=new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',minute:'2-digit'})
@@ -22,7 +22,7 @@ test('Local 14:00 games and Sunday 17:00 training even over DST',()=>{
    for(const g of [...cal.rounds,...cal.tuesdays]){
      assert.equal(clock.format(g.at),'14:00')
      const report=nextSession(g.at,zone)
-     assert.equal(clock.format(report),'17:00')
+     assert.equal(clock.format(report),'19:00')
      assert.equal(new Intl.DateTimeFormat('en-GB',{timeZone:zone,weekday:'short'}).format(report),'Sun')
    }
  }
@@ -76,7 +76,7 @@ test('Three independent orders, live sheets, Sunday report, growth and spirit ar
  assert.deepEqual(Object.values(after.records).map(r=>r.formation),shapes)
  assert.equal(after.growth.length,3)
  assert.equal(after.experience[shapes[0]],1)
- assert.equal(after.reports.at(0).date,thu+3*dayMS+3*3600000)
+ assert.equal(after.reports.at(0).date,thu+3*dayMS+6*3600000)
  assert.ok(after.reports[0].rows.every(r=>r.minutes<=135))
  assert.deepEqual(read(thu+4*dayMS).growth,after.growth)
  assert.ok(Math.abs(after.spirit-9.7)<.001)
@@ -196,5 +196,78 @@ test('Private games and friendlies leave three official order slots available',(
  add.run(2,now+dayMS,now+1000)
  const allowed=fixtures.orderWindow(db,'a',now,fixtures.calendar(thu,now))
  assert.deepEqual(Object.keys(allowed),['league-8-13','cup-8-128','league-8-14','friendly-'+(now+dayMS),'private-2'])
+ db.close()
+})
+test('One league plan, Sunday 19 training, 20 reports and next-plan activation',()=>{
+ const db=database(),hour=3600000
+ const sun=thu+3*dayMS+5*hour
+ const check=(now,skill)=>coach.coach(db,'a',now,skill==null?{}:{action:'schedule',skill,intensity:skill===6?70:60},false)
+ const initial=check(thu-3*dayMS,6)
+ assert.equal(initial.skill,6)
+ assert.equal(initial.next,sun)
+ db.prepare('INSERT INTO identity VALUES(?,?)').run('a',sun+dayMS)
+ const wed=check(thu-dayMS,3)
+ assert.equal(wed.skill,6)
+ assert.equal(wed.pendingPlan.skill,3)
+ assert.equal(wed.pendingPlan.at,sun+hour)
+ const sat=check(sun-1)
+ assert.equal(sat.records['8-league13'].training.skill,6)
+ assert.equal(sat.records['8-league14'].training.skill,6)
+ assert.deepEqual(sat.progress,{})
+ const r=Object.values(sat.week).find(x=>x.minutes===135&&x.old<24)
+ const stored=JSON.parse(db.prepare("SELECT state FROM coaching WHERE owner='a'").get().state)
+ stored.progress[r.id+'-6']=99
+ stored.targets[r.id+'-6']=100
+ db.prepare("UPDATE coaching SET state=? WHERE owner='a'").run(JSON.stringify(stored))
+ const trained=check(sun)
+ assert.ok(db.prepare('SELECT COUNT(*) n FROM upgrades').get().n>0)
+ assert.equal(trained.nextReport,sun+hour)
+ assert.equal(trained.reports.length,0)
+ const inbox=at=>{
+  const social={unread:0}
+  require('../trainingMail').inbox(db,'a',{trainingInbox:true},social,at)
+  return social
+ }
+ assert.equal(inbox(sun+hour-1).unread,0)
+ const last=check(sun+hour-1,4)
+ assert.equal(last.pendingPlan.skill,4)
+ assert.equal(last.skill,6)
+ assert.equal(db.prepare('SELECT count(*) n FROM alerts').get().n,0)
+ const published=check(sun+hour)
+ assert.equal(published.reports.length,1)
+ assert.equal(published.skill,4)
+ assert.equal(published.intensity,60)
+ assert.equal(published.pendingPlan,undefined)
+ assert.ok(inbox(sun+hour).unread>0)
+ assert.equal(db.prepare('SELECT count(*) n FROM alerts').get().n,1)
+ assert.equal(check(sun+hour,2).skill,2)
+ assert.equal(check(sun+5*hour,1).skill,1)
+ assert.equal(check(sun+29*hour,3).skill,1)
+ assert.equal(check(sun+29*hour).pendingPlan.skill,3)
+ db.close()
+})
+test('Sunday 20 and Monday use local club time, including daylight saving and half-hour zones',()=>{
+ const {trainingPlanStart,localInstant}=require('../public/drills')
+ for(const zone of ['Europe/London','Europe/Moscow','America/New_York','Asia/Kathmandu','Pacific/Auckland']){
+   const at=(d,h)=>localInstant(Date.UTC(2026,2,29+d,h),zone)
+   assert.equal(trainingPlanStart(at(0,20)-1,zone),at(0,20))
+   assert.equal(trainingPlanStart(at(0,20),zone),0)
+   assert.equal(trainingPlanStart(at(2,0)-1,zone),0)
+   for(let d=2;d<=7;d++)assert.equal(trainingPlanStart(at(d,12),zone),at(7,20))
+ }
+})
+test('Home ticket receipts use actual attendance once and away league matches pay nothing',()=>{
+ const db=database()
+ coach.coach(db,'a',thu-3*dayMS,{},false)
+ const at=thu+2*dayMS+fixtures.duration
+ const games=coach.coach(db,'a',at,{},false).records
+ const home=games['8-league13'],away=games['8-league14']
+ assert.ok(home.attendance>0)
+ assert.equal(away.attendance,undefined)
+ coach.coach(db,'a',at,{},false)
+ const rows=db.prepare("SELECT at,amount FROM ledger WHERE owner='a' AND kind='tickets' AND at IN (?,?)").all(home.at,away.at)
+ assert.equal(rows.length,1)
+ assert.equal(rows[0].at,home.at)
+ assert.equal(rows[0].amount,250*home.attendance)
  db.close()
 })

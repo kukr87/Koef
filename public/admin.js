@@ -110,7 +110,9 @@ function players(c){
  ${form('delete','','Удалить из команды','danger',p.id)}</details>`).join(''))
 }
 function finance(c){
- return box('Доступно · '+num(c.balance),form('cash',field('Поправка со знаком, например −50000 или 50000','amount','','type="number" step="1"'),'Изменить бюджет'))+
+ const s=c.sponsor
+ return box('Спонсор · '+esc(s.brand),row('База · дивизион '+s.division,num(s.base))+row('Лига · +'+s.leagueRate+'%',num(s.leagueBonus))+row('Кубок · +'+s.cupRate+'%',num(s.cupBonus))+row('Всего за неделю',num(s.weekly)))+
+ box('Доступно · '+num(c.balance),form('cash',field('Поправка со знаком, например −50000 или 50000','amount','','type="number" step="1"'),'Изменить бюджет'))+
  box('Последние операции',c.ledger.map(l=>row(esc(l.kind)+'<small>'+date(l.at)+'</small>',num(l.amount))).join('')||'Операций нет')
 }
 function deals(c){

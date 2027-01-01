@@ -45,7 +45,7 @@ function venueInfo(db,owner,now,fans){
  const roof=db.prepare("SELECT kind FROM ledger WHERE owner=? AND kind IN ('roof','demolition') AND at<=? ORDER BY at DESC LIMIT 1").get(owner,now)?.kind==='roof'
  const info=db.prepare("SELECT stadium,title,json_extract(state,'$.fans') fans FROM offices LEFT JOIN clubs USING(owner) LEFT JOIN clubPeople USING(owner) LEFT JOIN coaching USING(owner) WHERE owner=?").get(owner)
  const decor=JSON.parse(db.prepare('SELECT config FROM arenaDecor JOIN identity USING(owner) WHERE owner=? AND premiumUntil>?').get(owner,now)?.config||'null')
- return {levels,capacity,sectorSeats,roof,decor,title:info?.title||'Northbridge FC',stadium:info?.stadium||(info?.title||'Northbridge FC')+' Arena',crowd:Math.min(capacity,Math.round((fans??info?.fans??300)*2.5+capacity*.25)),color:fixtures.homeColor(db,owner,now)}
+ return {levels,capacity,sectorSeats,roof,decor,title:info?.title||'Northbridge FC',stadium:info?.stadium||(info?.title||'Northbridge FC')+' Arena',crowd:require('./public/gate369').attendance(capacity,fans??info?.fans??300),color:fixtures.homeColor(db,owner,now)}
 }
 function resolveOwners(db,ref){
  if(ref.kind==='friendly')return [ref.home,ref.away]

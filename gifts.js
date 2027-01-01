@@ -19,7 +19,7 @@ function mailbox(db,user,action,request){
   db.exec('BEGIN IMMEDIATE')
   try{
    const team=require('./auction').readTeam(db,user,require('./gameClock').now())
-   const held=db.prepare('SELECT count(*) n FROM auctions WHERE leader=? AND closed IS NULL').get(user).n
+   const held=db.prepare('SELECT count(*) n FROM auctions WHERE leader=? AND seller<>leader AND closed IS NULL').get(user).n
    if(team.size+held>=require('./rosterLimit').limit){db.exec('ROLLBACK');return {error:11}}
    const taken=new Set([...team.values()].map(p=>p.num))
    let num=1

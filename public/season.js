@@ -121,31 +121,5 @@ function cupAside(){
 
 
 function cupLeaders107(){
- const seeds=nationalSeeds().map((c,i)=>({...c,seed:i+1,mine:c.id===0}))
- const counts={goal:new Map(),save:new Map()},bots=new Map()
- for(const [r,round] of cupRounds29(seeds,false).entries()){
-  const at=data.schedule.tuesdays[6+r].at
-  if(at+7200000>data.marketplace.now)break
-  for(const match of round){
-   if(!match.score)continue
-   const clubs=[match.a,match.b]
-   const ids=clubs.map(c=>c.id??128+c.seed)
-   const actual=clubs.some(c=>c.mine)&&data.schedule.rankings?.cup[round.length]
-   const events=actual||neutralGame34(ids[0],ids[1],at).leaders
-   for(const [side,id,type,player] of events){
-    const index=actual&&match.b.mine?1-side:side
-    const club=clubs[index],key=club.seed+'-'+id
-    const list=counts[type]
-    if(!list.has(key)){
-     if(!player&&!bots.has(ids[index]))bots.set(ids[index],Object.values(rivalSheet(ids[index]).players))
-     const name=player||bots.get(ids[index])[id%100]?.name||'BOT'
-     list.set(key,{name,team:club.name,n:0})
-    }
-    list.get(key).n++
-   }
-  }
- }
- return ['goal','save'].map(k=>card(tr(k==='goal'?'scorers':'saves34')+' · TOP 5',
-  [...counts[k].values()].sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name)).slice(0,5).map((p,i)=>
-  `<div class="scorer"><span>${i+1}</span><div>${esc(p.name)}<small>${esc(p.team)}</small></div><b>${p.n}</b></div>`).join('')||row(t(52)),null)).join('')
+ return playerTables367(true)
 }

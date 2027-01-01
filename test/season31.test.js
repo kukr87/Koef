@@ -3,7 +3,7 @@ const {DatabaseSync}=require('node:sqlite')
 const {dayMS,nextSession,workload,trainingPoints,projectGrowth,forecastTraining}=require('../public/drills')
 const {recoveryHours,injuryRisk}=require('../public/engine')
 const refs=require('../public/officials'),registry=require('../officials')
-const tick=Date.UTC(2026,0,4,17),next=nextSession(tick)
+const tick=Date.UTC(2026,0,4,19),next=nextSession(tick)
 const best={age:15,days:0,level:0,target:3,minutes:90,trainer:5,leader:10,assistant:5,intensity:70,next,tick}
 test('Weekly growth follows target level, 70% ceiling, staff, minutes and linear age penalty',()=>{
  assert.equal(next-tick,7*dayMS)
@@ -71,7 +71,7 @@ test('Season reviews are reproducible, count second yellows, stay isolated and d
  assert.equal(board[1].rank,null)
  db.close()
 })
-test('Individual Tue and Sat credits carry over across levels and forecast actual match days',()=>{
+test('Individual Tue and Sat credits carry over across levels and forecast Sunday training',()=>{
  const {weeklyCredits}=require('../public/drills')
  assert.deepEqual(weeklyCredits(90,90),[90,45])
  assert.deepEqual(weeklyCredits(0,90),[0,90])
@@ -79,5 +79,5 @@ test('Individual Tue and Sat credits carry over across levels and forecast actua
  assert.deepEqual(weeklyCredits(60,60),[60,45])
  const plan=projectGrowth({...best,saturday:90})
  assert.deepEqual(plan.map(g=>g.sessions),[1,2,2])
- assert.deepEqual(plan.map(g=>new Date(g.at).getUTCDay()),[2,2,6])
+ assert.deepEqual(plan.map(g=>new Date(g.at).getUTCDay()),[0,0,0])
 })

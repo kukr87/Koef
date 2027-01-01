@@ -194,52 +194,82 @@ function actions79(name,dates,gameBan){
  ${free.length?'':'<small>'+tr(data.coach.eliminated[data.schedule.number]?'busy79' :'locked34')+'</small>'}
  ${ban}</div>`
 }
-function trainingWeek34(skill){
+function trainingSchedule365(skill){
  const {next,records}=data.coach
- const games=allGames34().filter(g=>g.round&&g.at<next&&g.at>=next-7*dayMS)
- const team=roster(),included=new Set(),loads=new Map()
- const rows=games.map(g=>{
-   const record=records[g.fixture.replace(/^(league|cup)-(\d+)-(\d+)$/,'$2-$1$3')]
-   const plan=record||g.record||data.orders[g.fixture]
-   const trained=plan?.training?.skill??skill
-   const list=plan?trainingMinutes([plan],trained):new Map()
+ const weeks=new Map()
+ // Keep both league days together even when only one order is available.
+ const rounds=data.schedule.rounds
+   .filter(g=>data.schedule.restart||data.schedule.number!==8||g.round>=13)
+   .map(g=>({...g,week:nextSession(g.at,data.schedule.zone)}))
+   .filter(g=>g.week>=next)
+ const visible=new Set(rounds.slice(0,1).map(g=>g.week))
+ for(const g of rounds){
+   if(data.orders[g.fixture])visible.add(g.week)
+ }
+ for(const g of rounds){
+   if(!visible.has(g.week))continue
+   // The same Sunday boundary as the weekly report, including local DST.
+   const week=g.week
+   const record=records[g.fixture.replace(/^league-(\d+)-(\d+)$/,'$1-league$2')]||g.record
+   const plan=record||data.orders[g.fixture]
+   if(!weeks.has(week))weeks.set(week,{week,games:[],loads:new Map(),totals:new Map()})
+   const {games,loads,totals}=weeks.get(week)
+   const trained=record?.training?.skill??(g.at<data.coach.planStart?data.coach.skill:skill)
+   const minutes=plan?trainingMinutes([plan],trained):new Map()
    const played=plan?.minutes||(plan?Object.fromEntries(trainingMinutes([plan],6,true)):{})
-   for(const [id,n] of list){
+   const credits=record?.training?.credits
+   for(const [id,n] of minutes){
+     if(credits&&!Object.hasOwn(credits,id)){minutes.delete(id);continue}
      const prior=loads.get(id)||0
      loads.set(id,prior+n)
-     if(plan.training&&!Object.hasOwn(plan.training.credits,id)){list.delete(id);continue}
-     list.set(id,plan.training?.credits[id]??leagueCredit(prior,n))
-     included.add(id)
+     const amount=credits?.[id]??leagueCredit(prior,n)
+     minutes.set(id,amount)
+     const total=totals.get(id)||{actual:0,planned:0}
+     total[record?'actual':'planned']+=amount
+     totals.set(id,total)
    }
-   return `<details class="week34" open><summary>${date26(g.at)} · ${gameName34(g)} <b>${list.size}</b></summary>${team.filter(p=>list.has(p.id)).map(p=>`<div class="trainee active">${miniPlayer(p,g.fixture)}<span>${trait34(p)}</span><div>${p.name}</div><b>${p.skills[trained]}/25</b><strong>${minutePair133(list.get(p.id),played[p.id])}</strong></div>`).join('')|| (g.at>gameNow293()?planButton(!g.round,false,g.fixture):'—')}</details>`
+   games.push({g,plan,record,trained,minutes,played})
+ }
+ return [...weeks.values()]
+}
+function trainingWeek34(skill){
+ const weeks=trainingSchedule365(skill)
+ const team=roster(),byId=new Map(team.map(p=>[p.id,p]))
+ const label=['Тренировка (на поле)','Training (played)','Entraînement (jeu)','Entrenamiento (juego)','Training (Einsatz)','Treino (jogo)'][lang]
+ const actual=['Факт','Actual','Réel','Real','Ist','Real'][lang]
+ const planned=['План','Plan','Prévu','Plan','Plan','Plano'][lang]
+ const gameRows=({g,plan,record,trained,minutes,played})=>{
+   const date=new Date(g.at).toLocaleDateString(locale(),{weekday:'long',day:'numeric',month:'long',timeZone:data.schedule.zone})
+   const heading=date[0].toLocaleUpperCase(locale())+date.slice(1)+' · '+gameName34(g)
+   if(!plan)return `<details class="week34" open><summary>${heading}</summary>${row(['Нет указаний','No orders','Sans consignes','Sin instrucciones','Keine Anweisungen','Sem instruções'][lang],planButton(false,false,g.fixture))}</details>`
+   const slots=slotsFor(plan.formation,plan.zones)
+   const field=[3,2,1,0].map(line=>`<div>${slots.map((s,i)=>{
+     if(s.line!==line)return ''
+     const p=byId.get(plan.lineup[i])
+     if(!p)return '<span>—</span>'
+     const n=minutes.get(p.id)||0
+     return `<span class="${n?'receives':'rests'}" title="${esc(p.name)}"><b>${p.num||p.id}</b>${esc(p.name.split(' ').at(-1))} · ${n}′</span>`
+   }).join('')}</div>`).join('')
+   const players=team.filter(p=>minutes.has(p.id)).map(p=>`<div class="trainee active">${miniPlayer(p,g.fixture)}<span>${trait34(p)}</span><div>${esc(p.name)}</div><b>${p.skills[trained]}/25</b><strong>${minutePair133(minutes.get(p.id),played[p.id])}</strong></div>`).join('')
+   return `<details class="week34" open><summary>${heading}<b>${record?actual:planned}</b></summary>
+   <div class="tools">${tr(skillKeys[trained])} · ${label}${record?'':planButton(false,false,g.fixture)}</div>
+   <div class="practiceField">${field}</div>${players||row(tr('included'),0)}</details>`
+ }
+ if(!weeks.length)return row(tr('included'),0)
+ return weeks.map(({week,games,totals})=>{
+   const summary=team.filter(p=>totals.has(p.id)).map(p=>{
+     const {actual:a,planned:b}=totals.get(p.id)
+     return row(esc(p.name),`<span class="minutes365">${a}′ + ${b}′ = <span class="increase">${a+b}′</span></span>`)
+   }).join('')
+   return `<div class="tools"><b>${tr('reports')} · ${date26(week)}</b>${tr('included')} · ${totals.size}</div>
+   ${summary?`<details class="week34" open><summary>${actual} + ${planned} · ${tr('weekPlan')}</summary>${summary}</details>`:''}
+   ${games.map(gameRows).join('')}`
  }).join('')
- const label=['Зачтено (на поле) · до игры по плану','Credited (played) · projected before kick-off','Créditées (jouées) · prévision avant match','Acreditados (jugados) · previsión antes del partido','Gewertet (gespielt) · vor Anpfiff geschätzt','Creditados (jogados) · previsão antes do jogo'][lang]
- return row(tr('included'),included.size)+row(label,'')+rows
 }
 function leagueCalendar34(){return leagueGrid284()}
 function teamRating34(id){
  const team=id?rivalSheet(id):mySheet()
  return team.lineup.every(Boolean)?MatchEngine.rate(team).total:0
-}
-function saves34(){
- const keepers=new Map()
- const sides=teams.map((_,i)=>i?rivalSheet(i):mySheet())
- for(const [r,games] of leagueData(leagueYear).rounds.entries())for(const g of games){
-   if(g.a===null)continue
-   const record=leagueYear===8&&(!g.home||!g.away)?data.coach.records[data.schedule.number+'-league'+(r+1)]:null
-   const at=data.schedule.rounds[r].at-(8-leagueYear)*119*dayMS
-   const sim=neutralGame34(g.home,g.away,at,data.schedule.group)
-   for(const [side,club] of [g.home,g.away].entries()){
-     const team=sides[club]
-     const p=team.players[!club&&record?record.lineup[0]:team.lineup[0]]
-     if(!p)continue
-     const key=club+'-'+p.id
-     const k=keepers.get(key)||{club,name:p.name,count:0}
-     k.count+=!club&&record?record.saves||0:sim.saves[side]
-     keepers.set(key,k)
-   }
- }
- return card('🧤 '+tr('saves34'),[...keepers.values()].sort((a,b)=>b.count-a.count).slice(0,5).map((k,i)=>`<div class="scorer"><span>${i+1}</span><div>${k.name}<small>${badge(k.club)}${teams[k.club]}</small></div><b>${k.count}</b></div>`).join(''),null)
 }
 function watched34(){
  const list=JSON.parse(localStorage['watch34:'+data.user]||'{}')

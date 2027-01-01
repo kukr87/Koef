@@ -14,8 +14,8 @@ test('Positional rules for all formations',()=>{
 test('UTC sessions run once, weekly reports, stamina and formation memory',()=>{
  const db=new DatabaseSync(':memory:')
  const thu=Date.UTC(2026,0,1,12)
- assert.equal(nextSession(thu-1),thu+3*dayMS+5*3600000)
- assert.equal(nextSession(thu+4*dayMS),thu+10*dayMS+5*3600000)
+ assert.equal(nextSession(thu-1),thu+3*dayMS+7*3600000)
+ assert.equal(nextSession(thu+4*dayMS),thu+10*dayMS+7*3600000)
  db.exec(`CREATE TABLE squad(owner,id,removed);
  CREATE TABLE orders(owner,fixture,plan);
  CREATE TABLE calendar(season,kickoff);
@@ -26,8 +26,8 @@ test('UTC sessions run once, weekly reports, stamina and formation memory',()=>{
  const lineup=Array.from({length:11},(_,i)=>i+1)
  db.prepare('INSERT INTO orders VALUES(?,?,?)').run('m','league-8-13',JSON.stringify({formation:'2-5-3',lineup}))
  const check=(n,action='check',intensity=100)=>coach(db,'m',thu+n*dayMS,{action,source:'league',skill:5,intensity},false)
- assert.equal(check(-1,'schedule',101).error,1)
- assert.equal(check(-1,'schedule').reports.length,0)
+ assert.equal(check(-3,'schedule',101).error,1)
+ assert.equal(check(-3,'schedule').reports.length,0)
  assert.equal(check(1).reports.length,0)
  const {trainingIds,autoEleven}=require('../public/drills')
  const trainingCount=trainingIds([{formation:'2-5-3',lineup}],5).length
@@ -115,7 +115,7 @@ test('TRIUMPH training days, age ratio, coach, leadership and exact projection',
  for(const f of ['league-8-13','cup-8-64'])db.prepare('INSERT INTO orders VALUES(?,?,?)').run('team',f,JSON.stringify(plan))
  const incoming={60:structuredClone(p)}
  const run=(time,request={})=>coach(db,'team',time,request,false,[0,0,0,0],incoming)
- let state=run(thu-1,{action:'schedule',skill:0,intensity:80})
+ let state=run(thu-3*dayMS,{action:'schedule',skill:0,intensity:80})
  for(const days of [3,2,2,2]){
    const eta=forecastTraining({...p,...state.ages[p.id]},0,state,trainingPoints(80))
    let expected=state.next

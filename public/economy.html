@@ -1,4 +1,5 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TRIUMPH · Экономика клуба</title><link rel="stylesheet" href="/currency.css?v=306"><script src="/currency.js?v=308"></script>
+<script src="/sponsors315.js?v=373"></script><script src="/gate369.js?v=370"></script>
 <style>
 *{box-sizing:border-box}body{background:#090c10;color:#e8ecf1;font:15px/1.5 system-ui;margin:auto;padding:32px 18px 80px;max-width:1100px}header,b,output{color:#f7d977}header{font-weight:800;letter-spacing:3px}h1{font-size:32px;margin:12px 0}h2{font-size:19px;margin:0 0 16px}main,.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}section{padding:22px;background:#131820;border:1px solid #29313d;border-radius:16px}p,small,summary{color:#aab6c7}summary{cursor:pointer}label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:9px 0}input,select,button{background:#080c12;color:white;border:1px solid #374455;padding:8px;border-radius:7px;font:inherit;width:43%;min-width:0}button{width:auto;color:#ffdf75;margin:0 6px 12px 0;cursor:pointer}button:disabled{opacity:.45;cursor:default}button:hover{border-color:gold}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{text-align:right;padding:6px 0;border-bottom:1px solid #28313e}td:first-child,th:first-child{text-align:left}th{font-weight:500;color:#aab6c7}output{font-size:25px;font-weight:750}.bad{color:#ff8e88}.ok{color:#7ddcab}article{background:#090e15;padding:12px;margin:12px 0;border-radius:9px}article span{display:block;color:#9da9ba;font-size:13px}details{margin-top:16px}strong{color:#fff} @media(max-width:810px){main{grid-template-columns:1fr}section{padding:14px}body{font-size:14px}output{font-size:19px}}
 label:has(t-coin){justify-content:flex-start}label t-coin{margin-left:auto}#trips,#stadium{margin-bottom:18px}#results td,#fees td{font-size:14px}td:first-child{padding-right:8px}.cols output{font-size:clamp(14px,1.75vw,20px)}.cols article{min-width:0;overflow:auto}
@@ -10,109 +11,75 @@ label:has(t-coin){justify-content:flex-start}label t-coin{margin-left:auto}#trip
 <main><section><h2>01　Спонсор и стадион</h2><div id="club"></div><div id="stadium"></div>
 <h2>Академия</h2><div id="academy"></div><div id="trips"></div>
 <small>Укажите число поездок каждого скаута за сезон. Один выезд занимает неделю. Для свободного места укажите 0.</small>
-<details><summary>Как работает расчёт</summary><p>База в неделю = 600 000 + 400 000 × 0,67 в степени (ранг лиги − 1). Бонус за прошлое место = 25% × (16 − место) / 15. Бонус кубка прибавляется к бонусу лиги. У нового клуба оба бонуса нулевые.</p>
-<p>Спрос = (2 600 + 4 200 × 0,7 в степени (ранг − 1) + 2,5 × фан-клуб) × (0,8 + 0,3 × позиция хозяев + 0,2 × позиция гостей). Позиция = (16 − место) / 15. До первого тура принимаем 0,5. При прогнозе за сезон используются средние позиции.</p><p>Цена билета задаётся для расчёта при той же посещаемости. Расходы за игру — 8 на зрителя и 2 на каждое место. Для кубка, товарищеских и международных игр используйте поле прочих доходов.</p></details></section>
+<details><summary>Как работает расчёт</summary><p>База за неделю — 12 000 000 в высшей лиге. Каждый следующий дивизион получает 80% базы предыдущего. Места с 1-го по 10-е дают соответственно 20%, 17%, 15%, 12%, 10%, 8%, 6%, 4%, 2% и 1%. За каждую победу в кубке добавляется 1% той же базы. Оба результата прошлого сезона действуют каждую неделю следующего. Без результата надбавка равна нулю.</p>
+<p>Прогноз посещаемости — 25% вместимости плюс 2,5 зрителя на каждого участника фан-клуба, в пределах вместимости. Билет на любое место стоит 250. Расчёт сезона учитывает 15 домашних игр лиги. Доход от домашних кубковых игр можно добавить в прочие доходы.</p></details></section>
 <section><h2>02　Бюджет на сезон</h2><div id="results"></div><div id="money"></div></section>
 <section><h2>03　Контракты на сезон</h2><div id="staff"></div><div id="fees"></div>
 <p>Тренер = 100 000 × уровень² + 25 000 × лидерство². Каждый специалист = 50 000 × уровень². Нулевой уровень означает свободное место. Максимум три специалиста помимо тренера.</p><p>Модель предполагает оплату штаба при подписании, зарплат игроков — за 17 недель равными частями. Уже оплаченные контракты повторно не учитывайте.</p></section>
-<section><h2>04　Оценка игрока</h2><div id="player"></div><div id="value"></div><button id="apply">Применить +1</button><button id="resetPlayer">Сбросить повышения</button>
-<small>Защита и полузащита приняты за единицу. При повышении пересчитывается вклад выбранного навыка. Предел навыка — 25.</small>
-<details><summary>Формула и ограничения</summary><p>Для навыка x вклад F(x) = 4 000 × x² + 100 × x⁴. Вратарь, защита, полузащита и нападение складываются полностью. Каждый из этих навыков выше нуля даёт (40 000 + F(x) × коэффициент возраста) × коэффициент навыка. Фланг и пас добавляют по 85%, стандарты — 75% от F(x) с учётом возраста и своего коэффициента. Минимальная цена игрока — 50 000.</p><p>Зарплата за неделю не зависит от возраста. К 50 000 прибавляется сумма по всем семи навыкам. Для каждого берётся 1 000 × уровень² × коэффициент навыка × доля вклада, как в трансферной оценке. Каждый балл опыта добавляет 3% к этой сумме, максимум 75%. Результат делится на два и округляется до целого. За сезон учитывается 17 недель.</p><p>При расчёте трансферной цены до 20 лет включительно каждый год молодости до 20 добавляет 5%. С 21 года коэффициент равен 0,94 в степени (возраст − 20), минимум 0,20. Форма и травмы в базовую оценку не входят. Ставки определяют фактическую цену.</p></details><details><summary>Сравнение на 25-м уровне</summary><p>Возраст 20 лет, остальные навыки равны нулю.</p><div id="maxValues"></div></details></section></main>
-<script src="/progression.js?v=341"></script>
-<script src="/transferValue328.js?v=340"></script>
+</main>
 <script>
 const el=id=>document.getElementById(id),count=x=>Math.round(x).toLocaleString('ru-RU'),fmt=x=>'<t-cash>'+count(x)+coinT+'</t-cash>',num=id=>+el(id).value
 const table=rows=>'<table>'+rows.map(([k,v])=>'<tr><td>'+k+'</td><td>'+v+'</td></tr>').join('')+'</table>'
 const metric=(label,x)=>'<article><span>'+label+'</span><output class="'+(x<0?'bad':'ok')+'">'+fmt(x)+'</output></article>'
 function field(group,id,label,v,min,max,opts){
  el(group).insertAdjacentHTML('beforeend','<label>'+label+(opts?'<select id="'+id+'">'+opts.map((x,i)=>'<option value="'+(min+i)+'">'+x+'</option>').join('')+'</select>':'<input type="number" id="'+id+'" min="'+min+'" max="'+max+'">')+'</label>')
- if(group==='money'||id==='ticket')el(id).insertAdjacentHTML('beforebegin',coinT)
+ if(group==='money')el(id).insertAdjacentHTML('beforebegin',coinT)
  el(id).value=v
 }
 const places=['Нет данных',...Array.from({length:16},(_,i)=>i+1)]
-const cups=['Без бонуса','1/128','1/64','1/32','1/16','1/8','1/4','1/2','Финал','Победа'],bonus=[0,0,1,2,3,5,7,9,12,15]
+
 field('club','tier','Ранг лиги сейчас',3,1,10)
-field('club','prev','Место в прошлом сезоне',0,0,16,places)
-field('club','cup','Прошлый кубок',0,0,9,cups.map((x,i)=>x+' · '+bonus[i]+'%'))
-field('club','home','Место хозяев',0,0,16,places)
-field('club','away','Место гостей',0,0,16,places)
+field('club','prev','Место в прошлом сезоне',0,0,16,places.map((x,i)=>x+' · +'+(Sponsors315.leagueRates[i]||0)+'%'))
+field('club','wins','Победы в прошлом кубке · +1% за раунд',0,0,10)
 field('club','fans','Участники фан-клуба',300,0,50000)
 field('club','seats','Вместимость',10000,1,150000)
-field('club','ticket','Цена билета',55,1,100)
+field('club','matches','Домашние игры за неделю',1,0,7)
 for(let i=1;i<=3;i++)field('academy','scout'+i,'Скаут '+i+' · выезды',0,0,17)
 field('money','cash','На старте',10000000,-1e9,1e9)
 field('money','pay','Зарплаты состава за сезон',7373020,0,1e9)
+field('money','promoted','Повышение в этот дивизион',0,0,1,['Нет','Да'])
+field('money','scorer','Лучший бомбардир',0,0,1,['Нет','Да'])
+field('money','keeper','Лидер по сейвам',0,0,1,['Нет','Да'])
 field('money','other','Прочие доходы',0,0,1e9)
 field('money','cost','Покупки и другие расходы',0,0,1e9)
 field('staff','coach','Главный тренер',3,1,5)
 field('staff','lead','Лидерство',5,1,10)
 const jobs=['Помощник','Врач','Физподготовка','Психолог','Финансист']
 jobs.forEach((j,i)=>field('staff','j'+i,j,0,0,5,['Нет',1,2,3,4,5]))
-const skills=['Вратарь','Защита','Полузащита','Нападение','Фланг','Пас','Стандарты']
-field('player','age','Возраст',20,15,50)
-field('player','xp','Опыт для зарплаты',0,0,25)
-el('xp').step='any'
-skills.forEach((s,i)=>field('player','s'+i,s+' · '+['×5','×1','×1','×1,7','×1,3','÷1,8','÷2'][i],[0,2,4,8,3,4,2][i],0,25))
-field('player','raise','Повысить на 1',3,0,6,skills)
-el('maxValues').innerHTML=table(skills.map((s,i)=>[s,fmt(TransferValue328.estimate({age:20,skills:Array(7).fill(0).with(i,25)}))]))
-const upgrades=skills.map(()=>0)
-function resetUpgrades(){
- upgrades.fill(0)
- render()
-}
-el('resetPlayer').onclick=resetUpgrades
-el('apply').onclick=()=>{
- const i=num('raise')
- if(num('s'+i)+upgrades[i]<25)upgrades[i]++
- render()
-}
-el('player').addEventListener('input',e=>{if(e.target.id!=='raise')upgrades.fill(0)})
 function preset(i){
- const keys=['tier','prev','cup','home','away','fans','coach','lead','j0','j1','j2','j3','j4','pay','seats','cash','other','cost','ticket','scout1','scout2','scout3']
- const sets=[[3,0,0,0,0,300,3,5,3,2,2,0,0,7373020,10000],[2,8,5,8,0,900,4,7,4,3,3,0,0,9000000,10000],[1,1,9,1,0,2500,5,10,5,5,5,0,0,14000000,20000],[3,0,0,0,0,300,5,10,5,5,5,0,0,7373020,10000]]
- ;[...sets[i],10000000,0,0,55,17,i===0?0:17,i===2?17:0].forEach((v,j)=>el(keys[j]).value=v)
+ for(const key of ['promoted','scorer','keeper'])el(key).value=0
+ const keys=['tier','prev','wins','fans','coach','lead','j0','j1','j2','j3','j4','pay','seats','cash','other','cost','matches','scout1','scout2','scout3']
+ const sets=[[3,0,0,300,3,5,3,2,2,0,0,7373020,10000],[2,8,4,900,4,7,4,3,3,0,0,9000000,10000],[1,1,8,2500,5,10,5,5,5,0,0,14000000,20000],[3,0,0,300,5,10,5,5,5,0,0,7373020,10000]]
+ ;[...sets[i],10000000,0,0,1,17,i===0?0:17,i===2?17:0].forEach((v,j)=>el(keys[j]).value=v)
  render()
 }
 function render(){
- const d=num('tier')-1,pos=x=>x?(16-x)/15:.5
- const weekly=Math.round((600000+400000*.67**d)*(1+(num('prev') ? .25*pos(num('prev')):0)+bonus[num('cup')]/100))
- const cap=num('seats'),crowd=Math.min(cap,Math.round((2600+4200*.7**d+2.5*num('fans'))*(.8+.3*pos(num('home'))+.2*pos(num('away')))))
+ const {weekly,base,leagueBonus,cupBonus}=Sponsors315.payment(num('tier'),num('prev'),num('wins'))
+ const cap=num('seats'),crowd=Gate369.attendance(cap,num('fans'))
  const trips=num('scout1')+num('scout2')+num('scout3'),academy=50000*trips
- const gross=num('ticket')*crowd,expenses=8*crowd+2*cap,gate=15*(gross-expenses)
- el('stadium').innerHTML=table([['Выручка за игру',fmt(gross)],['Расходы за игру',fmt(expenses)],['Чистый доход за игру',fmt(gross-expenses)]])
+ const gross=Gate369.revenue(crowd),gate=15*gross
+ el('stadium').innerHTML=table([['Единый билет',fmt(Gate369.ticket)],['Аншлаг за игру',fmt(Gate369.revenue(cap))],['Прогноз за игру',fmt(gross)],['Билеты за неделю',fmt(gross*num('matches'))],['Спонсор и билеты за неделю',fmt(weekly+gross*num('matches'))]])
  el('trips').innerHTML=table([['Один выезд',fmt(50000)],['Всего поездок',trips],['Академия за сезон',fmt(academy)]])
  const coach=100000*num('coach')**2+25000*num('lead')**2
  const staff=jobs.map((_,i)=>50000*num('j'+i)**2),total=staff.reduce((a,b)=>a+b,coach)
- const income=17*weekly+gate+num('other'),net=income-total-academy-num('pay')-num('cost'),end=num('cash')+net
+ const premium=num('promoted')*(Sponsors315.promotion[num('tier')]||0)
+ const awards=(num('scorer')+num('keeper'))*Sponsors315.firstPrize
+ const income=17*weekly+gate+premium+awards+num('other'),net=income-total-academy-num('pay')-num('cost'),end=num('cash')+net
  const invalid=staff.filter(Boolean).length>3
  el('fees').innerHTML=table([['Главный тренер',fmt(coach)],...jobs.map((j,i)=>[j,fmt(staff[i])]),['Весь штаб',fmt(total)]])
- el('results').innerHTML=invalid?'<p class="bad">Выберите до трёх специалистов.</p>':table([['Спонсор в неделю',fmt(weekly)],['Спонсор за сезон',fmt(weekly*17)],['Зрители за матч',count(crowd)+' · '+(100*crowd/cap).toFixed(1)+'%'],['Билеты за сезон',fmt(15*gross)],['Стадион после расходов',fmt(gate)],['Академия за сезон',fmt(academy)],['Штаб за сезон',fmt(total)],['Остаток сразу после найма',fmt(num('cash')-total)]])+'<div class="cols">'+metric('Прибыль за сезон',net)+metric('Итоговый баланс',end)+'</div><small>'+(num('cash')-total<0?'До первой выплаты не хватает денег на штаб. ':'')+(net<0?'Расходы превышают доходы. ':'')+'Прогноз не учитывает даты прочих операций и достижение порога банкротства внутри сезона.</small>'
- const estimate=levels=>TransferValue328.estimate({age:num('age'),skills:levels})
- const base=skills.map((_,j)=>num('s'+j)),levels=base.map((n,j)=>n+upgrades[j])
- const initial=estimate(base),val=estimate(levels),i=num('raise'),x=levels[i]
- const next=x<25?estimate(levels.with(i,x+1)):val
- el('apply').disabled=x>=25
- el('resetPlayer').disabled=!upgrades.some(Boolean)
- el('apply').textContent=skills[i]+' · '+(x<25?x+' → '+(x+1):'Максимум')
- const parts=TransferValue328.contributions({age:num('age'),skills:levels})
- const wage=n=>playerSalary({skills:n?levels.with(i,x+1):levels,xp:num('xp')})
- el('value').innerHTML=table([...parts.map((v,j)=>[skills[j]+' · '+levels[j]+(j<4?'':' ('+TransferValue328.weights[j]*100+'%)'),fmt(v)]),['Зарплата в неделю',fmt(wage(0))],['За 17 недель',fmt(wage(0)*17)],['Базовая оценка',fmt(initial)],...upgrades.flatMap((u,j)=>u?[[skills[j],num('s'+j)+' → '+(num('s'+j)+u)]]:[]),['Трансферная стоимость',fmt(val)],...(x<25?[[x+' → '+(x+1),fmt(next)],['Изменение цены',(next>=val?'+':'−')+fmt(Math.abs(next-val))],['В неделю после +1',fmt(wage(1))]]:[['Навык','Максимум']])])
+ el('results').innerHTML=invalid?'<p class="bad">Выберите до трёх специалистов.</p>':table([['База за неделю',fmt(base)],['Надбавка за лигу',fmt(leagueBonus)],['Надбавка за кубок',fmt(cupBonus)],['Спонсор в неделю',fmt(weekly)],['Спонсор за сезон',fmt(weekly*17)],['Повышение · разово',fmt(premium)],['Голы и сейвы · разово',fmt(awards)],['Зрители за матч',count(crowd)+' · '+(100*crowd/cap).toFixed(1)+'%'],['Билеты за сезон',fmt(gate)],['Академия за сезон',fmt(academy)],['Штаб за сезон',fmt(total)],['Остаток сразу после найма',fmt(num('cash')-total)]])+'<div class="cols">'+metric('Прибыль за сезон',net)+metric('Итоговый баланс',end)+'</div><small>'+(num('cash')-total<0?'До первой выплаты не хватает денег на штаб. ':'')+(net<0?'Расходы превышают доходы. ':'')+'Прогноз не учитывает даты прочих операций и достижение порога банкротства внутри сезона.</small>'
 }
 document.addEventListener('input',()=>{if([...document.querySelectorAll('input')].every(i=>i.value!==''&&i.validity.valid))render()})
-document.addEventListener('change',e=>{const i=e.target;if(i.type==='number'){i.value=Math.max(+i.min,Math.min(+i.max,i.id==="xp"?+i.value:Math.round(+i.value)));render()}})
+document.addEventListener('change',e=>{const i=e.target;if(i.type==='number'){i.value=Math.max(+i.min,Math.min(+i.max,Math.round(+i.value)));render()}})
 preset(0)
 const supplied=new URLSearchParams(location.hash.slice(1))
 function prefill(id,value){
  const input=el(id)
- if(value!=null&&Number.isFinite(+value)&&+value>=+input.min&&+value<=+input.max)input.value=+value
+ if(value==null||!Number.isInteger(+value))return
+ if(input.options){
+   if([...input.options].some(option=>option.value===value))input.value=value
+ }else if(+value>=+input.min&&+value<=+input.max)input.value=+value
 }
-prefill('pay',supplied.get('pay'))
-const imported=supplied.get('skills')?.split(',')
-if(imported?.length===7){
- prefill('age',supplied.get('age'))
- prefill('xp',supplied.get('xp'))
- imported.forEach((value,i)=>prefill('s'+i,value))
- el('player').closest('section').scrollIntoView()
-}
+for(const key of ['pay','tier','prev','wins','seats','fans'])prefill(key,supplied.get(key))
 render()
 </script></html>

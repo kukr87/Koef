@@ -112,6 +112,18 @@ const Sponsors315=(()=>{
   const font=['Arial','Arial','Georgia','Arial','Georgia'][i%5]
   return `<path fill-rule="evenodd" transform="translate(-50 -15) scale(.96)" d="${paths[i]}"/><text x="-26" y="0" font-family="${font},sans-serif" font-size="16" font-weight="900" font-style="${i%3===1?'italic':'normal'}" textLength="75" lengthAdjust="spacingAndGlyphs">${name}</text>`
  }
- return {tiers,partner,mark}
+ const leagueRates=[0,20,17,15,12,10,8,6,4,2,1]
+ function payment(division,place,cup){
+  const base=Math.round(12000000*.8**(division-1))
+  const leagueRate=leagueRates[place]||0
+  const cupRate=Number.isSafeInteger(cup)&&cup>0?cup:0
+  const leagueBonus=Math.round(base*leagueRate/100)
+  const cupBonus=Math.round(base*cupRate/100)
+  return {base,leagueRate,cupRate,leagueBonus,cupBonus,weekly:base+leagueBonus+cupBonus}
+ }
+ // Index by destination tier. Premier League is tier 1.
+ const promotion=[0,15,12,10,7,5,3,2,1].map(n=>n*1000000)
+ const firstPrize=500000
+ return {tiers,partner,mark,payment,leagueRates,promotion,firstPrize}
 })()
 if(typeof module!=='undefined')module.exports=Sponsors315

@@ -144,7 +144,7 @@ function handle(db,actor,q,validTitle,inbox=false){
    out.club={...club,blocks:all('SELECT * FROM blocks129 WHERE owner=? AND until>?',manager,now),warnings:all('SELECT * FROM managerViolations WHERE owner=? ORDER BY stamp DESC',manager)}
    if(get("SELECT 1 FROM sqlite_master WHERE name='threadLocks'"))out.club.threads=all(`SELECT t.id,t.subject,t.created,l.id IS NOT NULL locked FROM threads t LEFT JOIN threadLocks l ON l.id=t.id WHERE t.author=? ORDER BY t.id DESC`,manager)
    if(rank>=2)Object.assign(out.club,get('SELECT stadium,fans FROM clubs WHERE owner=?',manager),{
-    allowRename:require('./clubRename').status(db,manager,now).allowed,balance:balance(manager),players:[...team(manager).values()],
+    allowRename:require('./clubRename').status(db,manager,now).allowed,balance:balance(manager),sponsor:offices.seasonContracts(db,get('SELECT * FROM offices WHERE owner=?',manager))(now),players:[...team(manager).values()],
     trades:all('SELECT * FROM auctions WHERE (seller=? OR leader=?) AND (closed IS NULL OR closed=1) ORDER BY id DESC',manager,manager),
     buys:all('SELECT p.id,p.price FROM purchases p LEFT JOIN refunds129 r USING(owner,id) WHERE p.owner=? AND r.id IS NULL',manager).map(p=>({...p,name:require('./public/progression').playerName(1000000+p.id)})),
     ledger:all('SELECT * FROM ledger WHERE owner=? ORDER BY at DESC LIMIT 20',manager)
@@ -177,7 +177,7 @@ function handle(db,actor,q,validTitle,inbox=false){
  }
  const detail={id,scope,amount,role:q.role}
  const ledger=(delta)=>run("INSERT INTO ledger VALUES(?,'admin',?,?)",m,now,delta)
- const free=name=>team(name).size+get('SELECT count(*) n FROM auctions WHERE leader=? AND closed IS NULL',name).n<30
+ const free=name=>team(name).size+get('SELECT count(*) n FROM auctions WHERE leader=? AND seller<>leader AND closed IS NULL',name).n<30
  function remove(name,pid){
    check(team(name).has(pid),'Игрок уже покинул команду')
    check(!get('SELECT 1 FROM auctions WHERE seller=? AND player=? AND closed IS NULL',name,pid),'Сначала отмените аукцион')

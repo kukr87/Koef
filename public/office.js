@@ -1,4 +1,7 @@
 Object.assign(dictionary,Object.fromEntries(`ordered|Указания отданы|Orders submitted|Consignes envoyées|Instrucciones enviadas|Anweisungen erteilt|Instruções enviadas
+topScorer34|Лучший бомбардир лиги|League top scorer|Meilleur buteur|Máximo goleador|Torschützenkönig|Artilheiro da liga
+topKeeper34|Первое место по сейвам|Most saves|Meilleur gardien|Más paradas|Meiste Paraden|Mais defesas
+promotion34|Повышение в лиге|Promotion|Promotion|Ascenso|Aufstieg|Promoção
 stands|Левый сектор,Верхний сектор,Правый сектор,Нижний сектор|Left sector,Upper sector,Right sector,Lower sector|Gauche,Haut,Droite,Bas|Izquierda,Arriba,Derecha,Abajo|Links,Oben,Rechts,Unten|Esquerda,Superior,Direita,Inferior
 buildStand|Расширить|Expand|Agrandir|Ampliar|Ausbauen|Ampliar
 construction|Строительство|Construction|Construction|Construcción|Bau|Construção
@@ -54,7 +57,7 @@ function stadiumPage(){
  const o=data.office
  const purchase=`<button class="action18" ${o.roof||o.capacity!==o.roofAt?'disabled':''} onclick="buyRoof144()">${tr('roof34')} · ${o.roof?'✓':priceT(o.roofCost)}</button>`
  const notice=o.roof?(o.demolition?row(tr('expand144'),priceT(o.demolition)):''):row(tr('roof34')+' · '+money(o.roofAt)+' '+tr('places18'),purchase)
- return stadiumView142(o)+decorPanel183(o)+row(money(o.capacity)+' / 150 000',o.roof?purchase:'')+notice+clubField('stadium')
+ return stadiumView142(o)+ticketPanel369()+decorPanel183(o)+row(money(o.capacity)+' / 150 000',o.roof?purchase:'')+notice+clubField('stadium')
 }
 function standControls187(o){
  const remaining='ABCD'.split('').filter((_,i)=>o.allowed[i]).join(', ')
@@ -103,10 +106,24 @@ function sponsorMark(x,y,width,color,name=data.office?.sponsor?.brand){
  const brand=esc(name)
  return `<g stroke="none" transform="translate(${x} ${y}) scale(${width/100})" fill="${color}"><path d="M-49 0l7-11h6l-7 11zm8 0 7-11h5l-7 11z"/><text x="-28" y="0" font-family="Arial" font-size="15" font-weight="900" textLength="77" lengthAdjust="spacingAndGlyphs">${brand}</text></g>`
 }
+function prizes373(){
+ const {promotion,firstPrize}=Sponsors315
+ const tier=data.office.sponsor.division
+ const earned=data.office.history.filter(h=>['promotion','topScorer','topKeeper'].includes(h.kind)&&h.at>=data.schedule.start)
+ return card(lang?'Season prizes':'Разовые премии',earned.map(h=>row(tr(h.kind+'34'),'+'+priceT(h.amount))).join('')+
+  `<details class="prizes373"><summary>${lang?'Prize rules':'За что начисляются премии'}</summary>
+  ${row(tr('topScorer34'),priceT(firstPrize))}${row(tr('topKeeper34'),priceT(firstPrize))}
+  ${promotion.slice(1).map((sum,i)=>row((tier===i+2?'→ ':'')+division(i+2)+' → '+division(i+1),priceT(sum))).join('')}
+  <small>При переходе в новый сезон. Обе награды за игроков можно получить одновременно.</small></details>`,20)
+}
 function sponsorPanel(){
  const o=data.office,s=o.sponsor
  return card(tr('sponsor18'),`<div class="sponsor18"><svg viewBox="0 0 220 72">${sponsorMark(110,46,164,'#f4f8ff')}</svg><small>${nationFlag(o.country)} ${division(s.division)} · ${tr('fiction18')}</small></div>`+
- row(tr('base18'),priceT(s.base))+row(t(12)+' · #'+s.place,'+'+priceT(s.leagueBonus))+row(t(13)+' · '+terms('stages')[s.cup],'+'+priceT(s.cupBonus))+row(tr('weekly18'),priceT(s.weekly))+row(tr('payment18'),date18(o.next)),20)
+ row(tr('base18'),priceT(s.base))+
+ row(lang?'Previous season':'Прошлый сезон',s.season>8?season48(s.season-1):'—')+
+ row(t(12)+' · '+(s.place?'#'+s.place:'—')+' · +'+s.leagueRate.toLocaleString(locale())+'%','+'+priceT(s.leagueBonus))+
+ row(t(13)+' · '+(lang?'Wins: ':'Побед: ')+s.cup+' · +'+s.cupRate+'%','+'+priceT(s.cupBonus))+
+ row(tr('weekly18'),priceT(s.weekly))+row(tr('payment18'),date18(o.next)),20)
 }
 function ledger(period=1){
  const o=data.office
@@ -130,8 +147,21 @@ function debtNotice298(){
  const failed=d.bankrupt!=null
  return `<div role="status" style="margin:12px;padding:14px;border-radius:10px;background:#341d1b;color:#ffcfb5;line-height:1.5">${tr(failed?'failed298':'debt298')}<br><b>${date18(d.deadline,true)} · ${priceT(failed?d.bankrupt:data.office.available+data.office.account.held)}</b></div>`
 }
+function ticketPanel369(){
+ const {capacity,history}=data.office
+ const {games,total}=Gate369.weekly(history,gameNow293(),data.schedule.zone)
+ const expected=Gate369.attendance(capacity,data.coach.fans??300)
+ return card('Билеты · домашние матчи',
+   row('Все места · один билет',priceT(Gate369.ticket))+
+   row('Аншлаг · '+money(capacity)+' зрителей',priceT(Gate369.revenue(capacity)))+
+   row('Прогноз · '+money(expected)+' зрителей',priceT(Gate369.revenue(expected)))+
+   games.map(g=>row(date18(g.at,true),priceT(g.amount))).join('')+
+   row('С понедельника · матчей '+games.length,priceT(total)),16)
+}
 function financePage(){
- return officeArt()+debtNotice298()+(data.office.reserve?`<button class="more" ${activeGrade(4)&&data.office.canWithdraw?'':'disabled'} onclick="api('withdraw')">${tr("reserve34")} · ${priceT(data.office.reserve)} →</button>`:"")+`<div class="box18">${row(tr('held22'),priceT(data.office.account.held))}<div class="metric18">${t(43)}<b class="balance18">${priceT(data.perks.balance)}</b></div><div class="tools"><b>${tr('history')}</b><select onchange="document.getElementById('ledger18').innerHTML=ledger(+this.value)">${terms('period18').map((label,i)=>option16(i,label,1)).join('')}</select></div><div id="ledger18">${ledger()}</div></div>`
+ const s=data.office.sponsor
+ const preview=`<div class="grant368"><div><small>${tr('sponsor18')} · ${esc(s.brand)}</small><b>${tr('weekly18')}</b></div><strong>${priceT(s.weekly)}</strong></div>`
+ return officeArt()+preview+ticketPanel369()+debtNotice298()+(data.office.reserve?`<button class="more" ${activeGrade(4)&&data.office.canWithdraw?'':'disabled'} onclick="api('withdraw')">${tr("reserve34")} · ${priceT(data.office.reserve)} →</button>`:"")+`<div class="box18">${row(tr('held22'),priceT(data.office.account.held))}<div class="metric18">${t(43)}<b class="balance18">${priceT(data.perks.balance)}</b></div><div class="tools"><b>${tr('history')}</b><select onchange="document.getElementById('ledger18').innerHTML=ledger(+this.value)">${terms('period18').map((label,i)=>option16(i,label,1)).join('')}</select></div><div id="ledger18">${ledger()}</div></div>`
 }
 const englishCountries292=new Intl.DisplayNames(['en'],{type:'region'})
 const nationName=code=>code==='GB'?'England':englishCountries292.of(code)
@@ -235,7 +265,7 @@ function nationPage(code){
  ${trophies89(code)}
  ${cityBlock89(code)}
  <details><summary>${tr('sponsor18')} · ${tr('base18')}</summary>
- ${Array.from({length:n.divisions},(_,i)=>row(division(i+1),esc(c.brands[i%c.brands.length])+' · '+priceT(Math.round(160000*.72**i)))).join('')}
+ ${Array.from({length:n.divisions},(_,i)=>row(division(i+1),esc(c.brands[i%c.brands.length])+' · '+priceT(Sponsors315.payment(i+1,0,0).base))).join('')}
  </details>
  </div>`
 }
@@ -318,8 +348,8 @@ function officeAside(){
  case 18:return expectations()
  case 20:{
   const payroll=roster().reduce((total,p)=>total+salary(p),0)
-  return sponsorPanel()+card(t(11),row(tr('weeklyPay341'),priceT(payroll))+row(tr('payroll339'),priceT(payroll*17))+
-   `<button class="more" onclick="window.open('/economy.html#pay=${payroll*17}','_blank','noopener')">${icon(20)} ${tr('seasonCalc339')} ↗</button>`,20)
+  return sponsorPanel()+prizes373()+card(t(11),row(tr('weeklyPay341'),priceT(payroll))+row(tr('payroll339'),priceT(payroll*17))+
+   `<button class="more" onclick="window.open('/economy.html#pay=${payroll*17}&tier=${data.office.sponsor.division}&prev=${data.office.sponsor.place}&wins=${data.office.sponsor.cup}&seats=${data.office.capacity}&fans=${data.coach.fans}','_blank','noopener')">${icon(20)} ${tr('seasonCalc339')} ↗</button>`,20)
  }
  case 77:return nationAside59(nationCode)
  case 84:case 21:return worldAside()
@@ -331,20 +361,18 @@ function marketCard35(item){
  const p=item.player
  const specialty=p.specialty===undefined?specialtyFor(p.face||p.id,p.role):p.specialty
  const open='showLot22('+item.id+')'
- const action=item.seller===data.user?tr('open'):tr('offer18')
- const stat=(key,value)=>`<div class="stat35"><span>${tr(key)}</span><b>${Math.round(value)}</b><i style="--value:${Math.round(value)*4}%"></i></div>`
+ const stat=(key,value)=>`<div class="stat35${key==='xp34'?' xp368':''}"><span>${tr(key)}</span><b>${key==='xp34'?value.toLocaleString(locale(),{minimumFractionDigits:2,maximumFractionDigits:2}):Math.round(value)}</b><i style="--value:${value*4}%"></i></div>`
  return `<section class="listing37">
  <button class="profile35" onclick="${open}">
  <span class="identity37"><span class="face">${portrait(p.face||p.id,p.num,true,null,'market'+item.id,null,p)}</span>
  <span class="name126"><strong>${esc(p.name)}</strong><small>${position(p)} · ${ageText(p.age)}</small></span><span class="traits126">${specialtyBadge({specialty})}<b class="overall126" title="${tr('total')}">${p.total}</b></span></span>
- <div class="attributes35">${skillKeys.map((k,i)=>stat(k,p.skills[i])).join('')}${stat('xp34',Math.floor(p.xp||0))}</div>
+ <span class="rating364">${starMedal348(star342(p),tr('preStars342'))}</span>
+ <div class="attributes35">${skillKeys.map((k,i)=>stat(k,p.skills[i])).join('')}${stat('xp34',p.xp||0)}</div>
  <div class="condition35">${stat('fitness',p.fitness)}${stat('stamina',p.stamina)}</div>
  </button>
- ${item.lot?`<div class="bids236"><span>${tr('seller22')} · ${nick305(item.seller)}</span><span>До конца ${clock22(item.ends)}</span>
- <strong>${item.leader?tr('leader22')+' · '+nick305(item.leader):'Ставок пока нет'}</strong>
- ${item.bidders?.length>1?`<details><summary>Все участники · ${item.bidders.length}</summary>${item.bidders.map(nick305).join(', ')}</details>`:''}</div>`:''}
- <div class="trade35"><div><small>${tr('estimate328')} · ${priceT(TransferValue328.estimate(p))}</small><small>${item.leader?'Текущая ставка':tr('opening22')}</small><b>${priceT(item.price)}</b></div>
- <button onclick="${open}">${action}</button></div></section>`
+ ${lotParties364(item)}
+ <div class="cost364"><small>${tr('estimate328')} · ${priceT(TransferValue328.estimate(p))}</small>
+ <div><span>${tr(item.leader?'current364':'opening22')}</span><b>${priceT(item.price)}</b></div>${bidForm368(item)}</div></section>`
 }
 
 function leagueArrows(code,g){

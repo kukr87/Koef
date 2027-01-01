@@ -110,15 +110,28 @@ function miniPlayer(p,slot){
  return `<span class="face">${portrait(p.face||p.id,p.num,true,null,slot+p.id,null,p)}</span>`
 }
 function groupPage(){
- const {skill,intensity}=data.coach
+ const {skill,intensity}=data.coach.pendingPlan||data.coach
  return `<div class="drill">
  <div class="tools"><b>${tr('weekPlan')}</b><span>90′ + 90′ × ½ = 135′</span></div>
 
+ <div class="when367">
+ <b>Воскресенье · 19:00 — тренировка · 20:00 — отчёт и уведомления</b>
+ <small>Время клуба (${esc(data.schedule.zone)}). Один навык и одна интенсивность на оба матча лиги.</small>
+ <small>С воскресенья 20:00 до конца понедельника изменения действуют сразу. Со вторника до воскресенья 20:00 они сохраняются на следующую неделю.</small>
+ <div>Действует · ${tr(skillKeys[data.coach.skill])} · ${data.coach.intensity}%</div>
+ ${data.coach.pendingPlan?`<div class="increase">Сохранено на следующую неделю · ${tr(skillKeys[skill])} · ${intensity}%</div>`:''}
+ </div>
  <div class="drillTabs">${skillKeys.map((k,i)=>`<button value="${i}" aria-pressed="${skill===i}" onclick="this.parentElement.querySelectorAll('button').forEach(el=>el.setAttribute('aria-pressed',el===this));updateDrill()">${tr(k)}</button>`).join('')}</div>
  <div class="splitLoad">${loadText(skill,intensity)}</div>
  <input aria-label="${tr('intensity')}" type="range" min="0" max="100" value="${intensity}" oninput="updateDrill()">
- <div class="tools"><button class="saveLook" onclick="api('schedule',drillSettings())">${tr('save')}</button></div>
+ <div class="tools"><span id="apply367">${trainingHint367(skill,intensity)}</span><button class="saveLook" onclick="api('schedule',drillSettings())">${tr('save')}</button></div>
  <div id="previewTraining">${trainingPreview(skill,intensity)}</div></div>`
+}
+function trainingHint367(skill,intensity){
+ const c=data.coach
+ if(!c.planStart)return 'Для ближайших матчей вторника и субботы'
+ if(c.pendingPlan&&skill===c.skill&&intensity===c.intensity)return 'При сохранении отложенная смена отменится'
+ return 'На следующую неделю · с '+date26(c.planStart)+' в 20:00'
 }
 function loadText(skill,intensity){
  return `<b>${tr(skillKeys[skill])} · ${intensity}%</b><b>${tr('stamina')} · ${100-intensity}%</b>`
@@ -129,15 +142,12 @@ function drillSettings(){
 }
 function updateDrill(){
  const {skill,intensity}=drillSettings()
+ document.getElementById('apply367').textContent=trainingHint367(skill,intensity)
  document.querySelector('.splitLoad').innerHTML=loadText(skill,intensity)
  document.querySelector('#previewTraining').innerHTML=trainingPreview(skill,intensity)
 }
 function trainingPreview(skill,intensity){
- const team=roster(),week=trainingWeek34(skill)
- const slots=slotsFor('5-5-3')
- const field=[3,2,1,0].map(line=>`<div>${slots.filter(s=>s.line===line).map(s=>
-  `<span class="${trains(s,skill)?'receives':'rests'}"><b>?</b></span>`).join('')}</div>`).join('')
- return `<div class="practiceField">${field}</div>${week}`
+ return trainingWeek34(skill)
 }
 function shortDate(time){
  return new Date(time).toLocaleDateString(locale(),{day:'numeric',month:'short',timeZone:data.schedule.zone})
@@ -167,18 +177,71 @@ function coachCard(){
  const face=coachPortrait78(data.club,head,true,'coach')
  return card(tr('coachTitle'),`<div class="coachInfo"><span class="face">${face}</span><b>${head.name}</b></div>${row(tr('temper'),coach.temper==null?tr('hidden109'):terms('temperaments')[coach.temper])}${blocks(tr('coachLvl'),coach.level,5)}${blocks(tr('leader'),coach.leadership,10)}`,10)
 }
+let trainingOffset365=0
 function trainingLetters295(){
- const current=Object.values(data.coach.week||{})
- const reports=[...(current.length?[{rows:current}]:[]),...data.coach.reports]
- const week=['Текущая неделя','This week','Cette semaine','Esta semana','Diese Woche','Esta semana'][lang]
-
  const coach=data.coach
- return card(page===94?'Тренерский штаб · '+tr('reports'):tr('reports'),`<div class="tools">${tr('nextReport')}<b>${date26(coach.next)}</b></div>`+(!reports.length?row(t(52)):'')+reports.map(({date,rows},index)=>`<details class="cupPast" ${!index||current.length&&index===1?'open':''}><summary>${!date?week:new Date(date).toLocaleDateString(locale(),{timeZone:data.schedule.zone})}</summary>${!rows.length?row(t(52)):rows.map((r,i)=>{
-  const p=players.find(p=>p.id===r.id)||data.office.incoming[r.id]||(r.id>=2000000?youthPlayer(r.id):r.id>1000000?purchasedPlayer({id:r.id-1000000}):giftPlayer({id:r.id-35}))
-  const delta=(from,to)=>`<b class="${to>from?'increase':to<from?'decrease':''}">${from} → ${to}</b>`
-  return `<div class="reportLine">${miniPlayer(p,'weekly'+index+'x'+i+'x')}<div>${p.name} · ${minutePair133(r.minutes,r.played)}<small>${tr(skillKeys[r.skill])} ${delta(r.old,r.level)}</small><small>${tr('stamina')} ${delta(r.stamina,r.energy)}</small></div></div>`
- }).join('')}</details>`).join(''),15)
- }
+ const current=Object.values(coach.week||{})
+ const reports=[...(current.length||!coach.reports.length?[{date:coach.next,rows:current,current:true}]:[]),...coach.reports]
+ const squad=new Map(roster().map(p=>[p.id,p]))
+ const unchanged=['Без изменений','No changes','Aucun changement','Sin cambios','Keine Änderungen','Sem alterações'][lang]
+ const week=['Текущая неделя','This week','Cette semaine','Esta semana','Diese Woche','Esta semana'][lang]
+ const timeline=reports.map(({date,rows,current},index)=>{
+   const changes=rows.filter(r=>Number.isInteger(r.level)&&r.level!==r.old)
+   const label=current?week+' · '+date26(gameNow293()):date26(date)
+   if(!changes.length)return `<div class="quiet365">${label}<small>${unchanged}</small></div>`
+   return `<details class="cupPast" ${!index||index===1&&reports[0].current?'open':''}><summary>${label}</summary>${changes.map((r,i)=>{
+     const p=squad.get(r.id)||r.profile||data.office.incoming[r.id]||basePlayer(r.id)
+     const name=esc(p.name||playerName(r.id))
+     const profile=squad.has(r.id)?`<button class="name365" onclick="showPlayer(${r.id})">${name}</button>`:name
+     return `<div class="reportLine">${miniPlayer(p,'weekly'+index+'x'+i+'x')}<div>${profile}<small>${tr(skillKeys[r.skill])} <b class="${r.level>r.old?'increase':'decrease'}">${r.old} → ${r.level}</b></small></div></div>`
+   }).join('')}</details>`
+ }).join('')
+ return card(tr('reports'),`<div class="tools">${tr('nextReport')}<b>${date26(coach.nextReport)} · 20:00</b></div>`+timeline,15)
+}
+function trainingInbox365(){
+ const {trainingLetters:letters,trainingMore}=data.social
+ const body=letters?.map(r=>{
+   const up=r.level>r.previous
+   return `<details class="purchase266 letter365 ${up?'up365':'down365'}" ontoggle="openTraining365(this,${r.id})">
+   <summary>${r.opened?'':'<i></i>'}<b>${esc(r.player.name)} · ${tr(skillKeys[r.skill])}</b><strong>${up?'+':''}${r.level-r.previous}</strong><small>${date18(r.stamp)}</small></summary>
+   <div class="message365"></div></details>`
+ }).join('')
+ const nav=trainingOffset365||trainingMore?`<div class="tools">
+ ${trainingOffset365?'<button onclick="trainingOffset365-=10;refreshPanel126()">← Новее</button>':''}
+ ${trainingMore?'<button onclick="trainingOffset365+=10;refreshPanel126()">Старее →</button>':''}</div>`:''
+ return card('Тренерский штаб',(body||row(letters?'Писем пока нет':'…'))+nav,14)
+}
+async function openTraining365(box,id){
+ if(!box.open||!box.isConnected)return
+ const r=data.social.trainingLetters?.find(x=>x.id===id)
+ if(!r)return
+ const p=r.player,up=r.level>r.previous
+ const body=box.querySelector('.message365')
+ const text=up?'Хочу Вас обрадовать! '+esc(p.name)+' повысил уровень навыка':'Вынужден Вас расстроить. Из-за возраста '+esc(p.name)+' потерял один уровень навыка'
+ body.innerHTML=`<p>${text} «${tr(skillKeys[r.skill])}».</p>
+ <div class="change365"><span>${position(p)} · ${tr(skillKeys[r.skill])}</span>
+ <b>${r.previous} → ${r.level}</b><strong>${up?'+':''}${r.level-r.previous}</strong></div>
+ ${playerCard(p)}`
+ const meter=body.querySelectorAll('.skills .meter')[r.skill]
+ meter.classList.add('changed365')
+ const blocks=meter.querySelectorAll('.segments>span')
+ for(let i=Math.min(r.previous,r.level);i<Math.max(r.previous,r.level);i++)blocks[i]?.classList.add('step365')
+ if(r.opened||box.dataset.reading)return
+ box.dataset.reading='1'
+ try{
+   const response=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'readTraining',letter:id})})
+   if(!(await response.json()).ok)return
+   box.querySelector('summary i')?.remove()
+   const letter=data.social.trainingLetters?.find(x=>x.id===id)
+   if(!letter||letter.opened)return
+   letter.opened=1
+   for(const [key,selector] of [['trainingUnread','[data-training365] .alert19'],['unread','nav [data-section="9"] .alert19']]){
+     const n=data.social[key]=Math.max(0,data.social[key]-1)
+     document.querySelectorAll(selector).forEach(el=>{if(n)el.textContent=n;else el.remove()})
+   }
+ }catch{ /* Retry when the letter is reopened. */ }
+ finally{delete box.dataset.reading}
+}
 function coachAside(){
  const coach=data.coach
  return coachCard()+trainingLetters295()+calculator26()+card(tr('schemes'),formations.map(f=>blocks(f,coach.experience[f]||0,8)).join('')+`<small class="danger">${tr('warning')}</small>`,12)
