@@ -175,7 +175,7 @@ function coachCard(){
  const coach=data.coach
  const head=headCoach45(teams[0])
  const face=coachPortrait78(data.club,head,true,'coach')
- return card(tr('coachTitle'),`<div class="coachInfo"><span class="face">${face}</span><b>${head.name}</b></div>${row(tr('temper'),coach.temper==null?tr('hidden109'):terms('temperaments')[coach.temper])}${blocks(tr('coachLvl'),coach.level,5)}${blocks(tr('leader'),coach.leadership,10)}`,10)
+ return card(tr('coachTitle'),`<div class="coachInfo"><span class="face">${face}</span>${staffName401(head)}</div>${row(tr('temper'),coach.temper==null?tr('hidden109'):terms('temperaments')[coach.temper])}${blocks(tr('coachLvl'),coach.level,5)}${blocks(tr('leader'),coach.leadership,10)}`,10)
 }
 let trainingOffset365=0
 function trainingLetters295(){

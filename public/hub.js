@@ -39,7 +39,7 @@ function academy(){
  const m=o.missions.find(m=>m.scout===i&&!m.agent&&!m.chosen&&!m.declined)
  const ready=o.missions.filter(m=>m.scout===i&&m.candidates).length
  const person=job?.person||{name,id:data.club.staff?.[i+1]?.id||9+i,look:scoutLooks[i]}
- return `<div class="scout19"><div class="look19">${portrait(person.id,0,false,person.look,'scout'+i)}<span>${icon(2)}</span></div><strong>${esc(person.name)}</strong>
+ return `<div class="scout19"><div class="look19">${portrait(person.id,0,false,person.look,'scout'+i)}<span>${icon(2)}</span></div><strong>${esc(person.name)}</strong>${ageBadge401(person)}
  <small>${tr(job?'weeklyPay341':'mission19')} · ${priceT(o.scoutFees[i])}</small>
  ${ready?`<button class="action18" onclick="go(4,76)">${tr('ready19')} · ${ready} →</button>`:''}
  ${job?`<small>${missionPlace(job)} · ${date18(job.next,true)}</small><button class="release399" onclick="fire399(${i})">${tr('release109')}</button>`:m?`<small>${missionPlace(m)} · ${date18(m.finish,true)}</small>`:
@@ -64,7 +64,7 @@ function sendScout(e,scout){
  const options=o.scoutOptions?.[scout]
  if(!options)return popup(tr("scouts"),tr("changed22"))
  const dlg=popup(tr('scouts'),`<div class="confirm395"><strong>${place}</strong><p>${tr('weekly399')} · ${price}</p></div>
- <div class="candidates220">${options.map((p,k)=>`<button>${portrait(p.id,0,false,null,'scout399'+k)}<strong>${esc(p.name)}</strong><small>${tr('sign109')}</small></button>`).join('')}</div>`)
+ <div class="candidates220">${options.map((p,k)=>`<button>${portrait(p.id,0,false,null,'scout399'+k)}<strong>${esc(p.name)}</strong>${ageBadge401(p)}<small>${tr('sign109')}</small></button>`).join('')}</div>`)
  dlg.querySelectorAll('.candidates220 button').forEach((button,candidate)=>button.onclick=()=>{
   dlg.close()
   api('scout',{mode:'weekly',scout,region,candidate,personId:options[candidate].id})

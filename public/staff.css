@@ -77,3 +77,8 @@
 .doctor396{display:block}
 .edit113[data-job="1"] [data-effect]{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 20px}
 .edit113 .doctor396{display:inline-flex;align-items:baseline;gap:6px;white-space:nowrap;line-height:1.5}
+.staffName401{display:flex;align-items:center;flex-wrap:wrap;gap:4px 9px;min-width:0}
+.staffName401>span:first-child{overflow-wrap:anywhere}
+.candidates220 .staffName401{justify-content:center}
+.age401{display:inline-block;width:fit-content;white-space:nowrap;padding:2px 8px;border-radius:12px;background:#eaba5014;border:1px solid #eaba5040;color:#f2cf85;font:600 12px/1.35 system-ui}
+.scout19>.age401{display:block;margin:6px auto 8px}

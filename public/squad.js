@@ -44,7 +44,7 @@ const currencyText=value=>money(value)+' 🪙'
 const money=value=>value.toLocaleString(locale(),{maximumFractionDigits:0})
 function ageText(age){
   if(lang!==0)return age+' '+tr('years')
-  return age+' '+(age===21||age===31?'год':[22,23,24,32,33,34].includes(age)?'года':'лет')
+  return age+' '+(age%100>=11&&age%100<=14?'лет':age%10===1?'год':[2,3,4].includes(age%10)?'года':'лет')
 }
 function languagePicker(){
   return `<label class="languages">${icon(2)}<select aria-label="${t(23)}" onchange="changeLanguage34(this.value)">

@@ -57,19 +57,19 @@ function person113(job){
  const role=main?tr('head45'):job===4?tr('accountant34'):terms('jobs18')[job]
  if(!c)return {main,role}
  const p=c.person||(main?head:{name:staff18[job],id:data.club.staff?.[job+4].id||job+8,look:looks18[job]})
- return {main,name:p.name,role,c,face:main?`<span class="face">${coachPortrait78(data.club,p,true,'job5')}</span>`:face18(p.id,p.look,'job'+job)}
+ return {main,person:p,name:p.name,role,c,face:main?`<span class="face">${coachPortrait78(data.club,p,true,'job5')}</span>`:face18(p.id,p.look,'job'+job)}
 }
 function staffPage(){
  const o=data.office
  const stat=(label,value)=>`<span>${label} <b>${value}</b></span>`
  function slot(job){
-  const {main,name,role,c,face}=person113(job)
+  const {main,person,role,c,face}=person113(job)
   if(!c)return `<section class="staff113 vacant220" data-job="${job}"><strong>${role}<small class="vacancy378">${tr("vacant113")}</small></strong>
    ${main||o.members.length<3?`<button type="button" onclick="choose220(${job})">${tr('sign109')}</button>`:''}</section>`
   const years=Math.round((c.ends-c.starts)/staffTerm109)
   const {level,leader}=c
   return `<section class="staff113 ${main?'chief113':'signed389'}" data-job="${job}">
-   ${face}<div class="bio113"><small>${role}</small><strong>${name}</strong>
+   ${face}<div class="bio113"><small>${role}</small>${staffName401(person)}
    <div class="stats113">${stat(tr('coachLvl'),level+'/5')}${main?stat(tr('leader'),leader+'/10'):''}${main?'':stat(tr('duration109'),years)}</div>
    ${main?'':'<div class="stats113">'+stat(tr('weeklyPay341'),priceT(c.weekly))+'</div>'}
    ${main?'<div class="status113">'+(terms('temperaments')[c.temper]??'')+'</div>':`<div class="dates389">${tr('until109')} <time>${date26(c.ends)}</time></div>`}</div>
@@ -84,7 +84,7 @@ function choose220(job){
  const options=data.office.staffOptions?.[job]
  if(c||!options||(!main&&data.office.members.length>=3))return
  popup(role,`<div class="candidates220">${options.map((p,i)=>`<button type="button" onclick="this.closest('dialog').close();edit113(${job},${i})">
- ${portrait(p.id,0,false,p.look,'candidate'+job+'_'+i,null,{headCoach:main})}<strong>${esc(p.name)}</strong>${p.prior?`<small class="vacancy378">${tr("prior378")}</small>`:""}</button>`).join('')}</div>`)
+ ${portrait(p.id,0,false,p.look,'candidate'+job+'_'+i,null,{headCoach:main})}${staffName401(p)}${p.prior?`<small class="vacancy378">${tr("prior378")}</small>`:""}</button>`).join('')}</div>`)
 }
 function edit113(job,candidate){
  const {main,c,role}=person113(job)
@@ -93,7 +93,7 @@ function edit113(job,candidate){
  if(c||!main&&data.office.members.length>=3)return
  const pick=(key,label,max)=>`<label>${label}<select name="${key}">${Array.from({length:max},(_,i)=>option16(i+1,i+1,selected.prior?.[key]||1)).join('')}</select></label>`
  popup(role,`<form class="terms109 edit113" data-person="${selected.id}" data-candidate="${candidate}" data-job="${job}" oninput="quote109(this)" onsubmit="event.preventDefault();hire109(this)">
- <strong>${esc(selected.name)}</strong>
+ ${staffName401(selected)}
  ${pick('level',tr('coachLvl'),5)+(main?pick('leader',tr('leader'),10):'')}
  <small data-effect>${main?tr('temper')+' · '+(terms('temperaments')[selected.prior?.temper]??tr('hidden109')):staffEffect21(job,selected.prior?.level||1)}</small>
  ${main?'':termPicker386()}
@@ -122,7 +122,7 @@ function termPicker386(){
 function renew376(job){
  const {c,name,role}=person113(job)
  if(!c?.renewable||job===5)return
- const dialog=popup(role,`<form class="terms109 edit113"><strong>${esc(name)}</strong>
+ const dialog=popup(role,`<form class="terms109 edit113">${staffName401(person113(job).person)}
  ${termPicker386()}
  <small data-end></small><button class="action18">${tr('renew376')} · ${tr('weeklyPay341')} · <span data-fee></span></button></form>`)
  const f=dialog.querySelector('form')
@@ -243,4 +243,18 @@ function staffEffects390(){
   return `<div class="effect390"><h4>${role}</h4>${effect}</div>`
  }).join('')
  return items?card(tr('effects390'),items,10):''
+}
+
+// Stable for existing employees and candidates, including after signing.
+function staffAge401(person){
+ let seed=2166136261
+ for(const ch of person.id+'|'+person.name)seed=Math.imul(seed^ch.charCodeAt(0),16777619)
+ const rand=randomFor(seed),group=rand(10)
+ return group===0?18+rand(12):group<=5?30+rand(21):51+rand(30)
+}
+function ageBadge401(person){
+ return `<span class="age401">${ageText(staffAge401(person))}</span>`
+}
+function staffName401(person){
+ return `<strong class="staffName401"><span>${esc(person.name)}</span>${ageBadge401(person)}</strong>`
 }
