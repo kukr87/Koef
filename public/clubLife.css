@@ -93,3 +93,7 @@ dialog.customDialog.studio265{width:min(94vw,810px)}
 .actions.playerTools286 button .icon{flex:none;width:15px;height:15px}
 .actions.playerTools286 .style286{color:#ffda80}
 .studio265 .atelier265 footer button:disabled{white-space:normal;max-width:45%}
+.pages357:not([hidden]){display:flex;align-items:center;justify-content:center;gap:12px;margin-top:9px;color:#e3c88a;font-size:13px}
+.pages357 button{padding:3px 12px;line-height:22px;font-size:22px}
+.pages357 button:nth-of-type(3){font-size:12px}
+.atelier265 .grid265 button{padding:7px 1px;font-size:11px}

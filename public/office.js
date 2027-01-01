@@ -246,7 +246,15 @@ async function saveNation(){
  if(!row||cityView89.code!==code)return
  if(confirm(tr('region18')+' · '+nationName(code)+' · '+row[1]))api('location',{country:code,region:row[7],city:row[0]})
 }
-let query18=null,filters236=true
+let query18=null,filters236=false,marketDraft363=null
+function resetMarket363(){
+ query18=marketDraft363=null
+ filters236=false
+ marketPage34=0
+}
+function marketQuery363(form){
+ return {max:+form.price.value,ranges:[...form.querySelectorAll('.range20')].map(field=>[...field.querySelectorAll('input')].map(input=>+input.value))}
+}
 function available18(){
  return data.marketplace.lots.map(l=>({...l,lot:true,name:l.player.name}))
 }
@@ -273,26 +281,28 @@ function range20(k,i,q){
  <div>${[a,b].map((v,j)=>`<input aria-label="${tr(k)} ${j?'max':'min'}" type="range" min="${min}" max="${max}" value="${v}" style="z-index:${!j&&a===max?3:j+1}" oninput="updateRange20(this.closest('.range20'),this)">`).join('')}</div></div>`
 }
 function exchange(watched){
- const q=query18||{ranges:[...skillKeys.map(()=>[0,25]),[0,25],[15,50]],max:''}
+ const q=marketDraft363||query18||{ranges:[...skillKeys.map(()=>[0,25]),[0,25],[15,50]],max:''}
  const list=available18().filter(p=>watched?p.myBid||p.seller===data.user:matches18(p))
  const pages=Math.ceil(list.length/12)
  marketPage34=Math.max(0,Math.min(marketPage34,pages-1))
  const results=list.length?'<div class="market35">'+list.slice(marketPage34*12,marketPage34*12+12).map(marketCard35).join('')+'</div>'+(pages>1?pager34('marketPage34',pages,(marketPage34+1)+' / '+pages):''):''
- const filters=`<form class="filters18" onsubmit="searchMarket(event)">
+ const filters=`<form class="filters18" oninput="marketDraft363=marketQuery363(this)" onsubmit="searchMarket(event)">
  <div class="skills18">${[...skillKeys,'xp34','age'].map((k,i)=>range20(k,i,q)).join('')}</div>
  <div class="price18">
  <label>${tr('price18')}${coinT}<input name="price" min="1" type="number" value="${q.max||''}" placeholder="∞"></label></div>
- <button type="button" onclick="query18=null;render()">${tr('clear18')}</button><button>${icon(2)} ${tr('search18')}</button></form>`
- if(!watched&&filters236)return filters
- const tools=watched?'':`<button onclick="filters236=true;render()">${icon(2)} Изменить поиск</button>`
- return `<div class="tools"><strong>${watched?t(19):tr('found18')} · ${list.length}</strong>${tools}<button onclick="${watched?'go(3)':'go(0,19)'}">${watched?t(3):t(19)} →</button></div>${results||row(t(52))}`
+ <button type="button" onclick="resetMarket363();render()">${tr('clear18')}</button><button>${icon(2)} ${tr('search18')}</button></form>`
+ const tools=watched?'':`<button onclick="filters236=!filters236;render()">${icon(2)} ${tr('search18')} ${filters236?'▴':'▾'}</button>
+ ${query18&&!filters236?`<button onclick="resetMarket363();render()">${tr('clear18')}</button>`:''}`
+ const title=watched?t(19):tr(query18?'found18':'listed18')
+ return `<div class="tools"><strong>${title} · ${list.length}</strong>${tools}<button onclick="${watched?'go(3)':'go(0,19)'}">${watched?t(3):t(19)} →</button></div>
+ ${!watched&&filters236?filters:''}${results||row(t(52))}`
 }
 function searchMarket(e){
+ e.preventDefault()
+ query18=marketQuery363(e.target)
+ marketDraft363=null
  filters236=false
  marketPage34=0
- e.preventDefault()
- const form=e.target
- query18={max:+form.price.value,ranges:[...form.querySelectorAll('.range20')].map(field=>[...field.querySelectorAll('input')].map(input=>+input.value))}
  render()
  if(!busy)api('check')
 }

@@ -65,7 +65,7 @@ function lotBody22(l){
  `<form class="raise22" onsubmit="event.preventDefault();api('raise',{id:${l.id},amount:+this.elements.amount.value})"><label>${tr('minimum22')} ${l.leader?'+8%':''}${coinT}<input name="amount" type="number" min="${l.minimum}" max="1000000000000" value="${l.minimum}" required></label><button>${tr('offer18')}</button></form>`
  return `<div class="lotHead22"><button class="managerLink22" onclick="visitManager22('${esc(l.seller)}')">${tr('seller22')} · ${nick305(l.seller)} ›</button>${clock22(l.ends)}</div>
  ${playerCard({...p,specialty:p.specialty===undefined?specialtyFor(p.face,p.role):p.specialty})}
- ${valuationRow328(p)}
+ ${valuationRow328(p,false)}
  ${row(tr(l.leader?'leader22':'opening22')+(l.leader?` · <button onclick="visitManager22('${l.leader}')">${badge(0)} Northbridge FC · ${nick305(l.leader)} ›</button>`:''),priceT(l.price))}${bid}<p class="notice22">${tr('rules22')}</p>`
 }
 let visitorTab170=10
@@ -174,22 +174,6 @@ function privateBody38(p){
   return `<button title="${tr(key)}" aria-label="${tr(key)}" onclick="inspectVisitor170(${id})">${arrow}</button>`
  }
  const nav=`<div class="playerNav visitNav316">${step(-1,'previous316','←')}<button onclick="visitorRoster316()">${t(11)}</button><span>${index+1} / ${team.length}</span>${step(1,'nextPlayer','→')}</div>`
- return nav+playerCard({...p,id:p.publicId,visitorKit:data.office.visitor})+visitorCareer352(p.career)
+ return nav+playerCard({...p,id:p.publicId,visitorKit:data.office.visitor})+career(p,data.marketplace.visitor.name)
 
-}
-
-function visitorCareer352(games=[]){
- const columns={games:t(15),minutes:['Минуты','Minutes','Minutes','Minutos','Minuten','Minutos'][lang],goals:tr('goals'),assists:tr('assists'),saves:tr('keeperSaves'),yellow:'🟨',red:'🟥',injuries:tr('injuries'),stars:'★'}
- const competitions={league:t(12),cup:t(13),euro:tr('euro48')}
- function summary(label,rows){
-  const sum=k=>rows.reduce((n,r)=>n+r[k],0)
-  return `<section><strong>${label}</strong><dl>${Object.entries(columns).map(([k,title])=>{
-   const value=k==='stars'?(sum('games')?(sum(k)/sum('games')).toFixed(1):'—'):sum(k)
-   return `<div><dt>${title}</dt><dd>${value}</dd></div>`
-  }).join('')}</dl></section>`
- }
- return `<div class="career career352"><h2>${icon(12)}${tr('history')}</h2>
- ${summary(tr('stats'),games)}
- ${summary(tr('current'),games.filter(g=>g.season===data.schedule.number))}
- ${games.map(g=>summary(t(30)+' '+g.season+' · '+esc(g.club)+' · '+competitions[g.competition],[g])).join('')}</div>`
 }

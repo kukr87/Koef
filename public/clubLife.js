@@ -9,7 +9,7 @@ function nominees255(){
  const ceremony=new Date(x.end).toLocaleDateString('ru-RU',{timeZone:'Europe/Moscow',weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · 17:00 МСК'
  function list(groups,closed,archive){
   return groups.map((group,k)=>card(titles[k]+(closed?' · '+units[k]:''),
-   group.slice(0,archive?1:5).map((p,i)=>`<div class="nom255 ${closed&&!i?'winner255':''}"><b>${closed?(!i?icon(13):i+1):''}</b>${portrait(p.face||1,0,true,p.look,'award'+archive+k+i)}<div>${esc(p.name)}<small>${esc(p.title)}${closed?' · игр '+p.games:''}</small></div><strong>${closed?+p.value.toFixed(2):''}</strong></div>`).join('')||row('Пока нет результатов'),13)).join('')
+   group.slice(0,archive?1:5).map((p,i)=>`<div class="nom255 ${closed&&!i?'winner255':''}"><b>${closed?(!i?icon(13):i+1):''}</b>${portrait(p.face||1,0,true,p.look,'award'+archive+k+i,null,{headCoach:k===5})}<div>${esc(p.name)}<small>${esc(p.title)}${closed?' · игр '+p.games:''}</small></div><strong>${closed?+p.value.toFixed(2):''}</strong></div>`).join('')||row('Пока нет результатов'),13)).join('')
  }
  return card(t(92),`<div class="history255"><b>Сезоны ${season48(x.first)}–${season48(x.last)} · ${x.closed?'Победители':'Объявление победителей · '+ceremony}</b><p>${x.closed?'Победители отмечены кубком.':'Номинанты перечислены по алфавиту. Места и статистика откроются на церемонии.'} Учитываем официальные матчи за три сезона. Звёзды суммируются за игры от 65 минут. У тренеров при равенстве средних очков выше тот, у кого больше побед.</p></div>`,13)+list(x.groups,x.closed,false)+(x.previous?card('Победители · сезоны '+season48(x.first-3)+'–'+season48(x.last-3),'',13)+list(x.previous,true,true):'')
 }

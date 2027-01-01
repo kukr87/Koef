@@ -31,7 +31,7 @@ function style(db,user,premium,season,r){
 }
 function accessory266(choice){
  if(choice>=2001&&choice<=2012)return {key:'armband',value:choice-2000}
- if(choice>=2101&&choice<=2112)return {key:'neck',value:choice-2100}
+ if(choice>=2101&&choice<=2100+3*sleeveCode.count)return {key:'neck',value:choice-2100}
 }
 function styles(db,user){
  const map={}

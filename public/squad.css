@@ -69,11 +69,8 @@ button.playerCard:hover .openPlayer{background:#b2fa4920}
 .basis{padding:8px 18px 16px;border-bottom:1px solid var(--line)}
 .basis small{line-height:1.5}
 .career .row>span{min-width:0}
-.career352{container-type:inline-size}
-.career352 section{padding:12px 14px;border-top:1px solid var(--line);font-size:13px}
-.career352 section strong{color:#ffdc89}
-.career352 dl{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:8px 3px;margin:10px 0 0;text-align:center}
-.career352 dt{font-size:11px;color:#c1cad4;overflow-wrap:anywhere}
-.career352 dd{margin:4px 0 0;font-weight:700;font-variant-numeric:tabular-nums}
-.career352 dl div:last-child{color:#ffdc89}
-@container(max-width:640px){.career352 dl{grid-template-columns:repeat(3,1fr)}}
+#career354 .tabs button{min-width:0;overflow-wrap:anywhere}
+#career354 .statistics th:first-child,#career354 .game34 span{overflow-wrap:anywhere}
+#career354 .game34 small{white-space:normal;overflow-wrap:anywhere}
+.career h2.value355{font-size:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.value355 strong{color:#fff;font-size:15px;white-space:nowrap}

@@ -66,7 +66,7 @@ test('head to head reverses scores and excludes unfinished matches',()=>{
 test('Sleeves validate all combinations and persist alongside legacy accessories',()=>{
  const codec=require('../public/sleeveCode')
  const db=database(),a=require('../auction'),old=a.readTeam
- for(const side of ['left','right'])for(let top=0;top<12;top++)for(let join=0;join<4;join++)for(let bottom=0;bottom<=12;bottom++)
+ for(const side of ['left','right'])for(let top=0;top<24;top++)for(let join=0;join<4;join++)for(let bottom=0;bottom<=24;bottom++)
   assert.deepEqual(codec.decode(codec.encode(side,top,join,bottom)),{side,top,join,bottom})
  const save=(season,choice)=>life.style(db,'A',true,season,{player:12,choice})
  a.readTeam=()=>new Map([[1,{}]])
@@ -82,12 +82,18 @@ test('Sleeves validate all combinations and persist alongside legacy accessories
   assert.equal(save(12,2003),true)
   assert.equal(save(12,2112),true)
   assert.equal(save(12,2101),false)
-  assert.equal(save(14,2113),false)
+  assert.equal(save(14,2173),false)
   assert.equal(save(14,2013),false)
   assert.deepEqual(life.styles(db,"A")[1],{left:18,right:code,armband:3,neck:12})
   assert.equal(save(14,2209),false)
   assert.equal(save(14,2208),false)
   assert.equal(save(15,17),false)
+  assert.equal(save(15,2125),true)
+  assert.equal(life.styles(db,"A")[1].neck,25)
+  assert.equal(save(16,2172),true)
+  const fresh=codec.encode("right",23,3,24)
+  assert.equal(save(17,fresh),true)
+  assert.deepEqual(life.styles(db,"A")[1],{left:18,right:fresh,armband:3,neck:72})
  }finally{a.readTeam=old;db.close()}
 })
 test('Only the latest armband in each club is worn, even after transfers',()=>{
@@ -156,4 +162,53 @@ test('public careers follow player ids, backfill and exclude future results',()=
  assert.equal(visitor.players[0].career[0].assists,1)
  career.attach(db,visitor,250)
  assert.deepEqual(visitor.players[0].career.map(r=>[r.club,r.goals,r.minutes]),[['B',1,50],['United',0,90]])
+})
+
+test('Public career resolves the player by permanent id and only returns recorded public events',()=>{
+ const db=database(),career=require('../playerCareer')
+ db.exec(`CREATE TABLE squad(owner,id,removed);
+ CREATE TABLE auctions(id,player,seller,leader,ends,price,closed);
+ INSERT INTO auctions VALUES(1,1,'A','B',10,50000,1),(2,100000001,'B','C',20,60000,1);
+ UPDATE playerRef SET owner='C',local=100000002 WHERE id=12`)
+ const game={at:100,minutes:{1:60,2:30},score:[2,0],lineup:[1]}
+ const view={sides:[{players:{1:{name:'John'},2:{name:'Bob'}}}],log:[{side:0,type:'injury',out:1,recoveryHours:72}]}
+ db.prepare('INSERT INTO finalReports VALUES(?,?)').run(JSON.stringify(['A','8-league1']),JSON.stringify({view}))
+ n.record(db,'A','8-league1',game,view,null,{1:12,2:13})
+ assert.equal(career.details(db,13,1,101),null)
+ assert.equal(career.details(db,12,3,101),null)
+ const [summary]=career.details(db,12,0,101)
+ assert.equal(summary.games,1)
+ assert.equal(summary.owner,'A')
+ assert.equal(summary.minutes,60)
+ assert.equal(summary.skills,undefined)
+ assert.deepEqual(career.details(db,12,1,99),[])
+ const [match]=career.details(db,12,1,101)
+ assert.deepEqual(match.score,[2,0])
+ assert.equal(match.minutes,60)
+ assert.equal(match.club,'United')
+ assert.equal(match.skills,undefined)
+ assert.equal(career.details(db,12,4,101)[0].recoveryHours,72)
+ assert.deepEqual(career.details(db,12,2,101).map(s=>s.fee),[60000,50000])
+ db.close()
+})
+test('Hall of fame accepts released players of this club only and counts official minutes for this club',()=>{
+ const db=database(),hall=require('../hall')
+ try{
+  hall.setup(db)
+  db.exec(`CREATE TABLE squad(owner,id,num,removed,listed);
+   CREATE TABLE starterProfiles(owner,roster);
+   CREATE TABLE recruits(owner,id,profile);
+   INSERT INTO squad VALUES('A',1,9,1,0),('A',2,10,0,0),('A',3,3,2,0),('A',4,4,1,0);
+   INSERT INTO playerRef VALUES(13,'A',2,'Active'),(14,'A',3,'Reserve'),(15,'B',4,'Sold');
+   INSERT INTO playerCareerGames VALUES(12,'A','1-league1',1,20,90,2,1,0,0,0,0,5),
+    (12,'B','league',1,10,40,1,0,0,0,0,0,4),(12,'A','2-cup1',2,50,90,3,0,0,0,0,0,5)`)
+  assert.deepEqual(hall.read(db,'A',30).candidates,[{uid:12,name:'John'}])
+  for(const id of [13,14,15,'12'])assert.equal(hall.read(db,'A',30,id).error,1)
+  assert.equal(hall.read(db,'B',30,12).error,1)
+  assert.equal(hall.read(db,'A',30,12).members.length,1)
+  assert.equal(hall.read(db,'A',30,12).error,1)
+  const p=hall.read(db,'A',30).members[0]
+  assert.deepEqual([p.num,p.games,p.goals,p.assists,p.minutes],[9,1,2,1,90])
+  assert.deepEqual(p.played.map(r=>[r.season,r.competition]),[[1,'league']])
+ }finally{db.close()}
 })

@@ -65,7 +65,7 @@ function roster(){
     return {...p,nationality:data.marketplace.nations?.[p.id],style255:data.club.styles?.[p.id],xp:data.coach.xp[p.id]??p.xp??0,publicId:data.marketplace.ids[p.id],gains:(p.gains||0)+gained.length,...data.coach.ages[p.id],fitness:Math.min(25,p.fitness+(data.coach.form[p.id]||0)),stamina:Math.round(data.coach.stamina[p.id]??p.stamina),...data.squad?.find(r=>r.id===p.id),skills,total:skills.reduce((a,b)=>a+b,0)}
   }).filter(p=>!p.removed)
 }
-let detailId=location.hash==='#roster'?0:null,careerTab=0
+let detailId=location.hash==='#roster'?0:null
 const salary=p=>playerSalary(p)
 function market(){
   return roster().filter(p=>p.listed).map(p=>row(icon(3)+p.name,`<button onclick="showPlayer(${p.id})">${tr('listed')} ›</button>`)).join('')
@@ -77,7 +77,7 @@ function showPlayer(id){
   const publicId=roster().find(p=>p.id===id)?.publicId
   route38(publicId?'player-id/'+publicId:'roster')
   logSeason34=0
-  careerTab=0
+  careerState354=null
   render()
   const center=document.querySelector('.center')
   if(center.getBoundingClientRect().top<0)center.scrollIntoView({block:'start'})
@@ -224,7 +224,7 @@ Object.assign(dictionary,{
   nations341:['Национальностей','Nationalities','Nationalités','Nacionalidades','Nationalitäten','Nacionalidades'],
   payroll339:['Зарплаты за сезон','Season payroll','Salaires de la saison','Sueldos por temporada','Saisongehalt','Salários da temporada'],
   seasonCalc339:['Калькулятор сезона','Season calculator','Calculateur de saison','Calculadora de temporada','Saisonrechner','Calculadora de temporada'],
-  playerEstimate329:['Примерная стоимость игрока','Estimated player value','Valeur estimée du joueur','Valor estimado del jugador','Geschätzter Spielerwert','Valor estimado do jogador'],
+  playerEstimate329:['Предположительная стоимость игрока','Estimated player value','Valeur estimée du joueur','Valor estimado del jugador','Geschätzter Spielerwert','Valor estimado do jogador'],
   estimate328:['Оценка рынка','Market value','Valeur estimée','Valor de mercado','Marktwert','Valor de mercado'],
   compare:['Сравнение трансферов','Transfer comparison','Comparatif des transferts','Comparar traspasos','Transfervergleich','Comparar transferências'],
   current:['В этом сезоне','This season','Cette saison','Esta temporada','Diese Saison','Esta época'],
@@ -238,7 +238,7 @@ Object.assign(dictionary,{
   basis:['До 10 последних продаж с тем же основным навыком. Возраст ±2 года. Разница по навыкам в среднем до 2 баллов, по каждому — до 4.','Last 10 sales with the same top skill. Age ±2 years. Skill gap up to 2 on average and 4 per skill.','10 dernières ventes avec la même compétence principale. Âge ±2 ans. Écart moyen de 2 maximum, 4 par compétence.','Últimas 10 ventas con la misma habilidad principal. Edad ±2 años. Diferencia máxima de 2 de media y 4 por habilidad.','Letzte 10 Verkäufe mit gleicher Hauptfähigkeit. Alter ±2 Jahre. Differenz im Schnitt bis 2, je Fähigkeit bis 4.','Últimas 10 vendas com a mesma habilidade principal. Idade ±2 anos. Diferença máxima de 2 em média e 4 por habilidade.']
 })
 
-// Both tabs use the same simulated competitive fixtures. No friendly matches.
+// Simulation used by the league scorers table.
 function fixtures(p,firstSeason=8){
   const games=Object.entries(data.coach.records).filter(([k,g])=>g.score&&g.minutes?.[p.id]&&+k.split('-')[0]>=firstSeason).sort((a,b)=>b[1].at-a[1].at).map(([key,g])=>({
     fixture:key.replace(/^(\d+)-(league|cup)(\d+)$/,(_,s,c,r)=>c+'-'+s+'-'+r+(c==='league'?'-0':'')),club:0,season:+key.split('-')[0],opponent:g.opponent,score:g.score.join(' : '),scored:g.goals.filter(id=>id===p.id).length,assisted:g.assists.filter(id=>id===p.id).length,stars:g.stars[p.id]||0,cup:!!g.index
@@ -274,79 +274,77 @@ function fixtures(p,firstSeason=8){
   }
   return games
 }
-function statistics(games){
-  const groups=[[tr('history'),games],['Northbridge FC',games.filter(g=>g.club===0)],
-    [tr('current'),games.filter(g=>g.season===data.schedule.number)]]
-  const columns=[t(15),tr('goals'),tr('assists'),tr('rating')]
-  return `<div class="statistics">
-    <table><thead><tr><th></th>${columns.map(c=>`<th>${c}</th>`).join('')}</tr></thead>
-    <tbody>${groups.map(([label,list])=>{
-      const sum=k=>list.reduce((total,g)=>total+g[k],0)
-      const average=!list.length?'—':(sum('stars')/list.length).toLocaleString(locale(),{maximumFractionDigits:1})
-      return `<tr><th>${label}</th><td>${list.length}</td><td>${sum('scored')}</td><td>${sum('assisted')}</td><td>${average} ★</td></tr>`
-    }).join('')}</tbody></table></div>`
-}
-let logSeason34=0
-function matchLog(p){
- const all=fixtures(p),years=[...new Set(all.map(g=>g.season))].sort((a,b)=>b-a)
- const season=years[logSeason34]||years[0]
- if(!season)return row(t(52))
- return pager34('logSeason34',years.length,t(30)+' '+season48(season))+all.filter(g=>g.season===season).map(g=>
-   `<div class="game34" data-match="${data.schedule.matchIds[g.fixture]||''}"><span>${teams[g.club]}</span><b>${g.score}</b><span>${teams[g.opponent]||t(13)}</span><small>${'⚽'.repeat(g.scored)}${'👟'.repeat(g.assisted)}</small></div>`).join('')
-}
-// Historical demo purchases, independent of current listings and squad changes.
-let comparison325=null
-async function loadComparison325(id){
- const request=comparison325={id,owner:data.user}
- careerTab=3
- render()
- try{
-  const response=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'similarSales',player:id})})
-  const result=await response.json()
-  if(!response.ok||!Array.isArray(result.sold))throw Error()
-  request.sold=result.sold
- }catch{request.error=true}
- if(comparison325===request&&page===11&&detailId===id&&careerTab===3&&data.user===request.owner)render()
-}
-function valuationRow328(p){
+function valuationRow328(p,showPrice=true){
  const params=new URLSearchParams({age:p.age,xp:p.xp||0,skills:p.skills.join(',')})
- return row(tr('playerEstimate329'),priceT(TransferValue328.estimate(p)))+
+ return (showPrice?row(tr('playerEstimate329'),priceT(TransferValue328.estimate(p))):'')+
  `<button class="more" onclick="window.open('/economy.html#${params}','_blank','noopener')">${icon(20)} ${tr('calculator339')} ↗</button>`
 }
-function comparison(p){
- const result=comparison325
- if(result?.id!==p.id||result.owner!==data.user||result.error)return `<button class="more" onclick="loadComparison325(${p.id})">${tr('retry325')}</button>`
- const sold=result.sold
- if(!sold)return row('…')
- if(!sold.length)return `<div class="basis"><b>${tr('noSales325')}</b><small>${tr('basis')}</small></div>`
-  const prices=sold.map(q=>q.fee)
-  const avg=Math.round(prices.reduce((a,b)=>a+b,0)/prices.length)
-  return `<div class="prices">${[Math.min(...prices),avg,Math.max(...prices)].map((v,i)=>
-    `<div>${tr(['low','avg','high'][i])}<strong>${priceT(v)}</strong></div>`).join('')}</div>
-    <div class="basis"><b>${tr('sold')} · ${sold.length}</b><small>${tr('basis')}</small></div>
-    ${sold.map(q=>row(`<div>${esc(q.name)}<small>${ageText(q.age)} · ${tr('total')} ${q.total}</small><small>${date18(q.at)} · ${esc(q.from)} → ${esc(q.to)}</small></div>`,priceT(q.fee)+(q.estimate?`<small>${tr('estimate328')} · ${priceT(q.estimate)}</small>`:'') )).join('')}`
+// All player views share the same career panel, keyed by permanent player ID.
+let careerState354=null,logSeason34=0
+function career(p,owner=data.user){
+ const uid=p.publicId||0
+ if(!careerState354||careerState354.uid!==uid||careerState354.owner!==owner){
+  const state=careerState354={uid,owner,tab:0}
+  logSeason34=0
+  if(uid)queueMicrotask(()=>loadCareer354(state))
+  else state.items=[]
+ }
+ const value=p.estimatedValue??(p.skills?TransferValue328.estimate(p):null)
+ return `<div class="career"><h2 class="value355">${tr('playerEstimate329')}<strong>${value==null?'—':priceT(value)}</strong></h2>
+ <div id="career354">${careerPanel354(careerState354)}</div></div>`
 }
-function career(p){
-  const injuryCount=p.academy||p.gift||p.purchase?0:1+p.id%3
-  const tabs=[tr('stats'),t(15),t(3),tr('compare'),tr('injuries')]
-  let body=''
-  if((p.academy||p.gift||p.purchase)&&careerTab!==3&&careerTab!==4){
-    body=careerTab===0?statistics([]):careerTab===2?(p.purchase?row(t(3)+' → Northbridge FC',priceT(p.purchase)):p.academy?row(t(4),p.name):row(tr('admin'),tr('triangle'))):row(t(52))
-  }else switch(careerTab){
-    case 0:body=statistics(fixtures(p));break
-    case 1:body=matchLog(p);break
-    case 2:
-      body=row(teams[6]+' → Northbridge FC<small>'+t(30)+' 1 · '+ageText(p.age)+'</small>',priceT((players[p.id-1]?.total??p.total)*54000))
-        +row(teams[8]+' → '+teams[6]+'<small>'+t(30)+' 1 · '+ageText(p.age-2)+'</small>',priceT(p.total*32800))
-      break
-    case 3:body=valuationRow328(p)+comparison(p);break
-    case 4:
-      const records=medicalHistory21(p.id)
-      body=row(tr("injuries"),injuryCount+records.length)+records.map(r=>row(tr('demoGame')+' · '+date18(r.at)+'<small>'+tr('return21')+' · '+date18(r.until,true)+'</small>',hours21(r.hours)+'<small>'+(r.until<=gameNow293()?tr('healed21'):tr('left21')+' · '+hours21(Math.ceil((r.until-gameNow293())/3600000)))+'</small>')).join('')
-      for(let i=0;i<injuryCount;i++)body+=row(tr(['ankle','knee','thigh'][i])+'<small>'+ageText(p.age-i-1)+'</small>',[3,1,6][i]+' '+tr('week'))
-  }
-  return `<div class="career"><h2>${icon(12)}${tr('history')}<small>${careerTab===3||p.gift||p.academy?'':tr('sample')}</small></h2>
-    <div class="tabs">${tabs.map((v,i)=>`<button class="${careerTab===i?'current':''}" onclick="${i===3?`loadComparison325(${p.id})`:`careerTab=${i};render()`}">${v}</button>`).join('')}</div>${body}</div>`
+function selectCareer354(tab){
+ const {uid,owner}=careerState354
+ const state=careerState354={uid,owner,tab}
+ logSeason34=0
+ if(!uid)state.items=[]
+ document.getElementById('career354').innerHTML=careerPanel354(state)
+ if(uid)loadCareer354(state)
+}
+async function loadCareer354(state){
+ try{
+  const res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'publicCareer',uid:state.uid,tab:state.tab})})
+  const {items}=await res.json()
+  if(!res.ok||!Array.isArray(items))throw Error()
+  state.items=items
+ }catch{state.error=true}
+ const el=document.getElementById('career354')
+ if(el&&careerState354===state)el.innerHTML=careerPanel354(state)
+}
+function careerPanel354({tab,items,error,owner}){
+ const tabs=[[0,tr('stats')],[1,t(15)],[2,t(3)],[4,tr('injuries')]]
+ const buttons=tabs.map(([id,title])=>`<button class="${tab===id?'current':''}" onclick="selectCareer354(${id})">${title}</button>`).join('')
+ let body
+ if(error)body=`<button class="more" onclick="selectCareer354(${tab})">${tr('retry325')}</button>`
+ else if(!items)body=row('…')
+ else if(!tab)body=careerStats354(items,owner)
+ else if(!items.length)body=row(t(52))
+ else if(tab===2)body=items.map(g=>row(esc(g.seller)+' → '+esc(g.buyer)+'<small>'+date18(g.at)+'</small>',priceT(g.fee))).join('')
+ else body=careerGames354(items,tab)
+ return `<div class="tabs">${buttons}</div>${body}`
+}
+function careerStats354(items,owner){
+ const team=items.filter(g=>g.owner===owner)
+ const name=owner===data.user?esc(data.club.title||teams[0]):owner?owner127(owner):''
+ const groups=[[['Всего','Total','Total','Total','Gesamt','Total'][lang],items],[name||t(0),team],[tr('current'),items.filter(g=>g.season===data.schedule.number)]]
+ const columns=[t(15),tr('goals'),tr('assists'),tr('rating')]
+ const rows=groups.map(([label,list])=>{
+  const sum=k=>list.reduce((n,g)=>n+g[k],0)
+  const avg=sum('games')?(sum('stars')/sum('games')).toLocaleString(locale(),{maximumFractionDigits:1}):'—'
+  return `<tr><th>${label}</th><td>${sum('games')}</td><td>${sum('goals')}</td><td>${sum('assists')}</td><td>${avg} ★</td></tr>`
+ }).join('')
+ return `<div class="statistics"><table><thead><tr><th></th>${columns.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`
+}
+function careerGames354(items,tab){
+ const years=[...new Set(items.map(g=>g.season))].sort((a,b)=>b-a)
+ const season=years[logSeason34]||years[0]
+ const competitions={league:t(12),cup:t(13),euro:tr('euro48')}
+ return pager34('logSeason34',years.length,t(30)+' '+season48(season))+items.filter(g=>g.season===season).map(g=>{
+  const info=date18(g.at)+' · '+competitions[g.kind]+' · '+g.minutes+'′'
+  const opponent=g.opponent||competitions[g.kind]
+  if(tab===4)return row(esc(g.club)+' — '+esc(opponent)+'<small>'+info+'</small>',g.recoveryHours?hours21(g.recoveryHours):tr('injuries')+' × '+g.injuries)
+  return `<div class="game34" title="${esc(info)}" data-match="${g.match||''}"><span>${esc(g.club)}</span><b>${g.score?.join(' : ')||'—'}</b><span>${esc(opponent)}</span><small>${'⚽'.repeat(g.goals)}${'👟'.repeat(g.assists)} ${Number(g.stars).toFixed(1)} ★</small></div>`
+ }).join('')
 }
 
 const specialtyIcons=[

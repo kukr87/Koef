@@ -46,7 +46,10 @@ function portrait(id,num,mini=false,look=null,slot="",entrance=null,person=null)
   const mouthWidth=custom?.76+rand(46)/100:1
   const originalCut=look?look[2]:rand(id>35?cuts.length:5)
   const crest=!look&&!/^(terrace|ref27|studio)/.test(slot)&&mohawk262(id)
-  const hat=look?.[11]===1||look?.[11]===2
+  const variant=look?1:noseVariant363(id)
+  const shape=look?.[14]??Math.floor(variant/3)
+  const size=look?.[15]??(variant%3)
+  const hat=Number.isInteger(look?.[11])&&look[11]>=1&&look[11]<=9
   const cutIndex=hat?0:crest?-1:originalCut
   const cut=crest?'M-19 33L-23 15 -14 20 -15 7 -6 15 -2 2 4 13 13 4 12 17 22 10 18 29 15 41 3 48 -10 44Z':cuts[cutIndex]
   let beard=look?look[7]:rand(4),smile=look?look[6]:String(slot).startsWith('terrace')?0:rand(4),moustache=look?look[8]:rand(3)===0||beard===2
@@ -57,7 +60,7 @@ function portrait(id,num,mini=false,look=null,slot="",entrance=null,person=null)
   const outfit=person?.visitorKit
   if(outfit&&!mini&&!entrance)entrance={color:outfit.colors?.[0]||outfit.kit||'#135fee',pattern:outfit.patterns?.[0],crest228:outfit,field228:true,club:0}
   const shirtColor=outfit?.colors?.[0]||outfit?.kit||kitColor(0)
-  return `<svg aria-hidden="true" class="portrait"  preserveAspectRatio="xMidYMax meet" viewBox="${entrance?'-134 0 268 348':look?.[11]===2?(mini?'-94 -26 188 196':'-130 -26 260 298'):mini?'-85 0 170 170':'-130 0 260 272'}">
+  return `<svg aria-hidden="true" class="portrait"  preserveAspectRatio="xMidYMax meet" viewBox="${entrance?'-134 0 268 348':mini&&person?.headCoach?'-117 0 234 234':look?.[11]>=5?(mini?'-106 -46 212 216':'-130 -46 260 318'):look?.[11]>=2?(mini?'-94 -26 188 196':'-130 -26 260 298'):mini?'-85 0 170 170':'-130 0 260 272'}">
   <defs>
     <linearGradient id="s${key}" x2="1" y2=".35"><stop stop-color="${skin}"/><stop offset=".6" stop-color="${skin}"/><stop offset="1" stop-color="#462227"/></linearGradient>
   </defs>
@@ -76,7 +79,8 @@ function portrait(id,num,mini=false,look=null,slot="",entrance=null,person=null)
   <g transform="translate(31 192) scale(.44)">${shieldArt(0,outfit)}</g>
   ${!mini?sponsorMark(0,250,112,kitInk(shirtColor),outfit?.brand):''}${shirtNumber115(num,shirtColor)}
   `}
-  ${person?.style255?.neck?`<g transform="translate(-13 146) rotate(14) scale(.47 .43) translate(-20 -20)" color="#151820" opacity=".92">${motif265(person.style255.neck-1)}</g>`:''}
+  ${person?.headCoach?whistle358():''}
+  ${person?.style255?.neck?neckInk357(person.style255.neck):''}
   <g ${String(slot).startsWith('studio')?'class="head74"':''} transform="scale(${look?1:.93+rand(13)/100} 1)">
   ${both(()=>`<ellipse cx="43" cy="86" rx="${ear}" ry="${earHeight}" transform="rotate(${earTilt} 43 86)" fill="${skin}" stroke="#38202a" stroke-width="2"/><path d="M44 82Q54 72 46 92" stroke="#632e2e" fill="none" stroke-width="3"/>`)}
   <path fill="url(#s${key})" stroke="#271721" stroke-width="2" d="${facePath}"/>
@@ -88,11 +92,11 @@ function portrait(id,num,mini=false,look=null,slot="",entrance=null,person=null)
     <circle cx="-1" cy="79" r="${eye*.81}" fill="${iris}" stroke="#251727"/>
     <circle cx="-1" cy="79" r="2.7"/><circle cx="${s*-2}" cy="77" r="1.45" fill="white"/>
     <path fill="none" stroke="#281923" stroke-width="2.2" d="M-12 81Q-1 ${81-eye*2} 14 78"/>
-    <path fill="${hair}" stroke="#281923" stroke-width="1" transform="rotate(${tilt} 0 68)" d="M-14 67L7 ${62-brow} 18 66 7 63 -12 ${66+brow}Z"/>
+    <path fill="${hair}" stroke="#281923" stroke-width="1" transform="rotate(${tilt} 0 68) scale(${[.72,1,1.14][look?.[13]]??1} 1)" d="M-14 67L7 ${62-brow} 18 66 7 63 -12 ${66+brow}Z"/>
   </g>`)}
   <g transform="translate(0 99) scale(1 ${custom?.81+rand(36)/100:1}) translate(0 -99)">
-  <path fill="#632626" opacity=".48" d="M2 77L${nose} 97 0 103 -${nose} 98 0 97Z"/>
-  <path d="M-${nose} 98L-2 100M5 100L${nose+2} 98" stroke="#522128" stroke-width="2"/>
+  ${look&&look[14]==null?`<path fill="#632626" opacity=".48" d="M2 77L${nose} 97 0 103 -${nose} 98 0 97Z"/>
+  <path d="M-${nose} 98L-2 100M5 100L${nose+2} 98" stroke="#522128" stroke-width="2"/>`:noseArt360(shape,size)}
   </g>
   ${beard?`<path fill="${hair}" opacity="${beard===1?.4:.92}" d="M-43 83L-30 108 -17 118 -9 123 9 123 18 117 30 108 43 83 40 111Q35 126 13 139Q0 145-13 139Q-35 126-40 111Z"/>`:''}
   ${moustache?`<path fill="${hair}" d="M-22 115Q-16 102 0 104Q16 102 22 115L0 108Z"/>`:''}
@@ -103,7 +107,7 @@ function portrait(id,num,mini=false,look=null,slot="",entrance=null,person=null)
   <path fill="${hair}" stroke="#201727" stroke-width="2.5" d="${hat?'M-45 76L-48 43H48L45 76L38 52H-38Z':cut}"/>
   <path fill="#fff4cb" opacity="${hat?0:.16}" d="${look&&cutIndex>=7?highlights276[cutIndex-7]:crest?'M-15 25L-6 34 -9 19 0 31 2 16 6 35 15 22 10 38 1 43 -11 37Z':'M-38 33Q-20 15 12 20L-13 26 1 27 -27 36 -22 29Z'}"/>
   </g>
-  ${hat?headwear281(look[11],look[13]||data.club,look[12]):''}
+  ${hat?headwear281(look[11],look[16]||data.club,look[12]):''}
   ${String(slot).startsWith("terrace")?supporterCap40(slot):""}</svg>`
 }
 
@@ -167,22 +171,128 @@ function hatColor288(club,index){
 }
 function headwear281(kind,club,index){
  const color=hatColor288(club,index),ink=kitInk(color)
- const cap=kind===1
+ if(kind>=4)return nationalHat360(kind,color,ink)
+ if(kind===3)return ushanka358(color)
+ if(kind===1)return baseball358(color,ink,club)
  return `<g stroke="#141928" stroke-width="2" stroke-linejoin="round" fill="${color}">
- ${cap?`<ellipse cx="0" cy="7" rx="6" ry="4"/>
- <path d="M-51 54Q-51 8 0 7Q51 8 51 54Q0 40 -51 54Z"/>
- <path d="M-30 47Q-24 15 0 7Q24 15 30 47M0 7V44" fill="none" stroke="#0004"/>
- <path d="M-51 54Q0 36 51 54L40 61Q0 50 -40 61Z"/>
- <path d="M-48 55Q0 40 48 55" stroke="${ink}" stroke-width="1.4" fill="none"/>
- <path d="M-40 61Q0 49 40 61L32 66Q0 58 -32 66Z" fill="#10132055" stroke="none"/>`:
- `<path d="M-49 49Q-51 23 -34 1L-10 -20Q-5 -24 3 -21L29 -10Q39 -7 41 3Q49 22 49 47Z"/>
+ <path d="M-49 49Q-51 23 -34 1L-10 -20Q-5 -24 3 -21L29 -10Q39 -7 41 3Q49 22 49 47Z"/>
  <path d="M-34 1L-9 -19Q-5 -22 3 -19L31 -8L7 -9Z" fill="#fff4" stroke="none"/>
  <path d="M5 -10L31 -8Q45 -2 48 44L28 38Z" fill="#08163855" stroke="none"/>
  <path d="M-34 1L5 -10L32 -8M5 -10L10 35" fill="none" stroke="#101b3644" stroke-width="1.2"/>
  <path d="M-44 19Q-2 7 44 17M-46 25Q-2 13 46 23" stroke="${ink}" stroke-width="3" fill="none"/>
  <path d="M-51 60L-52 35Q0 26 52 35L51 60Q0 53 -51 60Z"/>
  ${Array.from({length:33},(_,i)=>{const x=i*3-48,y=33+x*x/520;return `<path d="M${x} ${y}v21" stroke="#0003" stroke-width="1.3"/>`}).join('')}
- <path d="M-50 36Q0 28 50 36" stroke="#fff5" stroke-width="1.5" fill="none"/>`}
+ <path d="M-50 36Q0 28 50 36" stroke="#fff5" stroke-width="1.5" fill="none"/>
  <path d="M-45 41Q-45 23 -32 16L-26 16Q-38 24 -40 40Z" stroke="none" fill="#fff3"/>
- <g stroke="none" transform="translate(${cap?-10:-11} ${cap?19:32}) scale(${cap?.31:.35})">${shieldArt(0,club)}</g></g>`
+ <g stroke="none" transform="translate(-11 32) scale(.35)">${shieldArt(0,club)}</g></g>`
+}
+
+function whistle358(){
+ return `<g stroke-linejoin="round">
+ <path d="M-32 140Q-24 177 0 202Q24 177 32 140" fill="none" stroke="#101620" stroke-width="5"/>
+ <path d="M-32 140Q-24 177 0 202Q24 177 32 140" fill="none" stroke="#ebbb54" stroke-width="2" stroke-dasharray="7 2"/>
+ <rect x="-4" y="196" width="8" height="9" rx="2" fill="#383e49" stroke="#14171f"/>
+ <circle cy="207" r="4" fill="none" stroke="#ccd6df" stroke-width="2"/>
+ <g transform="translate(0 211) rotate(28)" stroke="#111925" stroke-width="1.6">
+ <path d="M-5 0H6L10 5H23V13H9A10 10 0 1 1-5 0Z" fill="#8796a7"/>
+ <path d="M-6 3L-3 1H5L9 6H22V8H7Z" fill="#f6fcff" stroke="none"/>
+ <path d="M6 3L10 7H15L12 4Z" fill="#182330"/>
+ <circle cy="10" r="7" fill="#c7d5e1"/><circle cy="10" r="4" fill="#5b6f83" stroke="none"/>
+ <path d="M-5 9Q-3 4 2 5" stroke="white" fill="none"/>
+ </g></g>`
+}
+function ushanka358(color){
+ return `<g stroke="#171721" stroke-width="2" stroke-linejoin="round">
+ <path fill="${color}" d="M-55 40L-52 2Q-52 -15 -33 -18Q0 -24 33 -18Q52 -15 52 2L55 40Z"/>
+ <path fill="#ffffff30" stroke="none" d="M-49 4Q-48 -18 9 -17L-14 -11Z"/>
+ ${[-1,1].map(s=>`<g transform="scale(${s} 1)">
+ <path fill="${color}" d="M42 20Q60 13 60 48L64 104Q63 117 48 111L43 96Z"/>
+ <path fill="#443c39" d="M43 31L55 29 59 82 57 86 60 99 56 98 55 110 48 105 45 108 43 92 40 88Z"/>
+ <path stroke="#8c7965" fill="none" d="M47 52L49 67M53 64L54 81M47 78L49 91M53 92L52 100"/>
+ </g>`).join('')}
+ <path fill="#554b45" d="M-54 47L-56 20 -52 22Q-53 8 -41 4L-42 1 -25 2 -21 -1 -6 0 0 -3 15 0 26 -1 27 2 43 2 41 5Q55 9 54 23L57 21 54 53 49 51 48 59Q0 49 -48 59L-50 53 -55 56Z"/>
+ <path fill="#322e30" stroke="none" d="M-52 45Q0 36 52 45L48 57Q0 47 -48 57Z"/>
+ ${Array.from({length:26},(_,i)=>{const x=i*3.9-49,y=5+x*x/290+(i*7)%5;return `<path stroke="#c0ac90" opacity=".38" stroke-width="1.6" d="M${x} ${y+7}l2 -7 1 5m-2 19l2 5m-2 14l2 -6"/>`}).join('')}
+ <g stroke="#fcd77c" fill="#b6212a" stroke-width="1.5">
+ <circle cy="26" r="16" fill="#79613a" stroke="#dca852" stroke-dasharray="2 1"/>
+ <path d="M0 7L5 20 19 21 8 30 12 43 0 35 -12 43 -8 30 -19 21 -5 20Z"/>
+ <path d="M-5 21L5 31M-7 24L-2 19M1 19Q12 29 0 31L-5 29 -8 33" stroke-width="2" fill="none"/>
+ </g></g>`
+}
+function baseball358(color,ink,club){
+ return `<g stroke="#101725" stroke-width="2" stroke-linejoin="round" fill="${color}">
+ <ellipse cy="5" rx="6" ry="3"/>
+ <path d="M-52 57L-50 33Q-46 6 0 6Q46 6 50 33L52 57Z"/>
+ <path fill="#050c254d" stroke="none" d="M-51 55L-49 33Q-45 13 -15 9Q-35 16 -33 53ZM51 55L49 33Q45 13 15 9Q35 16 33 53Z"/>
+ <path d="M-33 49Q-34 12 0 6Q34 12 33 49M0 6V46" stroke="#09132866" fill="none"/>
+ <path d="M-30 47Q-31 14 0 8Q31 14 30 47" stroke="#ffffff70" stroke-dasharray="2 2" stroke-width="1" fill="none"/>
+ <path d="M-45 32Q-43 13 -14 10L-29 17Z" fill="#fff5" stroke="none"/>
+ ${[-39,-18,18,39].map(x=>`<circle cx="${x}" cy="${Math.abs(x)>20?31:21}" r="1.7" fill="#141925" stroke="#fff5" stroke-width="1"/>`).join('')}
+ <g transform="translate(-11 14) scale(.35)" stroke="none">${shieldArt(0,club)}</g>
+ <path d="M-44 55Q0 35 44 55L39 73Q0 56 -39 73Z" fill="#180e2540" stroke="none"/>
+ <path d="M-47 51C-27 40 27 40 47 51C53 55 58 72 46 71C24 56 -24 56 -46 71C-58 72 -53 55 -47 51Z" fill="#111929"/>
+ <path d="M-47 50C-26 39 26 39 47 50C55 57 56 72 46 67C23 53 -23 53 -46 67C-56 72 -55 57 -47 50Z"/>
+ <path d="M-46 52C-52 60 -52 68 -45 64Q0 40 45 64C52 68 52 60 46 52" fill="none" stroke="${ink}" opacity=".6" stroke-width="1.1" stroke-dasharray="2 1.5"/>
+ <path d="M-52 63Q-52 70 -45 66C-21 53 21 53 45 66Q52 70 52 63" stroke="#ffffff66" fill="none" stroke-width="1.4"/>
+ </g>`
+}
+
+function noseArt360(shape,size){
+ const [shade,edge,light]=[
+  ['M2 77L7 97 0 103 -7 98 0 96Z','M-7 98L-3 99M4 99L7 98','M-2 83L-3 94'],
+  ['M2 82Q1 91 8 94Q7 101 0 100L-8 96 -3 93 1 95Z','M-7 97Q-5 95 -3 98M3 98Q5 95 7 97','M-4 93Q0 90 4 93'],
+  ['M1 76L6 85 5 89 9 98 1 105 -6 100 1 99 3 90Z','M-6 100L-2 101M5 101L8 99','M-1 83L0 88 -2 95'],
+  ['M2 80L6 93Q13 94 10 100Q0 106 -10 100Q-13 96 -6 94Q0 98 3 94Z','M-9 99Q-7 97 -4 100M4 100Q7 97 9 99','M-4 94Q-1 91 2 94'],
+  ['M2 76L8 99 0 105 -6 99 2 97Z','M-5 99L-2 100M4 101L7 99','M-1 86L-3 97']
+ ][shape]
+ return `<g transform="translate(0 82) scale(${[.76,1,1.23][size]} ${[.82,1,1.12][size]}) translate(0 -82)">
+ <path fill="#632626" opacity=".47" d="${shade}"/>
+ <path stroke="#532128" stroke-width="1.9" stroke-linecap="round" fill="none" d="${edge}"/>
+ <path stroke="#ffe6bd" opacity=".36" stroke-width="2" stroke-linecap="round" fill="none" d="${light}"/></g>`
+}
+function nationalHat360(kind,color,ink){
+ const art={
+  4:`<path d="M-2 6L-6 -3 0 -6 4 8Z"/>
+  <path d="M-46 51Q-64 44 -55 29Q-45 12 -14 6Q26 -3 59 18Q78 32 49 44L44 54Q-3 43 -46 51Z"/>
+  <path fill="#10132255" stroke="none" d="M-54 41Q-6 47 13 20Q46 30 62 24Q69 37 47 43L43 52 -46 49Z"/>
+  <path fill="#fff4" stroke="none" d="M-48 32Q-31 7 14 10L-19 19Z"/>
+  <path fill="#1e1922" d="M-45 47Q0 39 46 48L44 56Q0 48 -45 55Z"/>
+  <circle cx="35" cy="35" r="6" fill="#e8bd60"/><path stroke="#493219" d="M32 35H38M35 32V38"/>`,
+  5:`<path fill="#d9a358" d="M-52 40L-26 -22Q-20 -38 0 -31Q20 -38 26 -22L52 40Z"/>
+  <path stroke="none" fill="#fff4" d="M-38 24L-20 -25 3 -28 -13 -22 -24 24Z"/>
+  <path d="M-42 18Q0 6 42 18L50 35H-50Z"/>
+  <path fill="none" stroke="${ink}" d="M-40 24L-30 18 -20 24 -10 16 0 23 10 16 20 24 30 18 40 24"/>
+  <path fill="#71442c" d="M-99 9Q0 51 99 9Q93 58 46 57Q0 48 -46 57Q-93 58 -99 9Z"/>
+  <path d="M-98 8Q0 46 98 8L95 28Q0 64 -95 28Z"/>
+  <path fill="none" stroke="#ffd778" stroke-width="5" d="M-96 12Q0 49 96 12M-92 28Q0 62 92 28"/>
+  <path stroke="${ink}" stroke-width="5" stroke-dasharray="3 6" fill="none" d="M-93 20Q0 55 93 20"/>`,
+  6:`<path d="M-50 54L-36 -15H36L50 54Q0 42 -50 54Z"/>
+  <path stroke="none" fill="#130d2350" d="M18 -12L36 -14 49 53 28 48Z"/>
+  <path stroke="none" fill="#fff3" d="M-26 -10L-15 -10 -26 40 -39 44Z"/>
+  <ellipse cy="-15" rx="36" ry="8"/><ellipse cy="-15" rx="34" ry="6" fill="#14101f50" stroke="none"/>
+  <path d="M0 -15Q46 -30 48 15" stroke-width="4" fill="none"/>
+  <path fill="#201720" d="M48 11Q39 22 47 50L52 47 56 51 58 45 63 45Q60 19 48 11Z"/>
+  <path stroke="#eab951" stroke-width="5" d="M44 18L53 15"/>`,
+  7:`<path fill="#86603b" d="M-93 45Q0 75 93 45L0 12Z"/>
+  <path fill="#f4d38b" d="M-95 45L-3 -29Q0 -32 3 -29L95 45Q0 64 -95 45Z"/>
+  ${Array.from({length:19},(_,i)=>`<path d="M0 -27L${(i-9)*10} ${54-(i-9)**2/9}" stroke="#a77238" stroke-width=".9" opacity=".68"/>`).join('')}
+  <path d="M-20 -15L0 -32 20 -15Q0 -10 -20 -15Z"/>
+  <path d="M-87 40Q0 56 87 40L95 45Q0 65 -95 45Z"/>
+  <path fill="none" stroke="#976832" stroke-width="1" d="M-44 5Q0 13 44 5M-67 24Q0 35 67 24"/>`,
+  8:`<path d="M-51 39L-35 -18Q-28 -28 0 -20Q28 -28 35 -18L51 39Z"/>
+  <path fill="#13112155" stroke="none" d="M-31 -16Q0 -8 31 -17L19 -6 -17 -4ZM30 2L44 29 25 26Z"/>
+  <path d="M-48 20Q0 10 48 20L49 36H-49Z" fill="#473328"/>
+  <path fill="none" stroke="#edc46e" stroke-width="4" stroke-dasharray="3 1" d="M-47 26Q0 16 47 26"/>
+  <path d="M33 29Q36 -23 68 -38Q74 -12 33 29Z" fill="#f2ebd2"/>
+  <path fill="none" d="M34 27L63 -28M43 13L55 6M49 5L49 -7M54 -6L65 -13"/>
+  <path d="M-70 26Q0 43 70 26Q65 49 43 54Q0 44 -43 54Q-65 49 -70 26Z"/>
+  <path stroke="${ink}" fill="none" d="M-65 31Q0 49 65 31"/>`,
+  9:`<path fill="#fff6df" d="M-51 47L-34 -21 0 -40 34 -21 51 47Z"/>
+  <path d="M-4 -38L0 -41 4 -38 3 34H-3Z"/>
+  <path fill="#423c38" stroke="none" d="M-34 -19L-18 -29 -41 40 -49 41ZM34 -19L18 -29 41 40 49 41Z" opacity=".2"/>
+  ${[-1,1].map(s=>`<g transform="scale(${s} 1)"><path fill="none" stroke="#513622" stroke-width="2.4" d="M15 26Q8 11 19 0Q28 -11 19 -18Q10 -10 18 -7M19 20Q36 5 24 4Q18 6 24 10"/>
+  <path d="M0 53L-1 39Q18 15 50 23L53 55Q24 45 0 53Z"/>
+  <path stroke="${ink}" stroke-width="2" fill="none" d="M4 42Q24 25 47 30"/></g>`).join('')}`
+ }
+ return `<g fill="${color}" stroke="#191623" stroke-width="2" stroke-linejoin="round">${art[kind]}</g>`
 }

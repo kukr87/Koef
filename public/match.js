@@ -164,7 +164,7 @@ function headCoach45(name){
 function coachCard(){
  const coach=data.coach
  const head=headCoach45(teams[0])
- const face=data.club.bot?robot48(true,null,head.look):portrait(head.id,0,true,head.look,'coach')
+ const face=coachPortrait78(data.club,head,true,'coach')
  return card(tr('coachTitle'),`<div class="coachInfo"><span class="face">${face}</span><b>${head.name}</b></div>${row(tr('temper'),coach.temper==null?tr('hidden109'):terms('temperaments')[coach.temper])}${blocks(tr('coachLvl'),coach.level,5)}${blocks(tr('leader'),coach.leadership,10)}`,10)
 }
 function trainingLetters295(){

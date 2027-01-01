@@ -49,6 +49,7 @@ const matchDay=require('./matchDay');matchDay.setup(db)
 const matchDirectory=require('./matchDirectory')
 matchDirectory.setup(db)
 const life=require('./clubLife');life.setup(db)
+const hall=require('./hall');hall.setup(db)
 const world89=require('./world')
 world89.setup(db)
 const network=require('./social')
@@ -231,7 +232,7 @@ if(action==='reviewComplaint'){
 }
 if(action==='complain')return send(admin.complain(db,user,request,now))
 budget.settle(db,now)
-if(action==='similarSales')return send({sold:auction.similarSales(db,user,request.player,now)})
+if(action==='publicCareer')return send({items:require('./playerCareer').details(db,request.uid,request.tab,now)})
 if(action==='demoRef')return send({id:matchDirectory.demo(db,user,request.started,now)})
 if(action==='venue235'&&typeof request.owner==='string')return send(matchDay.venueInfo(db,request.owner,now)||{})
 if(['matchReport','interview235'].includes(action)&&Number.isSafeInteger(request.id)){
@@ -266,6 +267,10 @@ const premium=(identity()?.premiumUntil||0)>gameClock.now()
 if(action==='committee'&&!premium){res.statusCode=403;return send({error:1})}
 const bot=premiumTools.control(db,user,premium)
 if(bot&&['boost','train','list','raise','delist','release','number','kit','crest','club','academyPick','academyDecline','joinCup','createCup'].includes(action))return send({error:1})
+if(action==='hall359'){
+ if(!premium||bot){res.statusCode=403;return send({error:1})}
+ return send(hall.read(db,user,now,request.add))
+}
 if(action==='stadiumStyle'){
  if(!premium||bot||!require('./decor').valid(request.decor))return send({error:1})
  const denied=admin.restriction(db,user,'publish','')
@@ -307,8 +312,12 @@ if(action==='club'&&request.field==='title'){
   const {field,value}=JSON.parse(raw)
   if(!['stadium','fans','appearance'].includes(field))return send({error:1})
   const limits=[7,6,11,4,3,3,4,3,2,6,5]
-  if(premium&&value?.length>=12)limits.push(3)
-  if(premium&&value?.length===13)limits.push(6)
+  // 11–13 fields in older clients. Face controls remain free, headwear is Premium.
+  if(value?.length===16)limits.push(premium?10:1,premium?6:1,3,5,3)
+  else if(premium&&value?.length>=12){
+   limits.push(10)
+   if(value.length===13)limits.push(6)
+  }
   const valid=field==='appearance'
     ? Array.isArray(value)&&value.length===limits.length&&value.every((v,i)=>Number.isInteger(v)&&v>=0&&v<limits[i])
     : typeof value==='string'&&value.trim().length>0&&value.length<=36
@@ -320,7 +329,7 @@ const club=get('SELECT stadium,fans,appearance FROM clubs WHERE owner=?',user)||
 if(club.appearance){
   club.appearance=JSON.parse(club.appearance)
   club.appearance[5]=1
-  if(!premium)club.appearance.length=11
+  if(!premium&&club.appearance.length>11)club.appearance[11]=club.appearance[12]=0
 }
 Object.assign(club,people.account(db,user))
 const style=identity()
@@ -527,7 +536,6 @@ if(office.visitor){
 }
 const marketplace=auction.view(db,user,office.visitor?.owner,now)
 nationality.attach(db,marketplace)
-require('./playerCareer').attach(db,marketplace.visitor,now)
 send({tour,refMoves,refBans,refereeStats,schedule,marketplace,social,user,club,coach,office,perks,...mailbox,...community,squad:squad(),online:get('SELECT count(*) n FROM users WHERE seen>?',now-45000).n,refs,redeemed:all('SELECT days FROM referrals WHERE owner=?',user).map(x=>x.days),friends,posts})
 }catch{res.writeHead(400).end()}
 }).listen(process.env.PORT||3000,'0.0.0.0')

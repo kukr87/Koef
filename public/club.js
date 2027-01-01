@@ -1,7 +1,13 @@
 Object.assign(dictionary,Object.fromEntries(`hatColor288|Цвет головного убора|Headwear colour|Couleur du couvre-chef|Color del gorro|Mützenfarbe|Cor do chapéu
 hatColors288|Цвет формы,Чёрный,Белый,Красный,Синий,Зелёный|Kit colour,Black,White,Red,Blue,Green|Maillot,Noir,Blanc,Rouge,Bleu,Vert|Camiseta,Negro,Blanco,Rojo,Azul,Verde|Trikotfarbe,Schwarz,Weiß,Rot,Blau,Grün|Camisola,Preto,Branco,Vermelho,Azul,Verde
 hat281|Головной убор|Headwear|Couvre-chef|Gorro|Kopfbedeckung|Chapéu
-hats281|Без убора,Бейсболка,Шапка|None,Baseball cap,Winter hat|Aucun,Casquette,Bonnet|Ninguno,Gorra,Gorro de lana|Ohne,Basecap,Mütze|Nenhum,Boné,Gorro
+hats281|Без убора,Бейсболка,Шапка,Ушанка,Берет,Сомбреро,Феска,Нонла,Тирольская шляпа,Ак-калпак|None,Baseball cap,Winter hat,Ushanka,Beret,Sombrero,Fez,Nón lá,Tyrolean,Ak-kalpak|Aucun,Casquette,Bonnet,Chapka,Béret,Sombrero,Fez,Nón lá,Tyrolien,Ak-kalpak|Ninguno,Gorra,Gorro de lana,Ushanka,Boina,Sombrero,Fez,Nón lá,Tirolés,Ak-kalpak|Ohne,Basecap,Mütze,Uschanka,Baskenmütze,Sombrero,Fes,Nón lá,Tirolerhut,Ak-Kalpak|Nenhum,Boné,Gorro,Ushanka,Boina,Sombrero,Fez,Nón lá,Tirolês,Ak-kalpak
+browLength360|Длина бровей|Brow length|Longueur des sourcils|Largo de cejas|Brauenlänge|Comprimento das sobrancelhas
+brows360|Короткие,Средние,Длинные|Short,Medium,Long|Courts,Moyens,Longs|Cortas,Medias,Largas|Kurz,Mittel,Lang|Curtas,Médias,Longas
+nose360|Форма носа|Nose shape|Forme du nez|Forma de nariz|Nasenform|Forma do nariz
+noses360|Прямой,Курносый,С горбинкой,Округлый,Заострённый|Straight,Upturned,Aquiline,Round,Pointed|Droit,Retroussé,Aquilin,Rond,Pointu|Recta,Respigona,Aguileña,Redonda,Puntiaguda|Gerade,Stupsnase,Adlernase,Rund,Spitz|Reto,Arrebitado,Aquilino,Redondo,Pontudo
+noseSize360|Размер носа|Nose size|Taille du nez|Tamaño de nariz|Nasengröße|Tamanho do nariz
+sizes360|Маленький,Средний,Крупный|Small,Medium,Large|Petit,Moyen,Grand|Pequeña,Mediana,Grande|Klein,Mittel,Groß|Pequeno,Médio,Grande
 players|Игроки|Players|Joueurs|Jugadores|Spieler|Jogadores
 nextPlayer|Следующий игрок|Next player|Joueur suivant|Siguiente jugador|Nächster Spieler|Próximo jogador
 temperaments|Приятный,Скользкий,Спокойный,Вспыльчивый,Амбициозный,Общительный|Pleasant,Devious,Calm,Hot-headed,Ambitious,Sociable|Agréable,Sournois,Calme,Impulsif,Ambitieux,Sociable|Agradable,Astuto,Tranquilo,Impulsivo,Ambicioso,Sociable|Angenehm,Hinterlistig,Ruhig,Reizbar,Ehrgeizig,Gesellig|Agradável,Astuto,Calmo,Impulsivo,Ambicioso,Sociável
@@ -113,7 +119,7 @@ function clubPage(visitor=null){
   <article class="locker189"><h2>${icon(11)}${tr('uniform')}${visitor?'':data.club.premium?
     '<button onclick="editKit()">'+tr('chooseKit')+' ›</button>':'<small>'+tr('locked')+'</small>'}</h2>
     <div class="room189">${crest}${uniforms}</div>
-  </article>`+(visitor?visitorAwards34(o):card(tr('awards'),honoursPage(),13))
+  </article>`+(visitor?'':hallEntry359())+(visitor?visitorAwards34(o):card(tr('awards'),honoursPage(),13))
 }
 function fitScarf189(){
  const text=document.querySelector('.scarf189 text')
@@ -123,7 +129,8 @@ function fitScarf189(){
 }
 const options=[
  ['skin',7],['hair',6],['cut',11],['eyes',4],['brow',3],null,
- ['mood',4,'moods'],['beard',3,'beards34'],['mustache',2,'yesno'],['outfit',6,'outfits'],['color',5],['hat281',3,'hats281'],['hatColor288',6,'hatColors288']
+ ['mood',4,'moods'],['beard',3,'beards34'],['mustache',2,'yesno'],['outfit',6,'outfits'],['color',5],['hat281',10,'hats281'],['hatColor288',6,'hatColors288'],
+ ['browLength360',3,'brows360'],['nose360',5,'noses360'],['noseSize360',3,'sizes360']
 ]
 function changeLook(index,step){
   const n=options[index][1]
@@ -138,18 +145,21 @@ function choiceLabel(i){
   return key?terms(key)[draftLook[i]]:(draftLook[i]+1)+' / '+n
 }
 function managerPage(){
-  draftLook??=savedLook().slice(0,13)
+  draftLook??=savedLook().slice(0,16)
   if(data.club.premium){draftLook[11]??=0;draftLook[12]??=0}
-  else draftLook.length=11
+  else draftLook[11]=draftLook[12]=0
+  draftLook[13]??=1
+  draftLook[14]??=0
+  draftLook[15]??=1
   return `<div class="editor">
     <div class="coach"><div class="coachImage">${portrait(1,0,false,draftLook,'editor')}</div>
     <strong>${nick305(data.user)}</strong><small>${esc(data.club.title||'Northbridge FC')}</small>
     <button class="saveLook" onclick="api('club',{field:'appearance',value:draftLook})">${tr('save')}</button></div>
-    <div class="choices"><h3>${tr('look')}</h3>${options.map((option,i)=>!option||i>=11&&!data.club.premium?"":`
-      <div class="choice" ${i===12&&!draftLook[11]?'style="display:none"':''}><span>${tr(option[0])}</span><div>
-      <button aria-label="${tr(option[0])} −" onclick="changeLook(${i},-1)">‹</button>
+    <div class="choices"><h3>${tr('look')}</h3>${[0,1,2,3,4,13,14,15,6,7,8,9,10,11,12].map(i=>(i===11||i===12)&&!data.club.premium?"":`
+      <div class="choice" ${i===12&&!draftLook[11]?'style="display:none"':''}><span>${tr(options[i][0])}</span><div>
+      <button aria-label="${tr(options[i][0])} −" onclick="changeLook(${i},-1)">‹</button>
       <b id="choice${i}" ${i===12?`style="--hat:${hatColor288(data.club,draftLook[12])}"`:''}>${choiceLabel(i)}</b>
-      <button aria-label="${tr(option[0])} +" onclick="changeLook(${i},1)">›</button>
+      <button aria-label="${tr(options[i][0])} +" onclick="changeLook(${i},1)">›</button>
       </div></div>`).join('')}</div></div>`
 }
 

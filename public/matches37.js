@@ -42,6 +42,7 @@ function backButton38(s,p){
  return `<button class="return38" onclick="back38([${s},${p}])">← ${tr('return38')}</button>`
 }
 function openProfile38(kind,id){
+ careerState354=null
  selected38={kind,id}
  page=86
  section=kind==='youth'?4:kind==='player-id'?8:3
@@ -55,12 +56,15 @@ function profileBody38(){
  let html
  if(kind==='lot'){
   const lot=data.marketplace.lots.find(l=>l.id===id)
-  if(lot)html=lotBody22(lot)
+  if(lot)html=lotBody22(lot)+career(lot.player,lot.seller)
  }else if(kind==='player-id'){
   const p=data.marketplace.visitor?.players.find(p=>p.publicId===id)
   if(p)html=privateBody38(p)
  }else if(kind==='youth'){
-  if(data.office.trial.includes(id))html=playerCard(youthPlayer(id))+`<button class="more" onclick="signYouth(${id})">${tr('sign19')}</button>`
+  if(data.office.trial.includes(id)){
+   const prospect=youthPlayer(id)
+   html=playerCard(prospect)+`<button class="more" onclick="signYouth(${id})">${tr('sign19')}</button>`+career(prospect,'')
+  }
  }
  return card(tr('player29')+prior,html||row(tr('missing29')),11)
 }

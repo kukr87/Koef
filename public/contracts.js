@@ -26,7 +26,7 @@ function person113(job){
  const role=main?tr('head45'):job===4?tr('accountant34'):terms('jobs18')[job]
  if(!c)return {main,role}
  const p=c.person||(main?head:{name:staff18[job],id:data.club.staff?.[job+4].id||job+8,look:looks18[job]})
- return {main,name:p.name,role,c,face:face18(p.id,p.look,'job'+job)}
+ return {main,name:p.name,role,c,face:main?`<span class="face">${coachPortrait78(data.club,p,true,'job5')}</span>`:face18(p.id,p.look,'job'+job)}
 }
 function staffPage(){
  const o=data.office
@@ -52,7 +52,7 @@ function choose220(job){
  const options=data.office.staffOptions?.[job]
  if(c||!options||(!main&&data.office.members.length>=3))return
  popup(role,`<div class="candidates220">${options.map((p,i)=>`<button type="button" onclick="this.closest('dialog').close();edit113(${job},${i})">
- ${portrait(p.id,0,false,p.look,'candidate'+job+'_'+i)}<strong>${esc(p.name)}</strong></button>`).join('')}</div>`)
+ ${portrait(p.id,0,false,p.look,'candidate'+job+'_'+i,null,{headCoach:main})}<strong>${esc(p.name)}</strong></button>`).join('')}</div>`)
 }
 function edit113(job,candidate){
  const {main,c,role}=person113(job)

@@ -24,6 +24,8 @@ test('No bids at 72 hours restores privacy and leaves player at seller',()=>{
  assert.equal(view().lots[0].ends,end)
  assert.ok(view().lots[0].player.skills)
  assert.ok(view().visitor.players.every(p=>!p.skills))
+ const listed=view().lots[0].player
+ assert.equal(view().visitor.players.find(p=>p.publicId===listed.publicId).estimatedValue,require('../public/transferValue328').estimate(listed))
  market.settle(db,end-1)
  assert.equal(view().lots.length,1)
  assert.ok(act('B','raise',1,50000,end).error)
@@ -232,8 +234,11 @@ test('Default transfer search includes zero skills, youth and veterans for both 
  assert.deepEqual(act('A','list',7,50000),{})
  for(const user of ['A','B']){
   const data={user,marketplace:market.view(db,user,'',now)}
-  const ctx=vm.createContext({data,skillKeys:['gk','def','mid','atk','wing','pass','set'],tr:x=>x,t:String,icon:String,coinT:'',marketPage34:0,marketCard35:()=>'',render(){},busy:true})
-  const html=vm.runInContext(code+';exchange(false)',ctx)
+  const ctx=vm.createContext({data,skillKeys:['gk','def','mid','atk','wing','pass','set'],tr:x=>x,t:String,icon:String,coinT:'',marketPage34:0,marketCard35:item=>'lot-'+item.id,render(){},busy:true})
+  const initial=vm.runInContext(code+';exchange(false)',ctx)
+  assert.match(initial,/lot-1/)
+  const html=vm.runInContext('filters236=true;exchange(false)',ctx)
+  assert.match(html,/lot-1/)
   const inputs=[...html.matchAll(/type="range" min="(\d+)" max="(\d+)" value="(\d+)"/g)].map(m=>({value:m[3]}))
   assert.equal(inputs.length,18)
   ctx.fields=Array.from({length:9},(_,i)=>({querySelectorAll:()=>inputs.slice(i*2,i*2+2)}))
@@ -245,6 +250,7 @@ test('Default transfer search includes zero skills, youth and veterans for both 
    assert.equal(vm.runInContext('available18().filter(matches18).length',ctx),1)
   }
   assert.equal(vm.runInContext('query18.ranges[0][0]=1;available18().filter(matches18).length',ctx),0)
+  assert.match(vm.runInContext('resetMarket363();exchange(false)',ctx),/lot-1/)
  }
  db.close()
 })

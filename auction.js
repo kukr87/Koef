@@ -166,7 +166,7 @@ function view(db,user,manager,now){
      const players=[...team(name).values()].map(p=>{
        const lot=lots.find(l=>l.seller===name&&l.player.id===p.id)
        const {name:fullName,num,age,days,xp,fitness,stamina,role,face,specialty,temper,pay,total}=p
-       return {preStars:+require('./public/engine').preMatchStars(p).toFixed(1),injured:p.injured,style255:styles[p.id],lot:lot?.id,publicId:p.publicId,name:fullName,num,age,days,xp,fitness,stamina,role,face,specialty,temper,pay,total}
+       return {estimatedValue:TransferValue328.estimate(p),preStars:+require('./public/engine').preMatchStars(p).toFixed(1),injured:p.injured,style255:styles[p.id],lot:lot?.id,publicId:p.publicId,name:fullName,num,age,days,xp,fitness,stamina,role,face,specialty,temper,pay,total}
      })
      visitor={clubId:directory.club(db,name),name,players,look:require('./managerLook')(db,name,db.prepare('SELECT appearance FROM clubs WHERE owner=?').get(name)?.appearance)}
    }

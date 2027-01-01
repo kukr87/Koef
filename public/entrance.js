@@ -41,8 +41,8 @@ function playerCard45(p,kit,slot,side){
      <div class="name41"><small>${esc(parts.join(' '))}</small><strong>${esc(surname)}</strong></div>
      <b>${p.num}</b></div>`
  }
-function coachPortrait78(side,coach){
- return side.bot?robot48(false,null,coach.look):portrait(coach.id,0,false,coach.look,'head45')
+function coachPortrait78(side,coach,mini=false,slot='head45'){
+ return side.bot?robot48(mini,null,coach.look):portrait(coach.id,0,mini,coach.look,slot,null,{headCoach:true})
 }
 function lineCards41({side,line,index,label,players,coach}){
  if(coach){

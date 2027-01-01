@@ -1,4 +1,4 @@
-const {randomFor,academySquad48,faceBase}=require('./public/progression')
+const {randomFor,academySquad48,faceBase,noseVariant363}=require('./public/progression')
 const countries=require('./public/countries')
 const pools=new Map(require('fs').readFileSync(__dirname+'/nationalNames.txt','utf8').trim().split(/\r?\n/).map(line=>[line.slice(0,2),line.slice(3).split('|').map(s=>s.split(' '))]))
 // Fictional game probabilities, independent draws per portrait.
@@ -21,7 +21,7 @@ function create(db,owner,seed,code,title,newTeam=true){
  const used=new Set(),faces=new Set()
  const exists=db.prepare('SELECT 1 FROM starterIdentity WHERE face=?')
  const known=db.prepare('SELECT 1 FROM starterIdentity WHERE name=?')
- const bases=new Set()
+ const bases=new Set(),noses=new Set()
  function person(age){
   let name,face
   for(let i=0;;i++){
@@ -40,9 +40,14 @@ function create(db,owner,seed,code,title,newTeam=true){
    if(age!=null){
     const base=faceBase(face),style=base%50
     if((style>=46)!==bald)continue
+    // Use every combination once before allowing a repeat.
+    const nose=noseVariant363(face)
+    if(noses.has(nose))continue
     if(++retries<100&&bases.has(base))continue
     if(!bald&&retries<48&&(age<=20?style>=20:style>=40))continue
     bases.add(base)
+    noses.add(nose)
+    if(noses.size===15)noses.clear()
    }
    break
   }

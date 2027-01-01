@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm')
-const ctx={randomFor:require('../public/progression').randomFor,kitColor:()=>'#123456',data:{club:{}},stripes46:()=>'',shieldArt:()=>'',sponsorMark:()=>'',kitInk:()=>''}
+const ctx={noseVariant363:require('../public/progression').noseVariant363,randomFor:require('../public/progression').randomFor,kitColor:()=>'#123456',data:{club:{}},stripes46:()=>'',shieldArt:()=>'',sponsorMark:()=>'',kitInk:()=>''}
 vm.runInNewContext(require('node:fs').readFileSync(require.resolve('../public/portraits.js'),'utf8'),ctx)
 test('Mohawks are stable and close to 3 percent',()=>{
  let n=0

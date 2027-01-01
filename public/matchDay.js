@@ -45,12 +45,12 @@ function preview235(ref,clubs,header,buttons){
   const group=c.group??(ref.kind==='league'?clubs.find(side=>side.tier)?.group:null)
   const league=division(tier)+(tier>1&&group!=null?' · '+(group+2-2**(tier-1)):'')
   return `<section><div><span class="face">${face}</span><div><strong class="role247">Менеджер</strong><b>${nick305(c.owner||'BOT')}</b><small>${c.joined?'В игре с '+date18(c.joined):'Бот'}</small><small>${league}</small><small>Место · ${c.place||'—'}</small></div></div>
-   <div><span class="face">${c.bot?robot48(true,null,coach.look):portrait(coach.id,0,true,coach.look,'trainer235'+i)}</span>
+   <div><span class="face">${coachPortrait78(c,coach,true,'trainer235'+i)}</span>
     <div><strong class="role247">Тренер</strong><b>${esc(coach.name)}</b><small>Уровень · ${c.level||1}/5</small><small>Лидерство · ${c.leader||1}/10</small><small>Характер · ${terms('temperaments')[c.temper??MatchEngine.coachTemper(c.title)]}</small></div></div></section>`
  }
  const guest=(c,i)=>{
   const coach=c.coach
-  const actor=c.bot?robot48(false,null,coach.look):portrait(coach.id,0,false,coach.look,c.message?'studio235'+i:'press235'+i)
+  const actor=coachPortrait78(c,coach,false,c.message?'studio235'+i:'press235'+i)
   return `<div class="podium235"><div class="quote235">${c.message?esc(c.message):''}</div><div class="speakers235"><div class="coach235 ${c.message?'says235':''}">${actor}</div></div>
    <div class="desk235"><i></i><em></em><strong>${c.mark}${esc(coach.name)}</strong></div></div>`
  }
