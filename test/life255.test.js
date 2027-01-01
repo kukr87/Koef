@@ -11,6 +11,7 @@ function database(){
  CREATE TABLE playerRef(id,owner,local,name);INSERT INTO playerRef VALUES(12,'A',1,'John');
  INSERT INTO offices VALUES('A',0);INSERT INTO clubPeople VALUES('A','United','[]')`)
  require('../matchDirectory').setup(db)
+ require("../achievements").setup(db)
  life.setup(db);n.setup(db)
  return db
 }
@@ -146,7 +147,8 @@ test('public careers follow player ids, backfill and exclude future results',()=
  const game={at:100,minutes:{1:90,2:50},score:[1,0],lineup:[1]}
  db.prepare('INSERT INTO finalReports VALUES(?,?)').run(JSON.stringify(['A','8-league1']),JSON.stringify({view}))
  n.record(db,'A','8-league1',game,view,null,{1:12,2:13})
- db.exec('DROP TABLE careerGames')
+ db.exec('DROP TABLE playerCareerGames')
+ assert.doesNotThrow(()=>db.prepare('SELECT metrics FROM careerGames').all())
  career.setup(db)
  n.record(db,'B','9-cup2',{...game,at:200},view,null,{1:13,2:12})
  career.attach(db,visitor,150)

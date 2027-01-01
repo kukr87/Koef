@@ -1,6 +1,6 @@
 // Keep the public player id across changes of club and local squad number.
 function save(db,owner,key,season,at,match,log){
- const insert=db.prepare('INSERT OR IGNORE INTO careerGames VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)')
+ const insert=db.prepare('INSERT OR IGNORE INTO playerCareerGames VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)')
  for(const [id,p] of Object.entries(match.players)){
   if(!p.uid)continue
   let assists=0,yellow=0,red=0,injuries=0
@@ -14,10 +14,10 @@ function save(db,owner,key,season,at,match,log){
  }
 }
 function setup(db){
- if(db.prepare("SELECT 1 FROM sqlite_master WHERE name='careerGames'").get())return
+ if(db.prepare("SELECT 1 FROM sqlite_master WHERE name='playerCareerGames'").get())return
  db.exec('SAVEPOINT careerInit')
  try{
-  db.exec(`CREATE TABLE careerGames(uid INTEGER,owner TEXT,fixture TEXT,season INTEGER,at INTEGER,
+  db.exec(`CREATE TABLE playerCareerGames(uid INTEGER,owner TEXT,fixture TEXT,season INTEGER,at INTEGER,
     minutes INTEGER,goals INTEGER,assists INTEGER,saves INTEGER,yellow INTEGER,red INTEGER,injuries INTEGER,stars REAL,
     PRIMARY KEY(uid,owner,fixture)) WITHOUT ROWID`)
   const report=db.prepare('SELECT summary FROM finalReports WHERE fixture=?')
@@ -35,7 +35,7 @@ function attach(db,visitor,now){
   CASE WHEN fixture LIKE '%-league%' THEN 'league' WHEN fixture LIKE '%-cup%' THEN 'cup' ELSE 'euro' END competition,
   count(*) games,sum(minutes) minutes,sum(goals) goals,sum(assists) assists,sum(saves) saves,
   sum(yellow) yellow,sum(red) red,sum(injuries) injuries,sum(stars) stars
-  FROM careerGames g LEFT JOIN clubPeople c ON c.owner=g.owner
+  FROM playerCareerGames g LEFT JOIN clubPeople c ON c.owner=g.owner
   WHERE uid IN (${Array(players.size).fill('?')}) AND g.at<=?
   GROUP BY uid,g.season,g.owner,competition ORDER BY g.season DESC,club,competition`)
  for(const {uid,...stats} of rows.iterate(...players.keys(),now))players.get(uid).career.push(stats)

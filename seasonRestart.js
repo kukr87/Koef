@@ -15,7 +15,7 @@ function restart(db,number,revision,now,wall=Date.now()){
    db.prepare('UPDATE debtCases SET deadline=? WHERE owner=?').run(require('./budget').deadline(db,r.owner,now),r.owner)
  }
  db.prepare('UPDATE leagueSeats SET season=?').run(number)
- for(const table of ['leagueGames','leagueArchive','groupHistory','nationalTitles','awardGames','refereeGames','refMoves','refSeasons','champions295']){
+ for(const table of ['leagueGames','leagueArchive','groupHistory','nationalTitles','awardGames','playerCareerGames','refereeGames','refMoves','refSeasons','champions295']){
   db.prepare('DELETE FROM '+table+' WHERE season>=?').run(number)
  }
  require('./champions').clearSchedule(db)

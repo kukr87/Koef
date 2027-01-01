@@ -155,7 +155,7 @@ test('Owner can restart a numbered season, including the first, without replayin
  try{
   const fixtures=require('../fixtures'),clock=require('../gameClock')
   for(const mod of ['community','fixtures','pyramid','matchDirectory','matchDay','champions'])require('../'+mod).setup(db)
-  db.exec(`CREATE TABLE awardGames(season INTEGER);
+  db.exec(`CREATE TABLE awardGames(season INTEGER);CREATE TABLE playerCareerGames(season INTEGER);
   INSERT INTO roles129 VALUES('Staff','admin');
   INSERT INTO orders VALUES('Club','league-8-1','{}');
   INSERT INTO leagueSeats VALUES('Club','GB',1,8);
