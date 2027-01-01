@@ -85,13 +85,19 @@ test('medical staff prevent injuries and shorten recovery without changing the u
  }
  assert.ok(prevented>0&&treated>0)
 })
-test('salary grows from age 15 through 30 with permanent skill increments',()=>{
+test('salary depends on current skills and experience independently of age and training history',()=>{
  const {playerSalary}=require('../public/progression')
- assert.equal(playerSalary(15,0),70000)
- assert.equal(playerSalary(16,0),80500)
- assert.equal(playerSalary(15,2),72828)
- assert.equal(playerSalary(30,0),Math.round(70000*1.15**15))
- assert.equal(playerSalary(31,1),Math.round(70000*1.15**15*.9*1.02))
+ const p={skills:[0,10,0,5,0,0,0],xp:0}
+ assert.equal(playerSalary({...p,age:15}),96250)
+ assert.equal(playerSalary({...p,age:35,gains:9}),96250)
+ assert.equal(playerSalary({...p,xp:10}),125125)
+ assert.equal(playerSalary({...p,xp:25}),168438)
+ assert.equal(playerSalary({...p,xp:0.5}),97694)
+ assert.equal(playerSalary({...p,skills:p.skills.with(3,11)}),177850)
+ assert.equal(playerSalary({...p,skills:p.skills.with(3,10)}),160000)
+ assert.equal(playerSalary({...p,skills:Array(7).fill(0)}),25000)
+ assert.equal(playerSalary({skills:[10,0,0,0,0,0,0]}),275000)
+ assert.equal(playerSalary({skills:[0,0,0,0,10,10,10]}),122611)
 })
 
 test('A striker adds one point per attack and half a point per wing skill',()=>{

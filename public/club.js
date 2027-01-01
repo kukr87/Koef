@@ -159,8 +159,8 @@ function clubActions135(){
  const stadium=['Изменить имя стадиона','Rename stadium','Renommer le stade','Renombrar estadio','Stadion umbenennen','Renomear estádio'][lang]
  const heading=['Управление клубом','Club management','Gestion du club','Gestión del club','Vereinsverwaltung','Gestão do clube'][lang]
  return `<article class="clubActions135"><h2>${icon(0)}${heading}</h2>${renameLink131()}
- <button onclick="renameClub(this,'stadium')">${icon(16)}${stadium}</button>
  <button onclick="renameClub(this,'fans')">${icon(18)}${fans}</button>
+ <button onclick="renameClub(this,'stadium')">${icon(16)}${stadium}</button>
  <button onclick="editCrest()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 5v6q0 7 9 11 9-4 9-11V5Z"/><path d="m12 6 1.5 3 3.5.5-2.5 2.5.6 3.5-3.1-1.7-3.1 1.7.6-3.5L7 9.5l3.5-.5Z"/></svg>${tr('crest')}</button></article>`
 }
 function renameLink131(){

@@ -189,6 +189,7 @@ function refresh16(){
  if(main.querySelector('.timeline48 input:active')&&state.minute!==null&&!finished47(state.game))return
  const log=main.querySelector('.log16')?.scrollTop
  main.outerHTML=liveMain16(state)
+ refreshCard343(state)
  mountFlight235()
 
  if(log&&document.querySelector('.log16'))document.querySelector('.log16').scrollTop=log

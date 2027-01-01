@@ -51,12 +51,14 @@ function record(db,owner,key,game,view,coach,ids){
  const m=key.match(/^(\d+)-(league|cup|euro)(\d+)$/)
  if(!m||!game.minutes||!game.score)return
  const match=facts(view,game,coach,ids)
+ require('./playerCareer').save(db,owner,key,+m[1],game.at,match,view.log)
  const cup=m[2]==='cup'&&m[3]==='1'&&match.score[0]>match.score[1]
  db.prepare('INSERT OR IGNORE INTO awardGames VALUES(?,?,?,?,?,?)').run(owner,key,+m[1],game.at,+cup,JSON.stringify(match))
 }
 function setup(db){
  db.exec(`CREATE TABLE IF NOT EXISTS awardGames(owner TEXT,fixture TEXT,season INTEGER,at INTEGER,cup INTEGER,facts TEXT,PRIMARY KEY(owner,fixture));
  CREATE INDEX IF NOT EXISTS awardPeriod ON awardGames(season,at)`)
+ require('./playerCareer').setup(db)
  const report=db.prepare('SELECT summary FROM finalReports WHERE fixture=?')
  const exists=db.prepare('SELECT 1 FROM awardGames WHERE owner=? AND fixture=?')
  for(const row of db.prepare('SELECT owner,staff,state FROM coaching JOIN clubPeople USING(owner)').iterate()){

@@ -105,32 +105,41 @@ if(typeof dictionary!=='undefined')Object.assign(dictionary,{
 function needTours112(p){
  return [0,10].includes(p)&&Object.keys(data.schedule?.orderable||{}).some(k=>k.startsWith('private-'))
 }
-function fixtureClub211(id,name){
- const crest=Number.isInteger(id)?badge(id):botMark48()
+function fixtureClub211(id,name,visitor){
+ const style=visitor?(id===0?visitor:Number.isInteger(id)?visitorSeat170(id):null):null
+ const crest=visitor?(style?badge(id,style):botMark48()):Number.isInteger(id)?badge(id):botMark48()
  return `<span>${crest}<b>${esc(name)}</b></span>`
 }
-function orders112(){
- const games=allGames34().filter(g=>(g.round||g.cup)&&Object.hasOwn(data.schedule.orderable||{},g.fixture)).slice(0,3)
- if(!games.length)return ''
- const rounds=leagueData(8).rounds
- const draw=games.some(g=>g.cup)?cupRounds29(nationalSeeds().map((c,i)=>({...c,seed:i+1,mine:c.id===0})),false):[]
- const rows=games.map(g=>{
+function orders112(visitor=null){
+ const schedule=visitor?.calendar||data.schedule
+ const scores=visitor?.scores||data.coach.scores
+ const team=visitor?visitorTeam170:team127
+ const now=gameNow293()
+ const games=[...schedule.rounds,...schedule.tuesdays.filter(g=>g.cup)]
+  .filter(g=>g.at>now&&!scores[(g.round?'league'+g.round:'cup'+g.cup)])
+  .sort((a,b)=>a.at-b.at)
+ const rounds=leagueData(8,schedule,scores).rounds
+ let draw
+ const rows=[]
+ for(const g of games){
+   if(rows.length===3)break
    let home,away,homeId,awayId
    if(g.round){
      const m=rounds[g.round-1][0]
      homeId=m.home;awayId=m.away
-     home=team127(m.home);away=team127(m.away)
+     home=team(homeId);away=team(awayId)
    }else{
+     if(!visitor&&data.coach.eliminated[schedule.number])continue
+     draw??=cupRounds29(nationalSeeds().map((c,i)=>({...c,seed:i+1,mine:c.id===0})),false,schedule,scores)
      const m=draw.find(r=>r.length===g.cup)?.find(m=>m.a?.mine||m.b?.mine)
-     if(!m?.a?.name||!m.b?.name||m.a.pending||m.b.pending)return ''
+     if(!m?.a?.name||!m.b?.name||m.a.pending||m.b.pending)continue
      homeId=m.a.mine?0:m.a.id;awayId=m.b.mine?0:m.b.id
-     home=cupName127(m.a);away=cupName127(m.b)
+     const label=(c,id)=>Number.isInteger(id)&&id<16?team(id):c.name
+     home=label(m.a,homeId);away=label(m.b,awayId)
    }
-   const pair=page===0
-     ?`<div class="pair211">${fixtureClub211(homeId,home)}<span>–</span>${fixtureClub211(awayId,away)}</div>`
-     :`<strong>${esc(home)} – ${esc(away)}</strong>`
-   return `<div class="order112"><small>${t(g.cup?13:12)} · ${date26(g.at)} · ${time34(g.at)}</small>${pair}${planButton(!!g.cup,true,g.fixture)}</div>`
- }).join('')
+   const pair=`<div class="pair211">${fixtureClub211(homeId,home,visitor)}<span>–</span>${fixtureClub211(awayId,away,visitor)}</div>`
+   rows.push(`<div class="order112"><small>${t(g.cup?13:12)} · ${date26(g.at,schedule.zone)} · ${time34(g.at,schedule.zone)}</small>${pair}${visitor?'':planButton(!!g.cup,true,g.fixture)}</div>`)
+ }
  const ball='<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path fill="currentColor" d="M12 8l3.8 2.8-1.45 4.45h-4.7L8.2 10.8Z"/><path d="M12 8V5L8 3m4 2 4-2M8.2 10.8l-3-1L6 4.1m-.8 5.7L2 13m13.8-2.2 3-1L18 4.1m.8 5.7L22 13M9.65 15.25 7.7 18 3 16.5m4.7 1.5 1.1 3.45m5.55-6.2L16.3 18l4.7-1.5M16.3 18l-1.1 3.45"/></svg>'
- return rows?card(ball+tr('next112'),rows):''
+ return card(ball+tr('next112'),rows.join('')||row(t(52)))
 }

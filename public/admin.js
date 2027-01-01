@@ -16,7 +16,7 @@ const box=(title,body)=>`<section><h2>${title}</h2>${body}</section>`
 const row=(text,right='')=>`<div class="between item"><div>${text}</div>${right}</div>`
 const form=(op,html,label,cls='gold',id='')=>`<form data-op="${op}" data-id="${id}" class="row">${html}${button(label,cls)}</form>`
 const tab=(id,label)=>`<button type="button" data-tab="${id}" class="${page===id?'active':''}">${label}</button>`
-let key='',d,page='home',pane='profile',manager='',filter='',search='',pending,busy=false,timer
+let lastReport334=0,key='',d,page='home',pane='profile',manager='',filter='',search='',pending,busy=false,timer
 function toast(s){clearTimeout(timer);$('#notice').textContent=s;timer=setTimeout(()=>$('#notice').textContent='',4600)}
 function login(){
  key='';manager='';d=null;page='home';pane='profile';filter='';search='';$('dialog').close();pending=null;$('#session').textContent=''
@@ -32,6 +32,8 @@ async function request(q={}){
   if(result.ok){
    if(q.op==='ping'&&d){
     const tab=$('[data-tab="complaints"]')
+    if(result.latest>Math.max(lastReport334,d.complaints[0]?.id||0))toast(result.latestModerator>Math.max(lastReport334,d.complaints[0]?.id||0)?'Новая жалоба на модератора':'Новая жалоба на менеджера')
+    lastReport334=Math.max(lastReport334,result.latest)
     tab.textContent='Жалобы · '+result.pending
     if(page==='complaints'&&!$('dialog').open&&(result.pending!==d.pending||result.latest!==(d.complaints[0]?.id||0))){
      busy=false
@@ -55,7 +57,7 @@ function home(){
  const stats=[['Клубы менеджеров',d.clubs.length],['Страны',new Set(d.clubs.map(c=>c.country)).size],['Премиум',d.clubs.filter(c=>c.premiumUntil>d.now).length],['В игре',d.clubs.filter(c=>c.seen>d.now-45000).length]]
  return `<div class="grid">${stats.map(([t,n])=>box(t,'<b class="stat">'+n+'</b>')).join('')}</div>`+
  box('Персонал',staff.map(c=>row(staffNick305(c.owner)+' · '+roles[c.role],`<button data-user="${esc(c.owner)}">Профиль</button>`)).join('')+
- '<p>Модератор получает в почте жалобы из назначенных стран и может ограничить публикации на форуме и отправку писем. Доступ к панели есть только у владельца.</p>'+
+ '<p>Модератор получает в почте жалобы из назначенных стран и может ограничить публикации на форуме и отправку писем, а также навсегда заблокировать вход менеджеру из назначенной страны. Жалобы на модераторов получает только владелец. Доступ к панели есть только у владельца.</p>'+
  (d.me==='owner'?'<p>Для назначения откройте «Клубы», найдите менеджера по нику и выберите роль. При назначении добавляется месяц премиума с автоматическим продлением на время работы.</p>':''))+
  (d.clock?box('Сезон '+Math.max(1,d.clock.number-7),`<p>${d.clock.paused?'На паузе':'Идёт'} · Игровое время ${date(d.clock.now)}</p><p>Пауза останавливает игру для всех, включая матчи, аукционы и сроки подписок. После запуска игра продолжится с того же момента.</p>`+form('seasonClock','',d.clock.paused?'Продолжить сезон':'Приостановить сезон',d.clock.paused?'gold':'danger')+
  box('Старт с нуля','<p>Для всех стран. Выбранный и последующие сезоны потеряют результаты лиги, кубка, Лиги чемпионов и сезонную статистику. Турнирные таблицы обнулятся. Указания на официальные матчи будут сняты. Составы клубов и деньги сохранятся. Первый тур — в ближайший следующий вторник.</p>'+
@@ -132,7 +134,7 @@ function complaints139(){
   const actions=allowed?form('warn','','Устное наказание','gold',c.id)+
    form('ban',select('Срок ограничения','amount',{1:'Сутки',3:'3 дня',7:'Неделя',30:'30 дней','-1':'Навсегда'}),mail?'Запретить писать в почте':'Запретить писать на форуме','danger',c.id):''
   return `<article class="item report173" data-report="${c.id}">
-  <div class="between"><b>Жалоба №${c.id} · ${c.country?country(c.country):"—"} · ${mail?'Личная почта':'Форум '+esc(c.source)} · сообщение №${c.post}</b><small>${date(c.sent)}</small></div>
+  <div class="between"><b>Жалоба №${c.id} · ${c.againstModerator?"На модератора":"На менеджера"} · ${c.country?country(c.country):"—"} · ${mail?'Личная почта':'Форум '+esc(c.source)} · сообщение №${c.post}</b><small>${date(c.sent)}</small></div>
   Автор <button data-user="${esc(c.author)}">${staffNick305(c.author)}</button>
   <blockquote>${esc(c.msg)}</blockquote>
   <small>Пожаловался · ${staffNick305(c.reporter)} · ${date(c.created)}</small>

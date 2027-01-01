@@ -72,7 +72,7 @@ test('Perfect ten requires all seven skills, fitness and stamina, with fatigue a
  }
  p.skills.fill(15)
  p.fitness=p.stamina=15
- assert.equal(engine.rate(t).stars[1],6)
+ assert.equal(engine.rate(t).stars[1],6.3)
 })
 test('Midfield parity varies by one chance per side and dominance allows a shutout',()=>{
  const equal=[side(0,10),side(0,10)]
@@ -88,4 +88,19 @@ test('Midfield parity varies by one chance per side and dominance allows a shuto
  }
  for(const split of ['5-5','5-6','6-5','6-7','7-6','5-7','7-5'])assert.ok(splits.has(split),split)
  assert.ok(dominant.has('11-0')&&dominant.has('12-0'))
+})
+test('Wing training adds a position bonus to wide defenders and midfielders',()=>{
+ for(const line of [1,2]){
+  const t=side(0,8)
+  const layout=engine.layout(t.formation,t.zones)
+  const i=layout.findIndex(s=>s.wide&&s.line===line)
+  const p=t.players[t.lineup[i]]
+  p.skills[4]=0
+  const initial=engine.rate(t).stars[i]
+  p.skills[4]=7
+  const wide=engine.rate(t).stars[i]
+  assert.equal(wide,engine.preMatchStars(p,layout[i]))
+  assert.ok(wide>initial)
+  assert.ok(wide>engine.preMatchStars(p,{line,wide:false}))
+ }
 })

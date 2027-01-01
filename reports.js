@@ -47,7 +47,7 @@ function broadcast(live){
  return {...live,events,sides:sides.map((s,i)=>({
    captain:s.captain,neutral:s.neutral||engine.venue(sides)[0]===1,awayKit:s.awayKit,coachTemper:s.coachTemper,homeColor:s.homeColor,awayColor:s.awayColor,formation:s.formation,zones:s.zones,lineup:s.lineup,moves:s.moves,bot:s.bot,tactic:s.tactic,
   keepAttacking:s.effort===2,frames:frames.map(f=>f[i]),
-  players:Object.fromEntries(Object.values(s.players).map(({id,num,age,name,face,role,specialty,bot,style255})=>[id,{id,num,age,name,face,role,specialty,bot,style255}]))
+  players:Object.fromEntries(Object.values(s.players).map(({id,num,age,name,face,role,specialty,bot,style255,nationality,fitness,stamina,xp,total,skills})=>[id,{id,num,age,name,face,role,specialty,bot,style255,nationality,fitness,stamina,xp,total:skills?.reduce((s,v)=>s+v,0)??total}]))
  }))}
 }
 module.exports.broadcast=broadcast

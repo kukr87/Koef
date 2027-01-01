@@ -67,9 +67,10 @@ function awayColor(db,name,at){
 }
 function lineup(db,name,at,fixture='friendly-'+at,excluded=[]){
  const team=require('./auction').readTeam(db,name,at)
+ const nations344=require("./nationality").matchNations(db,name)
  for(const id of excluded)team.delete(id)
  const styles266=db.prepare("SELECT 1 FROM sqlite_master WHERE name='seasonStyle'").get()?require("./clubLife").styles(db,name):{}
- const players=Object.fromEntries([...team].map(([id,p])=>[id,{...p,style255:styles266[id],specialty:p.specialty===undefined?specialtyFor(p.face,p.role):p.specialty}]))
+ const players=Object.fromEntries([...team].map(([id,p])=>[id,{...p,nationality:nations344[id],style255:styles266[id],specialty:p.specialty===undefined?specialtyFor(p.face,p.role):p.specialty}]))
  const order=JSON.parse(db.prepare("SELECT plan FROM orders WHERE owner=? AND fixture=?").get(name,fixture)?.plan||'null')
  const state=JSON.parse(db.prepare('SELECT state FROM coaching WHERE owner=?').get(name)?.state||'{}')
  const origin=db.prepare('SELECT kickoff FROM calendar WHERE season=8').get()
@@ -164,8 +165,8 @@ function manage(db,user,request,now,bot){
    g.live={crew,started:g.at,end,events:cut,minute,stats:view.stats,score:view.score,sides:view.sides.map((side,i)=>({
      coachTemper:side.coachTemper,homeColor:side.homeColor,awayColor:side.awayColor,awayKit:i===1,lineup:side.lineup,formation:side.formation,zones:side.zones,moves:side.moves,name:i?g.guest:g.host,dismissed:side.dismissed,bookings:side.bookings,
      players:Object.fromEntries([...sides[i].lineup,...side.bench].filter(Boolean).map(id=>{
-       const {face,name,num,role,specialty}=side.players[id]
-       return [id,{id,face,name,num,role,specialty}]
+       const {face,name,num,role,specialty,age,fitness,stamina,xp,total,style255,nationality}=side.players[id]
+       return [id,{id,face,name,num,role,specialty,age,fitness,stamina,xp,total,style255,nationality}]
      }))
    }))}
  }

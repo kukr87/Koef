@@ -1,12 +1,20 @@
-let reportIndex310=0
+let reportIndex310=0,reportCategory334='managers'
+function openReports334(category){
+ reportCategory334=category
+ reportIndex310=0
+ go(9,95)
+}
 function reportButton310(){
- const queue=data.club.reports
- return queue?`<button class="option ${page===95?'active':''}" onclick="reportIndex310=0;go(9,95)">${shoutingFace324}Жалобы${count19(queue.pending)}<em>›</em></button>`:''
+ const q=data.club.reports
+ if(!q)return ''
+ const button=(key,label,n)=>`<button class="option ${page===95&&reportCategory334===key?'active':''}" onclick="openReports334('${key}')">${shoutingFace324}${label}${count19(n)}<em>›</em></button>`
+ if(!q.counts)return button('managers','Жалобы',q.pending)
+ return '<h3>Жалобы</h3>'+button('managers','Менеджеры',q.counts.managers)+button('moderators','Модераторы',q.counts.moderators)
 }
 function reports310(){
  const q=data.club.reports
  if(!q)return card('Жалобы',row('Нет доступа'))
- if(!q.items)return card('Жалобы',row('Загрузка…'))
+ if(!q.items||q.category!==reportCategory334)return card('Жалобы',row('Загрузка…'))
  reportIndex310=q.page
  const items=q.items.map(c=>{
   const canAct=c.author!==data.user
@@ -27,7 +35,7 @@ function reports310(){
   </section>`
  }).join('')
  const pager=q.pending>20?`<div class="pages310"><button ${q.page?'':'disabled'} onclick="reportIndex310--;refreshPanel126()">←</button> ${q.page+1} / ${Math.ceil(q.pending/20)} <button ${(q.page+1)*20<q.pending?'':'disabled'} onclick="reportIndex310++;refreshPanel126()">→</button></div>`:''
- return card('Жалобы · '+q.pending,(items||row('Нет открытых жалоб'))+pager,9)
+ return card((reportCategory334==='moderators'?'Жалобы на модераторов':'Жалобы на менеджеров')+' · '+q.pending,(items||row('Нет открытых жалоб'))+pager,9)
 }
 function review310(id,action){
  const dismiss=action==='resolve',ban=action==='ban'

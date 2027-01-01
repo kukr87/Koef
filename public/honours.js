@@ -116,7 +116,7 @@ function transferRows(count,year=0){
    })
  })
  const trades=data.office.account.trades.map(r=>({season:8,fee:r.price,name:r.playerName,route:nick305(r.seller)+' → '+nick305(r.leader)}))
- return [...archive,...sales,...purchases,...trades].reverse().filter(s=>!year||year===s.season).slice(0,count).map(s=>`<div class="deal">
+ return [...archive,...purchases,...trades].reverse().filter(s=>!year||year===s.season).slice(0,count).map(s=>`<div class="deal">
    ${s.from==null?icon(3):badge(s.from)}<div><b>${s.name}</b><small>${s.route||((teams[s.from]||t(3))+' → '+teams[s.to])}</small></div>
    <div>${priceT(s.fee)}<small>${s.season<8?tr('sample')+' · ':''}${t(30)} ${season48(s.season)}</small></div></div>`).join('')
 }

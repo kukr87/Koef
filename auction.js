@@ -1,6 +1,7 @@
+const TransferValue328=require('./public/transferValue328')
 const {basePlayer,playerName,playerSalary}=require('./public/progression')
 const {ageAt}=require('./public/drills')
-const duration=72*3600000, extension=180000, minimum=40000
+const duration=72*3600000, extension=180000, minimum=TransferValue328.minimum
 const directory=require('./directory')
 function setup(db,now=require('./gameClock').now()){
  require('./transferSpirit').setup(db)
@@ -11,6 +12,7 @@ function setup(db,now=require('./gameClock').now()){
  CREATE TABLE IF NOT EXISTS transferShares(lot INTEGER,owner TEXT,amount INTEGER,PRIMARY KEY(lot,owner));
  CREATE INDEX IF NOT EXISTS sharesByClub ON transferShares(owner);
  CREATE UNIQUE INDEX IF NOT EXISTS selling ON auctions(seller,player) WHERE closed IS NULL;
+ CREATE INDEX IF NOT EXISTS saleHistory325 ON auctions(ends DESC,id DESC) WHERE closed=1;
  CREATE INDEX IF NOT EXISTS deadline ON auctions(ends) WHERE closed IS NULL;
  CREATE TABLE IF NOT EXISTS offers(lot INTEGER,bidder TEXT,amount INTEGER,stamp INTEGER,PRIMARY KEY(lot,bidder));
  CREATE TABLE IF NOT EXISTS academyStarts(owner TEXT PRIMARY KEY,seed INTEGER);
@@ -58,6 +60,7 @@ function readTeam(db,owner,now){
  const rows=db.prepare('SELECT * FROM squad WHERE owner=?').all(owner)
  const initial=recruits(db,owner)
  const state=JSON.parse(db.prepare('SELECT state FROM coaching WHERE owner=?').get(owner)?.state||'{}')
+ const injured=new Set(Object.values(state.appearances||{}).flatMap(g=>(g.injuries||[]).filter(r=>r.until>now&&g.at<=now).map(r=>r.id)))
  const gains=db.prepare('SELECT id,skill FROM upgrades WHERE owner=?').all(owner)
  const slots=new Map(Array.from({length:35},(_,i)=>[i+1,{id:i+1,num:i+1}]))
  for(const row of rows)slots.set(row.id,row)
@@ -69,9 +72,10 @@ function readTeam(db,owner,now){
    const boosts=gains.filter(b=>b.id===id)
    const skills=p.skills.map((v,i)=>v-(state.loss?.[id+'-'+i]||0)+boosts.filter(b=>b.skill===i).length)
    const gained=(p.gains||0)+boosts.length
-   team.set(id,{id,num,specialty:p.specialty===undefined?require('./public/progression').specialtyFor(p.face||id,p.role):p.specialty,face:p.face||id,name:p.name||playerName(id),age,days,role:p.role,temper:p.temper,
-     xp:state.xp?.[id]??p.xp??0,fitness:Math.min(25,p.fitness+(state.form?.[id]||0)),stamina:state.stamina?.[id]??p.stamina,
-     skills,total:skills.reduce((a,b)=>a+b,0),gains:gained,pay:playerSalary(age,gained)})
+   const xp=state.xp?.[id]??p.xp??0
+   team.set(id,{id,num,injured:injured.has(id),specialty:p.specialty===undefined?require('./public/progression').specialtyFor(p.face||id,p.role):p.specialty,face:p.face||id,name:p.name||playerName(id),age,days,role:p.role,temper:p.temper,
+     xp,fitness:Math.min(25,p.fitness+(state.form?.[id]||0)),stamina:state.stamina?.[id]??p.stamina,
+     skills,total:skills.reduce((a,b)=>a+b,0),gains:gained,pay:playerSalary({skills,xp})})
  }
  return team
 }
@@ -162,7 +166,7 @@ function view(db,user,manager,now){
      const players=[...team(name).values()].map(p=>{
        const lot=lots.find(l=>l.seller===name&&l.player.id===p.id)
        const {name:fullName,num,age,days,xp,fitness,stamina,role,face,specialty,temper,pay,total}=p
-       return {style255:styles[p.id],lot:lot?.id,publicId:p.publicId,name:fullName,num,age,days,xp,fitness,stamina,role,face,specialty,temper,pay,total}
+       return {preStars:+require('./public/engine').preMatchStars(p).toFixed(1),injured:p.injured,style255:styles[p.id],lot:lot?.id,publicId:p.publicId,name:fullName,num,age,days,xp,fitness,stamina,role,face,specialty,temper,pay,total}
      })
      visitor={clubId:directory.club(db,name),name,players,look:require('./managerLook')(db,name,db.prepare('SELECT appearance FROM clubs WHERE owner=?').get(name)?.appearance)}
    }
@@ -170,4 +174,32 @@ function view(db,user,manager,now){
  const ids=Object.fromEntries([...team(user)].map(([local,p])=>[local,p.publicId]))
  return {lots,visitor,now,ids,clubId:directory.club(db,user)}
 }
-module.exports={readTeam,setup,settle,act,finance,view,recruits,duration,extension}
+// recruits.profile is the immutable snapshot taken when the auction settled.
+function similarSales(db,owner,player,now){
+ if(!Number.isSafeInteger(player))return []
+ const target=readTeam(db,owner,now).get(player)
+ if(!target)return []
+ const main=TransferValue328.primary(target)
+ const sold=[],skip=new Set()
+ if(player>100000000)skip.add(player-100000000)
+ const history=db.prepare(`SELECT a.id,a.player,a.price,a.ends,r.profile,
+    coalesce(nullif(s.title,''),a.seller) seller,coalesce(nullif(b.title,''),a.leader) buyer
+   FROM auctions a JOIN recruits r ON r.id=100000000+a.id AND r.owner=a.leader
+   LEFT JOIN clubPeople s ON s.owner=a.seller LEFT JOIN clubPeople b ON b.owner=a.leader
+   WHERE a.closed=1 AND a.ends<=? ORDER BY a.ends DESC,a.id DESC`)
+ for(const sale of history.iterate(now)){
+  // A resale points to the previous purchase. Count each player only once.
+  if(sale.player>100000000)skip.add(sale.player-100000000)
+  if(skip.has(sale.id))continue
+  const q=JSON.parse(sale.profile)
+  if(!Number.isFinite(q.age)||Math.abs(q.age-target.age)>2)continue
+  if(!Array.isArray(q.skills)||q.skills.length!==7||!q.skills.every(Number.isFinite))continue
+  if(TransferValue328.primary(q)!==main)continue
+  const gaps=q.skills.map((v,i)=>Math.abs(v-target.skills[i]))
+  if(Math.max(...gaps)>4||gaps.reduce((a,b)=>a+b,0)>14)continue
+  sold.push({name:q.name,age:q.age,total:q.skills.reduce((a,b)=>a+b,0),estimate:TransferValue328.estimate(q),fee:sale.price,at:sale.ends,from:sale.seller,to:sale.buyer})
+  if(sold.length===10)break
+ }
+ return sold
+}
+module.exports={similarSales,readTeam,setup,settle,act,finance,view,recruits,duration,extension}

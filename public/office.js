@@ -254,26 +254,26 @@ function marketRow(p,compact=false){return auctionRow22(p,compact)}
 function matches18(p){
  if(!query18)return true
  const {ranges,max}=query18
- return (!max||p.price<=max)&&[...p.player.skills,Math.floor(p.player.xp||0),p.player.age].every((v,i)=>v>=ranges[i][0]&&v<=ranges[i][1])
+ return (!max||p.price<=max)&&[...p.player.skills,Math.floor(p.player.xp||0),p.player.age].every((v,i)=>v>=ranges[i][0]&&(v<=ranges[i][1]||(i===8&&ranges[i][1]===50)))
 }
 function updateRange20(field,handle){
  const [a,b]=field.querySelectorAll('input')
- const span=field.dataset.age?10:25
+ const span=+a.max-a.min
  if(handle===a)b.value=Math.min(+a.value+span,Math.max(+a.value,+b.value))
  else a.value=Math.max(+b.value-span,Math.min(+a.value,+b.value))
- field.querySelector('output').textContent=a.value+' – '+b.value
+ field.querySelector('output').textContent=a.value+' – '+b.value+(field.dataset.age&&b.value===b.max?'+':'')
  for(const [key,input] of [['from',a],['to',b]])field.style.setProperty('--'+key,100*(input.value-input.min)/(input.max-input.min)+'%')
  a.style.zIndex=+a.value===+a.max?3:1
 }
 function range20(k,i,q){
- const age=k==='age',min=age?15:k==='xp34'?0:1,max=age?45:25
+ const age=k==='age',min=age?15:0,max=age?50:25
  const [a,b]=q.ranges[i]
  const pct=n=>100*(n-min)/(max-min)+'%'
- return `<div class="range20" data-age="${age?'age':''}" style="--from:${pct(a)};--to:${pct(b)}"><b>${tr(k)}</b><output>${a} – ${b}</output>
+ return `<div class="range20" data-age="${age?'age':''}" style="--from:${pct(a)};--to:${pct(b)}"><b>${tr(k)}</b><output>${a} – ${b}${age&&b===50?'+':''}</output>
  <div>${[a,b].map((v,j)=>`<input aria-label="${tr(k)} ${j?'max':'min'}" type="range" min="${min}" max="${max}" value="${v}" style="z-index:${!j&&a===max?3:j+1}" oninput="updateRange20(this.closest('.range20'),this)">`).join('')}</div></div>`
 }
 function exchange(watched){
- const q=query18||{ranges:[...skillKeys.map(()=>[1,25]),[0,25],[18,28]],max:''}
+ const q=query18||{ranges:[...skillKeys.map(()=>[0,25]),[0,25],[15,50]],max:''}
  const list=available18().filter(p=>watched?p.myBid||p.seller===data.user:matches18(p))
  const pages=Math.ceil(list.length/12)
  marketPage34=Math.max(0,Math.min(marketPage34,pages-1))
@@ -294,6 +294,7 @@ function searchMarket(e){
  const form=e.target
  query18={max:+form.price.value,ranges:[...form.querySelectorAll('.range20')].map(field=>[...field.querySelectorAll('input')].map(input=>+input.value))}
  render()
+ if(!busy)api('check')
 }
 function marketAside(){
  const all=available18(),limit=data.club.premium?10:5
@@ -305,7 +306,11 @@ function officeAside(){
  case 16:return card(tr('construction'),row(t(67),money(data.office.capacity))+row(t(43),priceT(data.perks.balance))+standControls187(data.office)+data.office.builds.slice().reverse().map(b=>row(tr('sector34')+' '+'ABCD'[b.stand],date18(b.finish))).join(''),16)+expansion186(data.office.capacity)
  case 17:return data.office.contracts.some(c=>c.job===5)?coachCard():''
  case 18:return expectations()
- case 20:return sponsorPanel()
+ case 20:{
+  const payroll=roster().reduce((total,p)=>total+salary(p),0)
+  return sponsorPanel()+card(t(11),row(tr('weeklyPay341'),priceT(payroll))+row(tr('payroll339'),priceT(payroll*17))+
+   `<button class="more" onclick="window.open('/economy.html#pay=${payroll*17}','_blank','noopener')">${icon(20)} ${tr('seasonCalc339')} ↗</button>`,20)
+ }
  case 77:return nationAside59(nationCode)
  case 84:case 21:return worldAside()
  default:return marketAside()
@@ -328,7 +333,7 @@ function marketCard35(item){
  ${item.lot?`<div class="bids236"><span>${tr('seller22')} · ${nick305(item.seller)}</span><span>До конца ${clock22(item.ends)}</span>
  <strong>${item.leader?tr('leader22')+' · '+nick305(item.leader):'Ставок пока нет'}</strong>
  ${item.bidders?.length>1?`<details><summary>Все участники · ${item.bidders.length}</summary>${item.bidders.map(nick305).join(', ')}</details>`:''}</div>`:''}
- <div class="trade35"><div><small>${item.leader?'Текущая ставка':tr('opening22')}</small><b>${priceT(item.price)}</b></div>
+ <div class="trade35"><div><small>${tr('estimate328')} · ${priceT(TransferValue328.estimate(p))}</small><small>${item.leader?'Текущая ставка':tr('opening22')}</small><b>${priceT(item.price)}</b></div>
  <button onclick="${open}">${action}</button></div></section>`
 }
 

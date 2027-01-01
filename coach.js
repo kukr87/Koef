@@ -100,9 +100,10 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
      const bench=order?.bench?.map(id=>ids.includes(id)?id:null)||ids.filter(id=>!lineup.includes(id)).slice(0,6)
      const styles266=db.prepare("SELECT 1 FROM sqlite_master WHERE name='seasonStyle'").get()?require("./clubLife").styles(db,user):{}
      const players={}
+     const nations344=require("./nationality").matchNations(db,user)
      for(const id of [...lineup,...bench.filter(Boolean)]){
        const p=resolve(id)
-       players[id]={...p,style255:styles266[id],name:p.name||playerName(id),num:squad.find(q=>q.id===id)?.num||id,...ageAt(p,state.start[id],at),xp:state.xp[id]??p.xp??0,fitness:Math.min(25,p.fitness+(state.form[id]||0)),skills:p.skills.map((_,k)=>skillValue(p,k)),stamina:state.stamina[id]??p.stamina,specialty:p.specialty===undefined?specialtyFor(p.face||id,p.role):p.specialty}
+       players[id]={...p,nationality:nations344[id],style255:styles266[id],name:p.name||playerName(id),num:squad.find(q=>q.id===id)?.num||id,...ageAt(p,state.start[id],at),xp:state.xp[id]??p.xp??0,fitness:Math.min(25,p.fitness+(state.form[id]||0)),skills:p.skills.map((_,k)=>skillValue(p,k)),stamina:state.stamina[id]??p.stamina,specialty:p.specialty===undefined?specialtyFor(p.face||id,p.role):p.specialty}
      }
      const side={coachTemper:state.temper??engine.coachTemper(user),homeColor:fixtures.homeColor(db,user,at-fixtures.duration),awayColor:fixtures.awayColor(db,user,at-fixtures.duration),formation,lineup,moves:Array(11).fill(0),effort:0,tactic:0,...order,players,bench,subs,experience:state.experience[formation]||0,doctor:staff[1],assistant:staff[2],spirit:Math.min(10,state.spirit+spiritGain[staff[0]])}
      const weather=engine.weatherAt(at,opponent)
@@ -191,7 +192,11 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
     const ids=Object.fromEntries(all('SELECT id,local FROM playerRef WHERE owner=?').map(p=>[p.local,p.id]))
     require('./nominations').record(db,user,key,game,publicView,trainer,ids)
    }
-   for(const [id,minutes] of trainingMinutes([game],6))state.xp[id]=Math.min(25,(state.xp[id]??resolve(id).xp??0)+engine.experienceGain(index?"cup":"league"))
+   const gain=engine.experienceGain(index?'cup':'league')
+   for(const id of trainingMinutes([game],6).keys()){
+     const xp=state.xp[id]??resolve(id).xp??0
+     state.xp[id]=Math.min(25,Math.round((xp+gain)*100)/100)
+   }
    require('./achievements').record(db,user,key,game,publicView)
    state.appearances[key]=game
    if(scheduled&&!bot&&!index)train([game],at)

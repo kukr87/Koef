@@ -19,7 +19,7 @@ const MatchEngine=(()=>{
  function moodAfter(spirit,effort){
    return effort===1?Math.min(10,spirit+2):effort===2?Math.max(1,spirit/2):spirit
  }
- function experienceGain(kind){return {league:.1,cup:.15,europe:.2}[kind]||0}
+ function experienceGain(kind){return {league:.05,cup:.1,europe:.2}[kind]||0}
  function specialtyPool(team,other){
    const lines=t=>layout(t.formation,t.zones).flatMap(({line},i)=>{
      const id=t.lineup[i],p=t.players[id],k=p.specialty
@@ -87,10 +87,16 @@ const MatchEngine=(()=>{
    const draw=random(Math.imul(seed^(seed>>>16),0x6a09e667)>>>0)
    return Math.max(0,Math.floor(level/5)-Number(draw(4)===0))
  }
- function playerStars(p,line,condition=1,skills=p.skills){
+ function preMatchStars(p,slot){
+   const line=slot?.line??(p.role===4?2:p.role)
+   return playerStars(p,line,1,p.skills,slot?.wide??(p.role===4))
+ }
+ function playerStars(p,line,condition=1,skills=p.skills,wide=false){
    // 50% positional skill, 20% all seven skills, 15% each fitness and stamina.
    const average=skills.reduce((a,b)=>a+b,0)/7
-   const score=(10*skills[line]+4*average+3*p.fitness+3*p.stamina)/50
+   // Wing skill fills up to a quarter of the gap to the positional ceiling.
+   const wing=wide&&(line===1||line===2)?skills[4]*(25-skills[line])/100:0
+   const score=(10*(skills[line]+wing)+4*average+3*p.fitness+3*p.stamina)/50
    // Only a perfect rating may display 10.0, even after decimal rounding.
    return Math.min(score>=10?10:9.9,score*condition)
  }
@@ -170,7 +176,7 @@ const MatchEngine=(()=>{
        shift(from,to,.5*w/25)
      }
      v.forEach((value,k)=>z[k]+=value*scale)
-     stars.push(playerStars(p,s.line,condition,skills))
+     stars.push(playerStars(p,s.line,condition,skills,s.wide))
    })
    if(team.noOrders)for(let k=0;k<7;k++)z[k]*=.8
    if(team.coachOff)for(let k=0;k<7;k++)z[k]*=.9
@@ -692,6 +698,6 @@ const MatchEngine=(()=>{
    if(finished)summary.stats.forEach((s,i)=>s.departed=departed[i])
    return {sides,log,score:log.at(-1).score,attempts,...summary}
  }
- return {maxSubs,venue,penaltyChance,shootout,conversion,coachTemper,touchline,upsetSide,finishingPool,yellowTarget,specialtyPool,xpChance,moodAfter,experienceGain,scheduledFraction,weatherAt,temperatureAt,setWeather,matchSkills,redLimit,stoppage,counterLevel,tacticLevel,centerPercent,directionBonus,counterQuota,playerStars,midfield,standard,rival,playedMinutes,injuryRisk,recoveryHours,layout,valid,rate,preview,simulate,atMinute,share}
+ return {maxSubs,venue,penaltyChance,shootout,conversion,coachTemper,touchline,upsetSide,finishingPool,yellowTarget,specialtyPool,xpChance,moodAfter,experienceGain,scheduledFraction,weatherAt,temperatureAt,setWeather,matchSkills,redLimit,stoppage,counterLevel,tacticLevel,centerPercent,directionBonus,counterQuota,preMatchStars,playerStars,midfield,standard,rival,playedMinutes,injuryRisk,recoveryHours,layout,valid,rate,preview,simulate,atMinute,share}
 })()
 if(typeof module!=='undefined')module.exports=MatchEngine

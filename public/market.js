@@ -28,8 +28,9 @@ function list22(id){
  if(lot)return showLot22(lot.id)
  const p=roster().find(p=>p.id===id)
  const box=popup(tr('offer'),`<div class="lotHero22">${miniPlayer(p,'sell')}<b>${p.name}<small>${position(p)}</small></b></div>
+ ${valuationRow328(p)}
  <p class="notice22">${lang?"Agent 5% · Previous club 3% · First club 5%":"Агенту 5%, предыдущему клубу 3%, первому клубу 5%. Доли одного клуба суммируются. Ваши доли и 3% при отсутствии предыдущего клуба остаются у вас."}</p>
- <form class="raise22"><label>${tr('opening22')} · min ${priceT(40000)}<input type="number" required min="40000" max="1000000000000" value="40000"></label><button>${tr('offer')}</button></form><p class="notice22">${tr('rules22')}</p>`)
+ <form class="raise22"><label>${tr('opening22')} · min ${priceT(TransferValue328.minimum)}<input type="number" required min="${TransferValue328.minimum}" max="1000000000000" value="${TransferValue328.minimum}"></label><button>${tr('offer')}</button></form><p class="notice22">${tr('rules22')}</p>`)
  box.querySelector('form').onsubmit=e=>{e.preventDefault();if(!confirm(tr('final34')))return;api('list',{id,amount:+box.querySelector('input').value})}
 }
 function timer22(ends){
@@ -63,7 +64,8 @@ function lotBody22(l){
  l.leader===data.user?`<div class="leading22">✓ ${tr('lead22')}</div>`:
  `<form class="raise22" onsubmit="event.preventDefault();api('raise',{id:${l.id},amount:+this.elements.amount.value})"><label>${tr('minimum22')} ${l.leader?'+8%':''}${coinT}<input name="amount" type="number" min="${l.minimum}" max="1000000000000" value="${l.minimum}" required></label><button>${tr('offer18')}</button></form>`
  return `<div class="lotHead22"><button class="managerLink22" onclick="visitManager22('${esc(l.seller)}')">${tr('seller22')} · ${nick305(l.seller)} ›</button>${clock22(l.ends)}</div>
- ${playerCard({...p,specialty:p.specialty===undefined?specialtyFor(p.face,p.role):p.specialty},true)}
+ ${playerCard({...p,specialty:p.specialty===undefined?specialtyFor(p.face,p.role):p.specialty})}
+ ${valuationRow328(p)}
  ${row(tr(l.leader?'leader22':'opening22')+(l.leader?` · <button onclick="visitManager22('${l.leader}')">${badge(0)} Northbridge FC · ${nick305(l.leader)} ›</button>`:''),priceT(l.price))}${bid}<p class="notice22">${tr('rules22')}</p>`
 }
 let visitorTab170=10
@@ -123,6 +125,31 @@ function visitorPage22(){
  if(visitorTab170===0)return visitorClub34(v)+pressPage(v.name)
  return managerProfile132(v,o.title)
 }
+function gameBan335(){
+ const manager=data.office.visitor.owner
+ const dialog=document.createElement('dialog')
+ dialog.className='complaint155'
+ dialog.innerHTML=`<form><h2>Забанить навсегда?</h2><p>Менеджер <b>${esc(manager)}</b> потеряет доступ ко всей игре. Снять бан сможет владелец.</p>
+ <textarea required minlength="3" maxlength="300" placeholder="Причина блокировки" aria-label="Причина блокировки"></textarea>
+ <p role="alert"></p><div><button type="button">Отмена</button><button type="submit" style="color:white;background:#9b3030">Забанить навсегда</button></div></form>`
+ document.body.append(dialog)
+ dialog.onclose=()=>dialog.remove()
+ dialog.querySelector('button').onclick=()=>dialog.close()
+ dialog.querySelector('form').onsubmit=async e=>{
+  e.preventDefault()
+  const button=dialog.querySelector('[type=submit]')
+  if(button.disabled)return
+  button.disabled=true
+  try{
+   const reason=dialog.querySelector('textarea').value.trim()
+   const result=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'permanentGameBan',manager,reason})}).then(r=>r.json())
+   if(!result.ok)throw Error(result.denied||'Блокировка не выполнена')
+   dialog.close()
+   api('check')
+  }catch(err){dialog.querySelector('[role=alert]').textContent=err.message;button.disabled=false}
+ }
+ dialog.showModal()
+}
 dictionary.previous316=['Предыдущий игрок','Previous player','Joueur précédent','Jugador anterior','Vorheriger Spieler','Jogador anterior']
 function inspectVisitor170(id){
  if(data.marketplace.visitor?.players.some(p=>p.publicId===id))openProfile38('player-id',id)
@@ -147,6 +174,22 @@ function privateBody38(p){
   return `<button title="${tr(key)}" aria-label="${tr(key)}" onclick="inspectVisitor170(${id})">${arrow}</button>`
  }
  const nav=`<div class="playerNav visitNav316">${step(-1,'previous316','←')}<button onclick="visitorRoster316()">${t(11)}</button><span>${index+1} / ${team.length}</span>${step(1,'nextPlayer','→')}</div>`
- return nav+playerCard({...p,id:p.publicId,visitorKit:data.office.visitor})
+ return nav+playerCard({...p,id:p.publicId,visitorKit:data.office.visitor})+visitorCareer352(p.career)
 
+}
+
+function visitorCareer352(games=[]){
+ const columns={games:t(15),minutes:['Минуты','Minutes','Minutes','Minutos','Minuten','Minutos'][lang],goals:tr('goals'),assists:tr('assists'),saves:tr('keeperSaves'),yellow:'🟨',red:'🟥',injuries:tr('injuries'),stars:'★'}
+ const competitions={league:t(12),cup:t(13),euro:tr('euro48')}
+ function summary(label,rows){
+  const sum=k=>rows.reduce((n,r)=>n+r[k],0)
+  return `<section><strong>${label}</strong><dl>${Object.entries(columns).map(([k,title])=>{
+   const value=k==='stars'?(sum('games')?(sum(k)/sum('games')).toFixed(1):'—'):sum(k)
+   return `<div><dt>${title}</dt><dd>${value}</dd></div>`
+  }).join('')}</dl></section>`
+ }
+ return `<div class="career career352"><h2>${icon(12)}${tr('history')}</h2>
+ ${summary(tr('stats'),games)}
+ ${summary(tr('current'),games.filter(g=>g.season===data.schedule.number))}
+ ${games.map(g=>summary(t(30)+' '+g.season+' · '+esc(g.club)+' · '+competitions[g.competition],[g])).join('')}</div>`
 }

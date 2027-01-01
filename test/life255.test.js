@@ -139,3 +139,19 @@ test('Existing tattoos survive migration and leave a captain slot each season',(
   assert.deepEqual(life.styles(db,'A'),{1:{neck:1,armband:3},2:{neck:2}})
  }finally{a.readTeam=old;db.close()}
 })
+test('public careers follow player ids, backfill and exclude future results',()=>{
+ const db=database(),career=require('../playerCareer')
+ const visitor={players:[{publicId:12},{publicId:13}]}
+ const view={sides:[{players:{1:{name:'John'},2:{name:'Lee'}}}],log:[{side:0,type:'shot',goal:true,id:2,provider:1}]}
+ const game={at:100,minutes:{1:90,2:50},score:[1,0],lineup:[1]}
+ db.prepare('INSERT INTO finalReports VALUES(?,?)').run(JSON.stringify(['A','8-league1']),JSON.stringify({view}))
+ n.record(db,'A','8-league1',game,view,null,{1:12,2:13})
+ db.exec('DROP TABLE careerGames')
+ career.setup(db)
+ n.record(db,'B','9-cup2',{...game,at:200},view,null,{1:13,2:12})
+ career.attach(db,visitor,150)
+ assert.equal(visitor.players[0].career.length,1)
+ assert.equal(visitor.players[0].career[0].assists,1)
+ career.attach(db,visitor,250)
+ assert.deepEqual(visitor.players[0].career.map(r=>[r.club,r.goals,r.minutes]),[['B',1,50],['United',0,90]])
+})

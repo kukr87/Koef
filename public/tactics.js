@@ -84,6 +84,7 @@ function tacticBar49(team){
 }
 function field16(side,editable=false,selected=-1,stars=null,slot='home'){
  const layout=MatchEngine.layout(side.formation,side.zones)
+ if(!stars)stars=side.lineup.map((id,i)=>side.players[id]?MatchEngine.preMatchStars(side.players[id],layout[i]):0)
  const rows=[[0],[-2,-1,0,1,2],[-2,-1,0,1,2],[-1,0,1]]
  return `<div class="teamPitch">${[3,2,1,0].map(line=>`<div class="zones65" style="--cols:${rows[line].length}">${rows[line].map(x=>{
    const i=layout.findIndex(s=>s.line===line&&s.x===x)
@@ -241,7 +242,7 @@ function mountTactics(cup){
       const result=game.a===null?'':(' · '+game.a+' : '+game.b)
       return option16(id,t(33)+' '+(i+1)+' · '+teams[game.home]+' – '+teams[game.away]+result,opponent)
    }).join('')}</select></div>
-   ${sharedPitch(sides,null,'preview')}${lineReport(sides,MatchEngine.preview(sides))}`
+   ${sharedPitch(sides,sides.map(s=>MatchEngine.rate(s)),'preview')}${lineReport(sides,MatchEngine.preview(sides))}`
  }
  function draw(){
    const tabs=[t(11),tr('commands'),...(data.club.premium&&!privateGame&&!tie295?[tr('overview7')]:[])]

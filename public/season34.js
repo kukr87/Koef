@@ -175,10 +175,12 @@ function choose79(at){
 function boot159(){
  return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5q4 5 7 0l5 6q8 1 7 5l-2 1H3Q1 13 3 5ZM5 18v2m4-2v2m7-2v2m3-2v2M10 10l2-2m0 4 2-2"/></svg>'
 }
-function actions79(name,dates){
+function actions79(name,dates,gameBan){
  const icon=path=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`
  const group=icon('<circle cx="8" cy="7" r="3.5"/><path d="M2 20v-2a6 5 0 0 1 12 0v2ZM18 6v7m-3.5-3.5h7"/>')
  const mail=icon('<rect x="2" y="5" width="20" height="14" rx="3"/><path d="m3 7 9 7 9-7M3 18l6-6m6 0 6 6"/>')
+ const hammer=icon('<g transform="rotate(35 9 8)"><rect x="5" y="2" width="8" height="12" rx="1"/><path d="M5 5h8M5 11h8M13 7h10v2H13"/></g><path d="M2 22h12M4 22v-3h8v3M2 15l1 1m11-1-1 1"/>')
+ const ban=gameBan==='allowed'?`<button type="button" style="color:#ff9688" onclick="gameBan335()">${hammer}Забанить навсегда</button>`:gameBan==='blocked'?row('Доступ в игру','Заблокирован навсегда'):''
  const boot=boot159()
  const linked=data.friends.some(f=>f.name===name),sent=data.social.sent.includes(name)
  const friend=linked?'':data.social.invitations.includes(name)?['accept','decline'].map(a=>`<button onclick="api('${a}',{target:'${name}'})">${group}${tr(a+'19')}</button>`).join(''):
@@ -189,7 +191,8 @@ function actions79(name,dates){
  ${pending.map(g=>row(date26(g.at),g.host===name?replies79(g):tr('sent19'))).join('')}
  ${free.length?'<select>'+free.map(at=>option16(at,date26(at)+' · '+time34(at),free[0])).join('')+'</select>':''}
  <button ${free.length?'':'disabled'} onclick="api('invite26',{at:+this.previousElementSibling.value,guest:'${name}'})">${boot}${tr('friendly26')}</button>
- ${free.length?'':'<small>'+tr(data.coach.eliminated[data.schedule.number]?'busy79':'locked34')+'</small>'}</div>`
+ ${free.length?'':'<small>'+tr(data.coach.eliminated[data.schedule.number]?'busy79' :'locked34')+'</small>'}
+ ${ban}</div>`
 }
 function trainingWeek34(skill){
  const {next,records}=data.coach
@@ -374,7 +377,7 @@ function visitorAside34(){
  const seasons=visitorSeasons34(o)
  const history=row(tr('joined34'),date18(o.joined))+seasons.map(s=>row(t(30)+' '+season48(s.season)+' · '+division(s.tier),'№ '+s.place)).join('')
  const transfers=o.trades.slice().reverse().map(r=>row((r.seller===v.name?'↗ ':'↙ ')+esc(r.playerName)+'<small>'+date18(r.ends)+' · '+nick305(r.seller)+' → '+nick305(r.leader)+'</small>',priceT(r.price))).join('')
- return card(nick305(v.name),actions79(v.name,o.friendlyDates),8)+card(tr('clubHistory'),history,15)+
+ return (visitorTab170===11?squadSummary341(v.players):'')+card(nick305(v.name),actions79(v.name,o.friendlyDates,o.gameBan),8)+([0,10].includes(visitorTab170)?orders112(o):'')+card(tr('clubHistory'),history,15)+
  ([0,10].includes(visitorTab170)?'':card(tr('uniform'),`<div class="uniform">${kits(o.colors||[o.kit||'#113675','#113675','#f6f9ff','#135fee'],false,o.patterns||[0,0],o)}</div>`,11))+
  (visitorTab170===0?'':visitorAwards34(o,seasons))+card(tr('deals'),transfers||row(t(52)),3)
 }

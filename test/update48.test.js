@@ -79,7 +79,7 @@ test('Experience odds, attitude and regulation limits',()=>{
  assert.equal(engine.xpChance({xp:0},{xp:0}),.5)
  assert.equal(engine.moodAfter(5,1),7)
  assert.equal(engine.moodAfter(8,2),4)
- assert.deepEqual(['league','cup','europe'].map(engine.experienceGain),[.1,.15,.2])
+ assert.deepEqual(['league','cup','europe'].map(engine.experienceGain),[.05,.1,.2])
  const team=engine.rival(1),base=engine.rate(team)
  const full=engine.rate({...team,effort:2})
  assert.ok(full.z[3]>base.z[3])

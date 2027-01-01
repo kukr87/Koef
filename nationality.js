@@ -27,3 +27,8 @@ function attach(db,market){
  for(const l of market.lots)l.player.nationality=get(l.player.publicId)
 }
 module.exports={setup,attach}
+
+module.exports.matchNations=function(db,owner){
+ if(db.prepare("SELECT count(*) n FROM sqlite_master WHERE type='table' AND name IN ('playerRef','playerNation')").get().n!==2)return {}
+ return Object.fromEntries(db.prepare('SELECT local,code FROM playerRef JOIN playerNation ON playerNation.player=playerRef.id WHERE owner=?').all(owner).map(r=>[r.local,r.code]))
+}

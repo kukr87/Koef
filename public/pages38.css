@@ -133,3 +133,7 @@
 .visitorRoster318 button>div{overflow-wrap:anywhere}
 .visitorRoster318 button>svg.portrait{width:40px;height:40px;position:static;box-sizing:border-box;padding-top:3px}
 .visitorRoster318 button>b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:1px solid #e7bf59;background:#382c16;color:#ffda70;font-size:13px;line-height:1}
+
+.profile38 .traits39{gap:clamp(4px,1vw,10px)}
+.profile38 .star342{color:#ffda72;font-weight:800;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.token16 small{display:block}

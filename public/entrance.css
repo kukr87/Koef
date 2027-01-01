@@ -72,7 +72,7 @@
 .award47 .star41{width:128px}
 .award47>div:last-child{display:flex;align-items:center;gap:6px;font-size:12px}
 .award47 svg:not(.portrait){width:19px;height:22px}
-.award47>div:last-child b{border-radius:6px;background:#ffdb81;color:#171008;padding:4px 7px}
+.award47>div:last-child b,.starMedal348{border-radius:6px;background:#ffdb81;color:#171008;padding:4px 7px}
 @keyframes award47{from{opacity:0;transform:translateY(20px) scale(.83)}70%{transform:scale(1.04)}to{opacity:1;transform:none}}
 
 

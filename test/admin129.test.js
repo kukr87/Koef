@@ -64,10 +64,10 @@ test('budget, squad edits and transfer rollback preserve player and both balance
  assert.deepEqual(market.readTeam(db,'Club',Date.now()).get(2).skills,skills)
  const now=Date.now(),before=act('view').club.balance
  const buyer=act('view',{manager:'Staff'}).club.balance
- market.act(db,'Club',{action:'list',id:2,amount:40000},now,before)
- market.act(db,'Staff',{action:'raise',id:1,amount:40000},now,buyer)
+ market.act(db,'Club',{action:'list',id:2,amount:50000},now,before)
+ market.act(db,'Staff',{action:'raise',id:1,amount:50000},now,buyer)
  market.settle(db,now+market.duration)
- assert.equal(act('view').club.balance,before+38000)
+ assert.equal(act('view').club.balance,before+47500)
  const result=act('reverse',{id:1})
  assert.equal(result.club.balance,before)
  assert.equal(result.club.players.find(p=>p.id===2).name,'Alex Brown')
@@ -121,14 +121,14 @@ test('Reversing a resale restores the first club share and both trading balances
  const initial=clubs.map(balance)
  let time=Date.now()
  for(const [seller,buyer,player,lot] of [['Club','Staff',2,1],['Staff','Owner',100000001,2]]){
-  market.act(db,seller,{action:'list',id:player,amount:40000},time,balance(seller))
-  market.act(db,buyer,{action:'raise',id:lot,amount:40000},time,balance(buyer))
+  market.act(db,seller,{action:'list',id:player,amount:50000},time,balance(seller))
+  market.act(db,buyer,{action:'raise',id:lot,amount:50000},time,balance(buyer))
   time+=market.duration
   market.settle(db,time)
  }
- assert.equal(balance('Club'),initial[0]+38000+3200)
+ assert.equal(balance('Club'),initial[0]+47500+4000)
  act('reverse',{id:2,manager:'Staff'})
- assert.deepEqual(clubs.map(balance),[initial[0]+38000,initial[1]-40000,initial[2]])
+ assert.deepEqual(clubs.map(balance),[initial[0]+47500,initial[1]-50000,initial[2]])
  db.close()
 })
 
@@ -361,7 +361,7 @@ test('Complaint decisions send a single private notice and resolving without mea
  }finally{db.close()}
 })
 
-test('Assigned moderator can review owner and peer posts without game or role privileges',()=>{
+test('Moderator complaints are private to the owner across inbox and admin actions',()=>{
  const {db,act}=fixture()
  try{
   db.exec(`INSERT INTO roles129 VALUES ('Staff','moderator'),('Club','moderator');
@@ -373,14 +373,22 @@ test('Assigned moderator can review owner and peer posts without game or role pr
   assert.throws(()=>review(1,'ban','game'))
   assert.throws(()=>act('ban',{manager:'Owner',amount:2,scope:'mail'},'Staff'))
   assert.ok(review(1,'resolve').ok)
-  assert.ok(review(2,'warn').ok)
+  for(const decision of ['resolve','warn','ban'])assert.throws(()=>review(2,decision))
+  assert.throws(()=>act('resolve',{id:2},'Staff'))
+  assert.deepEqual(admin.queue(db,'Staff',20,0,'moderators').items.map(c=>c.id),[3])
+  const q=admin.queue(db,'Owner',20,0,'moderators')
+  assert.deepEqual(q.counts,{managers:1,moderators:2})
+  assert.deepEqual(q.items.map(c=>c.id),[4,2])
+  assert.deepEqual(admin.queue(db,'Owner',20,0,'managers').items.map(c=>c.id),[3])
+  assert.ok(admin.review(db,'Owner',{id:2,decision:'warn',reason:'test'}).ok)
   assert.ok(review(3,'ban').ok)
   assert.equal(admin.notices(db,'Owner',false).unread,1)
   for(const target of ['Club','#league'])assert.ok(admin.restriction(db,'Owner','post',target).denied)
   assert.equal(admin.restriction(db,'Owner','desk',''),undefined)
   assert.equal(admin.role(db,'Owner'),'owner')
   for(const decision of ['resolve','warn','ban'])assert.throws(()=>review(4,decision))
-  assert.equal(admin.queue(db,'Staff').pending,1)
+  assert.equal(admin.queue(db,'Staff').pending,0)
+  assert.equal(admin.queue(db,'Owner').pending,1)
  }finally{db.close()}
 })
 test('Owner mail supports one recipient or a snapshot of registered human managers',()=>{
@@ -398,4 +406,41 @@ test('Owner mail supports one recipient or a snapshot of registered human manage
  assert.equal(admin.notices(db,'Staff',false).unread,0)
  assert.equal(admin.notices(db,'Owner',false).unread,1)
  db.close()
+})
+test('Private reports stay private after role changes and count in both owner inbox views',()=>{
+ const {db,act}=fixture()
+ try{
+  db.exec(`INSERT INTO roles129 VALUES ('Staff','moderator');
+   INSERT INTO staffCountries VALUES ('Staff','GB');
+   CREATE TABLE posts(id INTEGER PRIMARY KEY,author,target,msg,time);
+   INSERT INTO posts VALUES(1,'Club','Owner','private',1),(2,'Club','#t1','forum',2)`)
+  admin.complain(db,'Owner',{post:1},3)
+  assert.equal(admin.queue(db,'Staff').pending,1)
+  act('role',{role:'moderator'})
+  admin.complain(db,'Owner',{post:2},4)
+  act('role',{role:'user'})
+  assert.equal(admin.queue(db,'Staff').pending,0)
+  assert.equal(admin.queue(db,'Owner',20,0,'managers').total,2)
+  assert.deepEqual(admin.queue(db,'Owner',20,0,'moderators').items.map(c=>c.msg),['forum','private'])
+ }finally{db.close()}
+})
+test('Permanent profile game ban respects assignments, rank, login and active sessions',()=>{
+ const {db,act}=fixture()
+ try{
+  db.exec("INSERT INTO roles129 VALUES ('Staff','moderator')")
+  const ban=(actor,target,reason='abuse')=>admin.permanentGameBan(db,actor,target,reason)
+  assert.throws(()=>ban('Staff','Club'))
+  act('assignCountries',{manager:'Staff',countries:['GB']})
+  assert.throws(()=>ban('Staff','Staff'))
+  assert.throws(()=>ban('Staff','Owner'))
+  assert.throws(()=>ban('Club','Staff'))
+  assert.throws(()=>ban('Staff','Club',' '))
+  assert.ok(ban('Staff','Club').ok)
+  assert.equal(admin.gameBanAccess(db,'Staff','Club'),'blocked')
+  assert.throws(()=>ban('Staff','Club'))
+  for(const action of ['login','check'])assert.equal(admin.restriction(db,'Club',action).until,253402300799000)
+  act('ban',{scope:'game',amount:0})
+  assert.equal(admin.restriction(db,'Club','login'),undefined)
+  assert.ok(ban('Owner','Staff').ok)
+ }finally{db.close()}
 })

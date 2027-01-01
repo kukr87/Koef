@@ -25,18 +25,31 @@ function setup(db){
  }
  if(db.prepare("SELECT 1 FROM sqlite_master WHERE name='offices'").get())
   db.exec('UPDATE complaints139 SET country=(SELECT country FROM offices WHERE owner=reporter) WHERE country IS NULL')
+ if(!db.prepare('PRAGMA table_info(complaints139)').all().some(c=>c.name==='againstModerator'))
+  db.exec('ALTER TABLE complaints139 ADD COLUMN againstModerator INTEGER NOT NULL DEFAULT 0')
+ db.exec("UPDATE complaints139 SET againstModerator=1 WHERE closedAt IS NULL AND author IN (SELECT owner FROM roles129 WHERE role='moderator')")
  db.exec('CREATE INDEX IF NOT EXISTS openComplaints310 ON complaints139(country,id) WHERE closedAt IS NULL')
 }
 // Keep the reporter's country at filing time, but always consult current assignments.
-function queue(db,actor,limit=0,index=0){
+function queue(db,actor,limit=0,index=0,category='all'){
  const me=role(db,actor)
  if(!['moderator','owner'].includes(me))return
- const where='closedAt IS NULL'+(me==='owner'?'':' AND country IN (SELECT country FROM staffCountries WHERE owner=?)')
- const params=me==='owner'?[]:[actor]
+ let where='closedAt IS NULL'
+ const params=[]
+ let counts
+ if(me==='owner'){
+  const rows=db.prepare('SELECT againstModerator,count(*) n FROM complaints139 WHERE closedAt IS NULL GROUP BY againstModerator').all()
+  counts={managers:0,moderators:0}
+  for(const r of rows)counts[r.againstModerator?'moderators':'managers']=r.n
+  if(category!=='all')where+=' AND againstModerator='+(category==='moderators'?1:0)
+ }else{
+  where+=' AND againstModerator=0 AND author<>? AND country IN (SELECT country FROM staffCountries WHERE owner=?)'
+  params.push(actor,actor)
+ }
  const {pending,latest}=db.prepare('SELECT count(*) pending,max(id) latest FROM complaints139 WHERE '+where).get(...params)
  const page=Math.min(index,Math.max(0,Math.ceil(pending/(limit||1))-1))
  const items=limit?db.prepare('SELECT * FROM complaints139 WHERE '+where+' ORDER BY id DESC LIMIT ? OFFSET ?').all(...params,limit,page*limit):undefined
- return {pending,latest,items,page}
+ return {pending,latest,items,page,counts,category,total:counts?counts.managers+counts.moderators:pending}
 }
 function review(db,actor,{id,scope,amount,reason,decision}){
  check(['owner','moderator'].includes(role(db,actor))&&Number.isSafeInteger(id),'Нет доступа')
@@ -91,6 +104,18 @@ function renew(db,now){
  for(const {owner} of db.prepare("SELECT owner FROM roles129 LEFT JOIN identity USING(owner) WHERE role='moderator' AND coalesce(premiumUntil,0)<=?").all(now+day))grant(db,owner,1,now)
 }
 function check(ok,msg='Проверьте данные'){if(!ok)throw Object.assign(Error(msg),{expected:true})}
+function gameBanAccess(db,actor,target){
+ const me=role(db,actor)
+ if(actor===target||!['owner','moderator'].includes(me)||role(db,target)==='owner')return
+ const club=db.prepare('SELECT country FROM offices WHERE owner=? AND guest=0').get(target)
+ if(!club)return
+ if(me==='moderator'&&(role(db,target)!=='user'||!db.prepare('SELECT 1 FROM staffCountries WHERE owner=? AND country=?').get(actor,club.country)))return
+ return blocked(db,target,'game')?.until===forever?'blocked':'allowed'
+}
+function permanentGameBan(db,actor,target,reason){
+ check(typeof target==='string'&&gameBanAccess(db,actor,target)==='allowed','Нет доступа или уже действует бессрочный бан')
+ return handle(db,actor,{op:'ban',manager:target,scope:'game',amount:-1,reason},null,true)
+}
 function handle(db,actor,q,validTitle,inbox=false){
  const get=(s,...a)=>db.prepare(s).get(...a),all=(s,...a)=>db.prepare(s).all(...a),run=(s,...a)=>db.prepare(s).run(...a)
  const me=role(db,actor),rank=levels.indexOf(me),now=require('./gameClock').now()
@@ -130,7 +155,7 @@ function handle(db,actor,q,validTitle,inbox=false){
  function openReport(key){
    check(Number.isSafeInteger(key))
    const report=get('SELECT * FROM complaints139 WHERE id=? AND closedAt IS NULL',key)
-   check(report&&(rank===3||get('SELECT 1 FROM staffCountries WHERE owner=? AND country=?',actor,report.country)),'Жалоба уже рассмотрена или недоступна')
+   check(report&&(rank===3||!report.againstModerator&&report.author!==actor&&role(db,report.author)!=='moderator'&&get('SELECT 1 FROM staffCountries WHERE owner=? AND country=?',actor,report.country)),'Жалоба уже рассмотрена или недоступна')
    return report
  }
  if(op==='resolve'){
@@ -140,7 +165,8 @@ function handle(db,actor,q,validTitle,inbox=false){
    return inbox?{ok:true}:view()
  }
  const required=new Map([['announce',3],['assignCountries',3],['threadLock',1],['threadTitle',2],['role',3],['premium',3],['maintenance',3],['seasonClock',3],['seasonStart',3],['warn',1],['ban',scope==='game'?2:1],['club',2],['player',2],['delete',2],['cash',2],['reverse',2],['refund',2]])
- check(required.has(op)&&rank>=required.get(op),'Недостаточно прав')
+ const profileBan=inbox&&op==='ban'&&scope==='game'&&amount===-1&&q.complaint===undefined&&manager&&gameBanAccess(db,actor,manager)==='allowed'
+ check(profileBan||(required.has(op)&&rank>=required.get(op)),'Недостаточно прав')
  check(typeof reason==='string'&&reason.trim().length>=3&&reason.length<=300,'Укажите причину')
  const m=manager
  if(op!=='announce'&&op!=='maintenance'&&op!=='seasonClock'&&op!=='seasonStart'){
@@ -225,6 +251,7 @@ function handle(db,actor,q,validTitle,inbox=false){
    if(q.role==='user')run('DELETE FROM staffCountries WHERE owner=?',m)
    if(q.role!=='user'){
     run('INSERT INTO roles129 VALUES(?,?)',m,q.role)
+    run('UPDATE complaints139 SET againstModerator=1 WHERE author=? AND closedAt IS NULL',m)
     if(old==='user')grant(db,m,1,now)
    }
   }else if(op==='premium'){
@@ -327,7 +354,7 @@ function complain(db,user,{post,reason=''},now){
  if(!forum&&p.target!==user)return {error:1}
  if(db.prepare('SELECT 1 FROM complaints139 WHERE reporter=? AND post=?').get(user,post))return {ok:true}
  if(db.prepare('SELECT count(*) n FROM complaints139 WHERE reporter=? AND created>?').get(user,now-60000).n>=10)return {denied:'Слишком много жалоб. Повторите через минуту.'}
- db.prepare('INSERT INTO complaints139(post,reporter,author,source,msg,sent,created,reason,country) VALUES(?,?,?,?,?,?,?,?,(SELECT country FROM offices WHERE owner=?))').run(post,user,p.author,forum?p.target:'mail',p.msg,p.time,now,reason.trim(),user)
+ db.prepare('INSERT INTO complaints139(post,reporter,author,source,msg,sent,created,reason,againstModerator,country) VALUES(?,?,?,?,?,?,?,?,?,(SELECT country FROM offices WHERE owner=?))').run(post,user,p.author,forum?p.target:'mail',p.msg,p.time,now,reason.trim(),Number(role(db,p.author)==='moderator'),user)
  return {ok:true}
 }
-module.exports={notices,queue,review,officials,complain,setup,role,maintenance,restriction,renew,handle}
+module.exports={gameBanAccess,permanentGameBan,notices,queue,review,officials,complain,setup,role,maintenance,restriction,renew,handle}

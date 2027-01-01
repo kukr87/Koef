@@ -157,7 +157,7 @@ if(action==='desk'){
   staffSessions.delete(key)
   return send({login:true,message:'Нет доступа или сеанс завершён'})
  }
- if(q.op==='ping')return send({ok:true,...db.prepare('SELECT count(*) pending,coalesce(max(id),0) latest FROM complaints139 WHERE closedAt IS NULL').get()})
+ if(q.op==='ping')return send({ok:true,...db.prepare('SELECT count(*) pending,coalesce(max(id),0) latest,coalesce(max(CASE WHEN againstModerator=1 THEN id END),0) latestModerator FROM complaints139 WHERE closedAt IS NULL').get()})
  try{return send({...admin.handle(db,session.name,q,validTitle),key})}
  catch(e){if(!e.expected)console.error(e.message);return send({message:e.expected?e.message:'Операция не выполнена. Обновите данные.'})}
 }
@@ -221,12 +221,17 @@ user=name
 if(!user)return send({})
 const now=gameClock.now(),request=JSON.parse(raw)
 if(action==='readTransfer')return send({ok:Number.isSafeInteger(request.letter)&&!!run('UPDATE transferMail SET opened=1 WHERE owner=? AND id=?',user,request.letter).changes})
+if(action==='permanentGameBan'){
+ try{return send(admin.permanentGameBan(db,user,request.manager,request.reason))}
+ catch(e){if(!e.expected)throw e;return send({denied:e.message})}
+}
 if(action==='reviewComplaint'){
  try{return send(admin.review(db,user,request))}
  catch(e){if(!e.expected)throw e;return send({denied:e.message})}
 }
 if(action==='complain')return send(admin.complain(db,user,request,now))
 budget.settle(db,now)
+if(action==='similarSales')return send({sold:auction.similarSales(db,user,request.player,now)})
 if(action==='demoRef')return send({id:matchDirectory.demo(db,user,request.started,now)})
 if(action==='venue235'&&typeof request.owner==='string')return send(matchDay.venueInfo(db,request.owner,now)||{})
 if(['matchReport','interview235'].includes(action)&&Number.isSafeInteger(request.id)){
@@ -326,7 +331,7 @@ club.premium=premium
 club.bot=bot
 club.rename=clubRename.status(db,user,now,schedule)
 club.staffRole=admin.role(db,user)
-if(club.staffRole!=='user')club.reports=admin.queue(db,user,request.reportPage===true?20:0,Number.isSafeInteger(request.reportIndex)&&request.reportIndex>=0?request.reportIndex:0)
+if(club.staffRole!=='user')club.reports=admin.queue(db,user,request.reportPage===true?20:0,Number.isSafeInteger(request.reportIndex)&&request.reportIndex>=0?request.reportIndex:0,request.reportCategory==='moderators'?'moderators':'managers')
 club.moderators=admin.officials(db)
 Object.assign(club,premium?uniform46(user):{colors:null,patterns:[0,0]})
 club.kit=premium?style.kit:null
@@ -425,6 +430,7 @@ if(request.viewOwner&&typeof request.viewOwner==='string'){
    })
    const title=clubStyles.get(v)?.title||get('SELECT title FROM clubPeople WHERE owner=?',v)?.title||'Northbridge FC'
    office.visitor={decor:readDecor(v,now),levels:o.levels,roof:o.roof,owner:v,title,archive,brand:o.sponsor.brand,design:design83(v),friendlyDates,scores,calendar,...c,...look,country:o.country,division:seat?pyramid.tier(seat.slot):o.sponsor.division,count:o.count,capacity:o.capacity,joined:o.joined,...uniform46(v),trades:auction.finance(db,v).trades}
+   office.visitor.gameBan=admin.gameBanAccess(db,user,v)
  }
 }
 const perks=premiumTools.benefits(db,user,premium,JSON.parse(raw),now,coach,office)
@@ -444,7 +450,7 @@ require('./transferMail').inbox(db,user,request,social)
 if(mailbox.academyLetter&&!mailbox.academyLetter.opened)social.unread++
 if(social.error)return send(social)
 social.notices=admin.notices(db,user,request.academyInbox===true)
-social.unread+=social.notices.unread+(club.reports?.pending||0)
+social.unread+=social.notices.unread+(club.reports?.total||0)
 const reviewItems=club.reports?.items||[]
 directory.decorate(db,social,reviewItems)
 for(const [owner,profile] of Object.entries(social.profiles)){
@@ -521,6 +527,7 @@ if(office.visitor){
 }
 const marketplace=auction.view(db,user,office.visitor?.owner,now)
 nationality.attach(db,marketplace)
+require('./playerCareer').attach(db,marketplace.visitor,now)
 send({tour,refMoves,refBans,refereeStats,schedule,marketplace,social,user,club,coach,office,perks,...mailbox,...community,squad:squad(),online:get('SELECT count(*) n FROM users WHERE seen>?',now-45000).n,refs,redeemed:all('SELECT days FROM referrals WHERE owner=?',user).map(x=>x.days),friends,posts})
 }catch{res.writeHead(400).end()}
 }).listen(process.env.PORT||3000,'0.0.0.0')

@@ -66,7 +66,7 @@ function roster(){
   }).filter(p=>!p.removed)
 }
 let detailId=location.hash==='#roster'?0:null,careerTab=0
-const salary=p=>playerSalary(p.age,p.gains||0)
+const salary=p=>playerSalary(p)
 function market(){
   return roster().filter(p=>p.listed).map(p=>row(icon(3)+p.name,`<button onclick="showPlayer(${p.id})">${tr('listed')} ›</button>`)).join('')
 }
@@ -83,21 +83,34 @@ function showPlayer(id){
   if(center.getBoundingClientRect().top<0)center.scrollIntoView({block:'start'})
 }
 function meter(key,value){
-  value=Math.round(value)
+  const display=key==='xp34'?Number(value).toFixed(2).replace('.',lang?'.':','):Math.round(value)
+  value=key==='xp34'?Math.floor(value):Math.round(value)
   const blocks=Array.from({length:25},(_,i)=>`<span class="${i<value?'lit':''}"></span>`).join('')
-  return `<div class="meter"><div>${tr(key)}<b>${value}<sup> / 25</sup></b></div><span class="segments" aria-hidden="true">${blocks}</span></div>`
+  return `<div class="meter"><div>${tr(key)}<b>${display}<sup> / 25</sup></b></div><span class="segments" aria-hidden="true">${blocks}</span></div>`
 }
 function nationBackdrop296(p){
  const code=p.nationality
  if(!Object.hasOwn(countries,code))return ''
  return `<span class="country296" aria-hidden="true" data-nation="${code}"><img alt="" src="/flags/${code}.svg"></span>`
 }
-function playerCard(p){
+function squadSlots342(team){
+ const plan=trainingSelection(false,selectedPlan34(false),team)
+ const slots=MatchEngine.layout(plan.formation,plan.zones)
+ return new Map(plan.lineup.map((id,i)=>[id,slots[i]]))
+}
+function starMedal348(value,label='★'){
+ const score=value?.toFixed(1)??'—'
+ return `<span class="starMedal348" aria-label="${label} ${score}" title="${label} ${score}">★ ${score}</span>`
+}
+function star342(p,slot){
+ return p.skills?+MatchEngine.preMatchStars(p,slot).toFixed(1):p.preStars
+}
+function playerCard(p,slot){
   const visiting=!!p.visitorKit
-  const condition=meter('xp34',Math.floor(p.xp||0))+meter('fitness',p.fitness)+meter('stamina',p.stamina)
+  const condition=meter('xp34',p.xp||0)+meter('fitness',p.fitness)+meter('stamina',p.stamina)
   return `<div class="profile38${visiting?' visiting316':''}">
     <header><div><h4>${esc(p.name)} ${medal257(p)}</h4><span>${position(p)} ${nation261(p,true)}</span></div>
-      <div class="traits39">${specialtyBadge(p)}<b title="${tr('total')}" aria-label="${tr('total')} ${p.total}">${p.total}</b></div>
+      <div class="traits39">${starMedal348(star342(p,slot),tr('preStars342'))}${specialtyBadge(p)}<b title="${tr('total')}" aria-label="${tr('total')} ${p.total}">${p.total}</b></div>
     </header>
     <div class="photo">${nationBackdrop296(p)}${portrait(p.face||p.id,p.num,false,null,'roster',visiting?null:shirt45({name:p.bot?'BOT':teams[0]},p.role),p)}</div>
     <div class="skills">${skillKeys.map((k,i)=>visiting
@@ -106,7 +119,7 @@ function playerCard(p){
     <div class="bio">
       <div class="facts39">${p.bot?"BOT":copyId34(p.publicId)}
         <div>${tr('age')}<b>${ageText(p.age)} · ${p.days} ${tr('days')}</b></div>
-        <div>${tr('pay')}<b>${priceT(visiting?p.pay:salary(p))}</b></div>
+        <div>${tr('weeklyPay341')}<b>${priceT(visiting?p.pay:salary(p))}</b></div>
         <div>${tr('temper')}<b>${terms('temperaments')[p.temper]}</b></div>
       </div>
       <div class="condition39">${condition}</div>
@@ -145,6 +158,7 @@ function squadView(visitors=null){
   const sorts=['position74',...(visitors?[]:skillKeys),'xp34','fitness','stamina']
   if(!sorts.includes(squadSort74))squadSort74='position74'
   if(!team.length)return row(tr('empty'))
+  const positions342=visitors?new Map():squadSlots342(team)
   const player=!visitors&&team.find(p=>p.id===detailId)
   const picker=visitors?'':`<label class="sort74">${tr('sort74')}<select onchange="squadSort74=this.value;render()">
    ${sorts.map(k=>`<option value="${k}" ${k===squadSort74?'selected':''}>${tr(k)}</option>`).join('')}
@@ -153,7 +167,7 @@ function squadView(visitors=null){
     const ranked=rankedSquad74(team,squadSort74)
     return picker+`<section class="teamList38 ranked74"><div><span>${tr('players')} <b>${team.length}</b></span><span>${tr(squadSort74)} ↓</span></div>
     ${ranked.map(({p,value})=>`<button onclick="${open}(${p.id})">
-      <span><strong>${p.num}</strong>${miniPlayer(p,'squad38')}<span>${nation261(p)}${esc(p.name)}<small>${position(p)} · ${ageText(p.age)}${p.listed?' · '+tr('listed'):''}</small></span></span>
+      <span><strong>${p.num}</strong>${miniPlayer(p,'squad38')}<span>${nation261(p)}${esc(p.name)}<small>${position(p)} · ${ageText(p.age)} · <span class="star342">★ ${star342(p,positions342.get(p.id)).toFixed(1)}</span>${p.listed?' · '+tr('listed'):''}</small></span></span>
       <b>${Number(value.toFixed(2))}</b></button>`).join('')}</section>`
   }
   if(!player)return picker+['keepers60','def','mid','atk'].map((key,role)=>{
@@ -161,7 +175,7 @@ function squadView(visitors=null){
     return `<section class="teamList38 line60${visitors?' visitorList175':''}">
       <div><span>${tr(key)} <b>${group.length}</b></span><span>${tr('fitness')}</span><span>${tr('stamina')}</span>${visitors?'<span>'+tr('xp34')+'</span>':''}<span title="${tr('total')}">${tr('rating63')}</span></div>
       ${group.map(p=>`<button onclick="${open}(${p.id})">
-        <span><strong>${p.num}</strong>${miniPlayer(p,'squad38')}<span>${nation261(p)}${esc(p.name)}<small>${ageText(p.age)}${p.listed?' · '+tr('listed'):''}</small></span></span>
+        <span><strong>${p.num}</strong>${miniPlayer(p,'squad38')}<span>${nation261(p)}${esc(p.name)}<small>${ageText(p.age)} · <span class="star342">★ ${star342(p,positions342.get(p.id)).toFixed(1)}</span>${p.listed?' · '+tr('listed'):''}</small></span></span>
         ${[p.fitness,p.stamina].map(v=>`<span>${Math.round(v)}<i style="--v:${v*4}%"></i></span>`).join('')}
         ${visitors?'<span>'+Math.floor(p.xp)+'</span>':''}<b title="${tr('total')}">${p.total}</b></button>`).join('')}
     </section>`
@@ -171,11 +185,26 @@ function squadView(visitors=null){
   const controls=`<div class="playerNav">
     <button onclick="showPlayer(0)">← ${tr('back')}</button>
     <button onclick="showPlayer(${next.id})">${tr('nextPlayer')} →</button></div>`
-  return controls+playerCard(player)+actions(player)+(data.club.premium?bands272(player):"")+career(player)
+  return controls+playerCard(player,positions342.get(player.id))+actions(player)+(data.club.premium?bands272(player):"")+career(player)
+}
+function squadSummary341(team){
+ const own=team.some(p=>p.skills)
+ const slots=own?squadSlots342(team):new Map()
+ const stars=team.reduce((sum,p)=>sum+star342(p,slots.get(p.id)),0)
+ const now=gameNow293()
+ const hurt=new Set(own?Object.values(data.coach.records||{}).flatMap(g=>(g.injuries||[]).filter(r=>r.until>now&&g.at<=now).map(r=>r.id)):[])
+ const injured=team.filter(p=>own?hurt.has(p.id):p.injured)
+ const rating=team.reduce((sum,p)=>sum+p.total,0)
+ const weekly=team.reduce((sum,p)=>sum+(p.skills?salary(p):p.pay),0)
+ const nations=new Set(team.map(p=>p.nationality).filter(Boolean)).size
+ return card(t(11),row(tr('total'),money(rating))+
+  row(tr('preStars342'),stars.toFixed(1))+
+  row(tr('injured342'),injured.length)+injured.map(p=>row(esc(p.name),'✚')).join('')+
+  row(tr('weeklyPay341'),priceT(weekly))+row(tr('nations341'),nations),11)
 }
 function squadPanel(){
   const team=roster()
-  return `<article class="squadPanel"><h2>${icon(8)}${tr('players')}<b>${team.length} / 30</b></h2>
+  return squadSummary341(team)+`<article class="squadPanel"><h2>${icon(8)}${tr('players')}<b>${team.length} / 30</b></h2>
   <div class="roster">${team.map(p=>`<button class="${p.id===detailId?'chosen':''}" onclick="showPlayer(${p.id})">
   <span>${p.num}</span>${portrait(p.face||p.id,p.num,true,null,"list",null,p)}<div>${p.name}<small>${position(p)}</small></div>
   ${p.listed?icon(3):''}<b title="${tr('total')}">${p.total}</b></button>`).join('')}</div></article><article class="sideRating27">${ratings22(mySheet())||row(tr('rating22'),t(11)+' < 11')}</article>${medical31()}`
@@ -188,6 +217,15 @@ Object.assign(dictionary,{
   forward:['Нападающий','Forward','Attaquant','Delantero','Stürmer','Avançado'],
   stats:['Статистика','Statistics','Statistiques','Estadísticas','Statistik','Estatísticas'],
   official:['Официальные матчи','Competitive matches','Matchs officiels','Partidos oficiales','Pflichtspiele','Jogos oficiais'],
+  calculator339:['Калькулятор игрока','Player calculator','Calculateur du joueur','Calculadora del jugador','Spielerrechner','Calculadora do jogador'],
+  preStars342:['Звёзды до матча','Pre-match stars','Étoiles avant match','Estrellas previas','Sterne vor Anpfiff','Estrelas pré-jogo'],
+  injured342:['Травмированных','Injured','Blessés','Lesionados','Verletzt','Lesionados'],
+  weeklyPay341:['Зарплата в неделю','Weekly salary','Salaire hebdomadaire','Salario semanal','Wochengehalt','Salário semanal'],
+  nations341:['Национальностей','Nationalities','Nationalités','Nacionalidades','Nationalitäten','Nacionalidades'],
+  payroll339:['Зарплаты за сезон','Season payroll','Salaires de la saison','Sueldos por temporada','Saisongehalt','Salários da temporada'],
+  seasonCalc339:['Калькулятор сезона','Season calculator','Calculateur de saison','Calculadora de temporada','Saisonrechner','Calculadora de temporada'],
+  playerEstimate329:['Примерная стоимость игрока','Estimated player value','Valeur estimée du joueur','Valor estimado del jugador','Geschätzter Spielerwert','Valor estimado do jogador'],
+  estimate328:['Оценка рынка','Market value','Valeur estimée','Valor de mercado','Marktwert','Valor de mercado'],
   compare:['Сравнение трансферов','Transfer comparison','Comparatif des transferts','Comparar traspasos','Transfervergleich','Comparar transferências'],
   current:['В этом сезоне','This season','Cette saison','Esta temporada','Diese Saison','Esta época'],
   avg:['Средняя цена','Average price','Prix moyen','Precio medio','Durchschnitt','Preço médio'],
@@ -195,7 +233,9 @@ Object.assign(dictionary,{
   low:['Минимум','Lowest','Minimum','Mínimo','Tiefstpreis','Mínimo'],
   sold:['Продажи похожих игроков','Similar players sold','Ventes de joueurs similaires','Ventas de jugadores similares','Verkäufe ähnlicher Spieler','Vendas de jogadores semelhantes'],
   rating:['Оценка','Rating','Note','Nota','Note','Nota'],
-  basis:['Та же позиция, ближайшие по навыкам и возрасту. Демонстрационные цены служат ориентиром.','Same position, closest skills and age. Demo prices are indicative.','Même poste, compétences et âge proches. Prix de démo indicatifs.','Misma posición, habilidades y edad similares. Precios de ejemplo orientativos.','Gleiche Position, ähnliche Fähigkeiten und ähnliches Alter. Unverbindliche Demopreise.','Mesma posição, habilidades e idade semelhantes. Preços de exemplo indicativos.']
+  noSales325:['Похожих продаж пока нет','No comparable sales yet','Aucune vente comparable','Sin ventas comparables','Keine vergleichbaren Verkäufe','Sem vendas semelhantes'],
+  retry325:['Повторить загрузку','Retry','Réessayer','Reintentar','Erneut laden','Tentar novamente'],
+  basis:['До 10 последних продаж с тем же основным навыком. Возраст ±2 года. Разница по навыкам в среднем до 2 баллов, по каждому — до 4.','Last 10 sales with the same top skill. Age ±2 years. Skill gap up to 2 on average and 4 per skill.','10 dernières ventes avec la même compétence principale. Âge ±2 ans. Écart moyen de 2 maximum, 4 par compétence.','Últimas 10 ventas con la misma habilidad principal. Edad ±2 años. Diferencia máxima de 2 de media y 4 por habilidad.','Letzte 10 Verkäufe mit gleicher Hauptfähigkeit. Alter ±2 Jahre. Differenz im Schnitt bis 2, je Fähigkeit bis 4.','Últimas 10 vendas com a mesma habilidade principal. Idade ±2 anos. Diferença máxima de 2 em média e 4 por habilidade.']
 })
 
 // Both tabs use the same simulated competitive fixtures. No friendly matches.
@@ -255,22 +295,36 @@ function matchLog(p){
    `<div class="game34" data-match="${data.schedule.matchIds[g.fixture]||''}"><span>${teams[g.club]}</span><b>${g.score}</b><span>${teams[g.opponent]||t(13)}</span><small>${'⚽'.repeat(g.scored)}${'👟'.repeat(g.assisted)}</small></div>`).join('')
 }
 // Historical demo purchases, independent of current listings and squad changes.
-const sales=players.map(p=>({...p,fee:p.total*54000,season:8,from:6,to:0}))
-function comparables(p){
-  const distance=q=>q.skills.reduce((d,s,i)=>d+Math.abs(s-p.skills[i]),0)
-    +Math.abs(p.total-q.total)*2+Math.abs(p.age-q.age)*12
-  return sales.filter(q=>q.id!==p.id&&roleGroup(p)===roleGroup(q))
-    .sort((a,b)=>distance(a)-distance(b)).slice(0,5)
+let comparison325=null
+async function loadComparison325(id){
+ const request=comparison325={id,owner:data.user}
+ careerTab=3
+ render()
+ try{
+  const response=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'similarSales',player:id})})
+  const result=await response.json()
+  if(!response.ok||!Array.isArray(result.sold))throw Error()
+  request.sold=result.sold
+ }catch{request.error=true}
+ if(comparison325===request&&page===11&&detailId===id&&careerTab===3&&data.user===request.owner)render()
+}
+function valuationRow328(p){
+ const params=new URLSearchParams({age:p.age,xp:p.xp||0,skills:p.skills.join(',')})
+ return row(tr('playerEstimate329'),priceT(TransferValue328.estimate(p)))+
+ `<button class="more" onclick="window.open('/economy.html#${params}','_blank','noopener')">${icon(20)} ${tr('calculator339')} ↗</button>`
 }
 function comparison(p){
-  const sold=comparables(p)
-  if(!sold.length)return row(t(52))
+ const result=comparison325
+ if(result?.id!==p.id||result.owner!==data.user||result.error)return `<button class="more" onclick="loadComparison325(${p.id})">${tr('retry325')}</button>`
+ const sold=result.sold
+ if(!sold)return row('…')
+ if(!sold.length)return `<div class="basis"><b>${tr('noSales325')}</b><small>${tr('basis')}</small></div>`
   const prices=sold.map(q=>q.fee)
-  const avg=prices.reduce((a,b)=>a+b,0)/prices.length
+  const avg=Math.round(prices.reduce((a,b)=>a+b,0)/prices.length)
   return `<div class="prices">${[Math.min(...prices),avg,Math.max(...prices)].map((v,i)=>
     `<div>${tr(['low','avg','high'][i])}<strong>${priceT(v)}</strong></div>`).join('')}</div>
     <div class="basis"><b>${tr('sold')} · ${sold.length}</b><small>${tr('basis')}</small></div>
-    ${sold.map(q=>row(`<div>${q.name}<small>${ageText(q.age)} · ${tr('total')} ${q.total}</small><small>${t(30)} ${season48(q.season)} · ${teams[q.from]} → ${teams[q.to]}</small></div>`,priceT(q.fee))).join('')}`
+    ${sold.map(q=>row(`<div>${esc(q.name)}<small>${ageText(q.age)} · ${tr('total')} ${q.total}</small><small>${date18(q.at)} · ${esc(q.from)} → ${esc(q.to)}</small></div>`,priceT(q.fee)+(q.estimate?`<small>${tr('estimate328')} · ${priceT(q.estimate)}</small>`:'') )).join('')}`
 }
 function career(p){
   const injuryCount=p.academy||p.gift||p.purchase?0:1+p.id%3
@@ -282,17 +336,17 @@ function career(p){
     case 0:body=statistics(fixtures(p));break
     case 1:body=matchLog(p);break
     case 2:
-      body=row(teams[6]+' → Northbridge FC<small>'+t(30)+' 1 · '+ageText(p.age)+'</small>',priceT(sales[p.id-1]?.fee??p.total*54000))
+      body=row(teams[6]+' → Northbridge FC<small>'+t(30)+' 1 · '+ageText(p.age)+'</small>',priceT((players[p.id-1]?.total??p.total)*54000))
         +row(teams[8]+' → '+teams[6]+'<small>'+t(30)+' 1 · '+ageText(p.age-2)+'</small>',priceT(p.total*32800))
       break
-    case 3:body=comparison(p);break
+    case 3:body=valuationRow328(p)+comparison(p);break
     case 4:
       const records=medicalHistory21(p.id)
       body=row(tr("injuries"),injuryCount+records.length)+records.map(r=>row(tr('demoGame')+' · '+date18(r.at)+'<small>'+tr('return21')+' · '+date18(r.until,true)+'</small>',hours21(r.hours)+'<small>'+(r.until<=gameNow293()?tr('healed21'):tr('left21')+' · '+hours21(Math.ceil((r.until-gameNow293())/3600000)))+'</small>')).join('')
       for(let i=0;i<injuryCount;i++)body+=row(tr(['ankle','knee','thigh'][i])+'<small>'+ageText(p.age-i-1)+'</small>',[3,1,6][i]+' '+tr('week'))
   }
-  return `<div class="career"><h2>${icon(12)}${tr('history')}<small>${p.gift||p.academy?'':tr('sample')}</small></h2>
-    <div class="tabs">${tabs.map((v,i)=>`<button class="${careerTab===i?'current':''}" onclick="careerTab=${i};render()">${v}</button>`).join('')}</div>${body}</div>`
+  return `<div class="career"><h2>${icon(12)}${tr('history')}<small>${careerTab===3||p.gift||p.academy?'':tr('sample')}</small></h2>
+    <div class="tabs">${tabs.map((v,i)=>`<button class="${careerTab===i?'current':''}" onclick="${i===3?`loadComparison325(${p.id})`:`careerTab=${i};render()`}">${v}</button>`).join('')}</div>${body}</div>`
 }
 
 const specialtyIcons=[

@@ -156,7 +156,7 @@ function launchDemo(index=0,scheduled=null){
    const host=((previous?.host??Math.floor(Math.random()*hosts20.length))+1+randomFor(started)(hosts20.length-1))%hosts20.length
    if(previous)results31(assignment31(previous),previous)
    const crew=live?.crew||(scheduled?Officials.assignment('GB',1,8,started>>>0):assign31())
-   game={fixture:scheduled?.fixture,key:scheduled?.key,crew,owner:data.user,index,host,weather,temp,started,sides,events:live?.events||MatchEngine.simulate(sides,scheduled?started+7200000+(scheduled.cup?0:data.schedule.group||0):started,crew,{cup:!!scheduled?.cup}),capacity,stadium:pair[0].id===0?data.club.stadium||'Northbridge Arena':pair[0].name+' Arena',crowd:attendanceFor({started,capacity}).crowd}
+   game={ownSide343:live?(pair.some(c=>c.id===0)?0:-1):pair.findIndex(c=>c.id===0),fixture:scheduled?.fixture,key:scheduled?.key,crew,owner:data.user,index,host,weather,temp,started,sides,events:live?.events||MatchEngine.simulate(sides,scheduled?started+7200000+(scheduled.cup?0:data.schedule.group||0):started,crew,{cup:!!scheduled?.cup}),capacity,stadium:pair[0].id===0?data.club.stadium||'Northbridge Arena':pair[0].name+' Arena',crowd:attendanceFor({started,capacity}).crowd}
    if(live?.venue){
      const {capacity,crowd,stadium}=live.venue
      Object.assign(game,{venue:live.venue,capacity,crowd,stadium})

@@ -16,8 +16,10 @@ label:has(t-coin){justify-content:flex-start}label t-coin{margin-left:auto}#trip
 <section><h2>03　Контракты на сезон</h2><div id="staff"></div><div id="fees"></div>
 <p>Тренер = 100 000 × уровень² + 25 000 × лидерство². Каждый специалист = 50 000 × уровень². Нулевой уровень означает свободное место. Максимум три специалиста помимо тренера.</p><p>Модель предполагает оплату штаба при подписании, зарплат игроков — за 17 недель равными частями. Уже оплаченные контракты повторно не учитывайте.</p></section>
 <section><h2>04　Оценка игрока</h2><div id="player"></div><div id="value"></div><button id="apply">Применить +1</button><button id="resetPlayer">Сбросить повышения</button>
-<small>Каждое повышение любого навыка на один уровень добавляет 10% к текущей оценке. Предел навыка — 25.</small>
-<details><summary>Формула и ограничения</summary><p>Для навыка x вклад F(x) = 4 000 × x² + 100 × x⁴. Основной навык учитывается полностью, каждый из шести остальных — на 10% при начальной оценке. Начальная оценка = 40 000 + сумма вкладов × коэффициент возраста.</p><p>До 20 лет включительно каждый год молодости до 20 добавляет 5%. С 21 года коэффициент равен 0,94 в степени (возраст − 20), минимум 0,20. Форма и травмы в базовую оценку не входят. Ставки определяют фактическую цену.</p></details></section></main>
+<small>Защита и полузащита приняты за единицу. При повышении пересчитывается вклад выбранного навыка. Предел навыка — 25.</small>
+<details><summary>Формула и ограничения</summary><p>Для навыка x вклад F(x) = 4 000 × x² + 100 × x⁴. Вратарь, защита, полузащита и нападение складываются полностью. Каждый из этих навыков выше нуля даёт (40 000 + F(x) × коэффициент возраста) × коэффициент навыка. Фланг и пас добавляют по 85%, стандарты — 75% от F(x) с учётом возраста и своего коэффициента. Минимальная цена игрока — 50 000.</p><p>Зарплата за неделю не зависит от возраста. К 50 000 прибавляется сумма по всем семи навыкам. Для каждого берётся 1 000 × уровень² × коэффициент навыка × доля вклада, как в трансферной оценке. Каждый балл опыта добавляет 3% к этой сумме, максимум 75%. Результат делится на два и округляется до целого. За сезон учитывается 17 недель.</p><p>При расчёте трансферной цены до 20 лет включительно каждый год молодости до 20 добавляет 5%. С 21 года коэффициент равен 0,94 в степени (возраст − 20), минимум 0,20. Форма и травмы в базовую оценку не входят. Ставки определяют фактическую цену.</p></details><details><summary>Сравнение на 25-м уровне</summary><p>Возраст 20 лет, остальные навыки равны нулю.</p><div id="maxValues"></div></details></section></main>
+<script src="/progression.js?v=341"></script>
+<script src="/transferValue328.js?v=340"></script>
 <script>
 const el=id=>document.getElementById(id),count=x=>Math.round(x).toLocaleString('ru-RU'),fmt=x=>'<t-cash>'+count(x)+coinT+'</t-cash>',num=id=>+el(id).value
 const table=rows=>'<table>'+rows.map(([k,v])=>'<tr><td>'+k+'</td><td>'+v+'</td></tr>').join('')+'</table>'
@@ -48,9 +50,11 @@ const jobs=['Помощник','Врач','Физподготовка','Псих
 jobs.forEach((j,i)=>field('staff','j'+i,j,0,0,5,['Нет',1,2,3,4,5]))
 const skills=['Вратарь','Защита','Полузащита','Нападение','Фланг','Пас','Стандарты']
 field('player','age','Возраст',20,15,50)
-field('player','main','Основной навык',3,0,6,skills.slice(0,4))
-skills.forEach((s,i)=>field('player','s'+i,s,[0,2,4,8,3,4,2][i],0,25))
+field('player','xp','Опыт для зарплаты',0,0,25)
+el('xp').step='any'
+skills.forEach((s,i)=>field('player','s'+i,s+' · '+['×5','×1','×1','×1,7','×1,3','÷1,8','÷2'][i],[0,2,4,8,3,4,2][i],0,25))
 field('player','raise','Повысить на 1',3,0,6,skills)
+el('maxValues').innerHTML=table(skills.map((s,i)=>[s,fmt(TransferValue328.estimate({age:20,skills:Array(7).fill(0).with(i,25)}))]))
 const upgrades=skills.map(()=>0)
 function resetUpgrades(){
  upgrades.fill(0)
@@ -83,17 +87,32 @@ function render(){
  const invalid=staff.filter(Boolean).length>3
  el('fees').innerHTML=table([['Главный тренер',fmt(coach)],...jobs.map((j,i)=>[j,fmt(staff[i])]),['Весь штаб',fmt(total)]])
  el('results').innerHTML=invalid?'<p class="bad">Выберите до трёх специалистов.</p>':table([['Спонсор в неделю',fmt(weekly)],['Спонсор за сезон',fmt(weekly*17)],['Зрители за матч',count(crowd)+' · '+(100*crowd/cap).toFixed(1)+'%'],['Билеты за сезон',fmt(15*gross)],['Стадион после расходов',fmt(gate)],['Академия за сезон',fmt(academy)],['Штаб за сезон',fmt(total)],['Остаток сразу после найма',fmt(num('cash')-total)]])+'<div class="cols">'+metric('Прибыль за сезон',net)+metric('Итоговый баланс',end)+'</div><small>'+(num('cash')-total<0?'До первой выплаты не хватает денег на штаб. ':'')+(net<0?'Расходы превышают доходы. ':'')+'Прогноз не учитывает даты прочих операций и достижение порога банкротства внутри сезона.</small>'
- const F=x=>4000*x*x+100*x**4,age=num('age'),k=age<=20?1+.05*(20-age):Math.max(.2,.94**(age-20)),w=i=>num('main')===i?1:.1
- const initial=Math.round(40000+k*skills.reduce((s,_,i)=>s+w(i)*F(num('s'+i)),0)),i=num('raise'),x=num('s'+i)+upgrades[i]
- let val=initial
- for(let j=0;j<upgrades.reduce((a,b)=>a+b,0);j++)val=Math.round(val*1.1)
- const next=Math.round(val*1.1)
+ const estimate=levels=>TransferValue328.estimate({age:num('age'),skills:levels})
+ const base=skills.map((_,j)=>num('s'+j)),levels=base.map((n,j)=>n+upgrades[j])
+ const initial=estimate(base),val=estimate(levels),i=num('raise'),x=levels[i]
+ const next=x<25?estimate(levels.with(i,x+1)):val
  el('apply').disabled=x>=25
  el('resetPlayer').disabled=!upgrades.some(Boolean)
  el('apply').textContent=skills[i]+' · '+(x<25?x+' → '+(x+1):'Максимум')
- el('value').innerHTML=table([['Базовая оценка',fmt(initial)],...upgrades.flatMap((u,j)=>u?[[skills[j],num('s'+j)+' → '+(num('s'+j)+u)]]:[]),['Сейчас',fmt(val)],...(x<25?[[x+' → '+(x+1),fmt(next)],['Прибавка','+'+fmt(next-val)]]:[['Навык','Максимум']])])
+ const parts=TransferValue328.contributions({age:num('age'),skills:levels})
+ const wage=n=>playerSalary({skills:n?levels.with(i,x+1):levels,xp:num('xp')})
+ el('value').innerHTML=table([...parts.map((v,j)=>[skills[j]+' · '+levels[j]+(j<4?'':' ('+TransferValue328.weights[j]*100+'%)'),fmt(v)]),['Зарплата в неделю',fmt(wage(0))],['За 17 недель',fmt(wage(0)*17)],['Базовая оценка',fmt(initial)],...upgrades.flatMap((u,j)=>u?[[skills[j],num('s'+j)+' → '+(num('s'+j)+u)]]:[]),['Трансферная стоимость',fmt(val)],...(x<25?[[x+' → '+(x+1),fmt(next)],['Изменение цены',(next>=val?'+':'−')+fmt(Math.abs(next-val))],['В неделю после +1',fmt(wage(1))]]:[['Навык','Максимум']])])
 }
 document.addEventListener('input',()=>{if([...document.querySelectorAll('input')].every(i=>i.value!==''&&i.validity.valid))render()})
-document.addEventListener('change',e=>{const i=e.target;if(i.type==='number'){i.value=Math.max(+i.min,Math.min(+i.max,Math.round(+i.value)));render()}})
+document.addEventListener('change',e=>{const i=e.target;if(i.type==='number'){i.value=Math.max(+i.min,Math.min(+i.max,i.id==="xp"?+i.value:Math.round(+i.value)));render()}})
 preset(0)
+const supplied=new URLSearchParams(location.hash.slice(1))
+function prefill(id,value){
+ const input=el(id)
+ if(value!=null&&Number.isFinite(+value)&&+value>=+input.min&&+value<=+input.max)input.value=+value
+}
+prefill('pay',supplied.get('pay'))
+const imported=supplied.get('skills')?.split(',')
+if(imported?.length===7){
+ prefill('age',supplied.get('age'))
+ prefill('xp',supplied.get('xp'))
+ imported.forEach((value,i)=>prefill('s'+i,value))
+ el('player').closest('section').scrollIntoView()
+}
+render()
 </script></html>

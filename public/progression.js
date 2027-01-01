@@ -42,10 +42,10 @@ function basePlayer(id){
   const days=rand(102),temper=gift?rand(6):(id-1)%6
   return {id,role,age,days,temper,skills,total:skills.reduce((a,b)=>a+b,0),fitness:10,stamina:gift?18+rand(8):16+rand(10)}
 }
-function playerSalary(age,gains){
- const growingYears=Math.max(0,Math.min(age,30)-15)
- const decliningYears=Math.max(0,age-30)
- return Math.round(70000*1.15**growingYears*.90**decliningYears*1.02**gains)
+function playerSalary({skills,xp=0}){
+ const {factors,weights}=typeof module==='undefined'?TransferValue328:require('./transferValue328')
+ const base=skills.reduce((sum,x,i)=>sum+1000*x*x*factors[i]*weights[i],50000)
+ return Math.round(base*(100+3*Math.max(0,Math.min(25,xp)))/200)
 }
 function trainingHours(age,skill,intensity){
   return Math.ceil((48+skill*8+(age-18)*3)*100/intensity)

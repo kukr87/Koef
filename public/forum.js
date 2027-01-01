@@ -153,12 +153,12 @@ function forumPage(){
 const flagIcon140='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 22V4c6-6 10 5 16 0v11c-6 5-10-6-16 0"/></svg>'
 const reported139=new Set()
 const reportText139=[
- ['Пожаловаться','Причина жалобы (необязательно). Модераторы получат это сообщение и ваш ник.','Жалоба отправлена','Не удалось отправить жалобу'],
- ['Report','Optional reason. Moderators will see this message and your username.','Report sent','Report failed'],
- ['Signaler','Motif facultatif. Les modérateurs verront ce message et votre pseudo.','Signalement envoyé','Échec de l’envoi'],
- ['Denunciar','Motivo opcional. Los moderadores verán este mensaje y tu nombre.','Denuncia enviada','Error de envío'],
- ['Melden','Optionaler Grund. Moderatoren sehen diese Nachricht und deinen Namen.','Gemeldet','Fehler beim Melden'],
- ['Denunciar','Motivo opcional. Os moderadores verão esta mensagem e seu nome.','Denúncia enviada','Erro ao enviar']
+ ['Пожаловаться','Причина жалобы (необязательно). Администрация получит это сообщение и ваш ник.','Жалоба отправлена','Не удалось отправить жалобу'],
+ ['Report','Optional reason. The review team will see this message and your username.','Report sent','Report failed'],
+ ['Signaler','Motif facultatif. Le service de modération verra ce message et votre pseudo.','Signalement envoyé','Échec de l’envoi'],
+ ['Denunciar','Motivo opcional. El equipo de moderación verá este mensaje y tu nombre.','Denuncia enviada','Error de envío'],
+ ['Melden','Optionaler Grund. Das Team sieht diese Nachricht und deinen Namen.','Gemeldet','Fehler beim Melden'],
+ ['Denunciar','Motivo opcional. A equipe verá esta mensagem e seu nome.','Denúncia enviada','Erro ao enviar']
 ]
 const shoutingFace324=`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
  <circle cx="9.5" cy="12" r="8.5" fill="none"/>
