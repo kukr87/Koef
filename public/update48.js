@@ -12,27 +12,62 @@ function review48(game,e){
  const check=Justice.reviewTime(e)
  if(!check)return ''
  const time=gameNow293()-game.started-time32(game,e.minute)
- const start=['line','net'].includes(e.decision.kind)?3900:1750
- const end=check-(e.decision.kind==='box'&&e.type==='shot'?2400:0)
+ const start=['line','net'].includes(e.decision.kind)?4700:1750
+ const end=check
  if(time<start||time>=end)return ''
- const {face,r}=officialPortrait44(assignment31(game),0,'var48')
+ const crew=assignment31(game)
+ const video={...crew,index:(crew.index+1)%Officials.size(crew.tier),originTier:null}
+ const judge=(team,role,label,slot)=>{
+   const {face,r}=officialPortrait44(team,role,slot)
+   return `<div class="star41 official44">${face}<div class="name41"><small>${label}</small><strong>${esc(r.name)}</strong></div></div>`
+ }
  return `<div class="moment45 review48" style="--shirt:#906534;--offset:-${time-start}ms">
- <div class="star41 official44">${face}<div class="name41"><small>${tr('main27')}</small><strong>${esc(r.name)}</strong></div></div>
- <div class="monitor48"><b>VAR</b><span>${e.minute}′</span></div></div>`
+ <div class="monitor48"><b>VAR</b><span>${clockLabel47(e.minute)}′</span></div>
+ <div class="judges439">${judge(video,0,'VAR','video439')}${judge(crew,0,tr('main27'),'main439')}${judge(video,1,'AVAR','assistant439')}</div></div>`
 }
+function attack421(e,sides,resolved=true){
+ if(e.type!=='shot')return ''
+ const team=sides[e.side],players=team.players
+ const spec=e.creative?(players[e.provider]||players[e.id])?.specialty:null
+ const miss=resolved&&!GoalReplay.valid(e)
+ let label,art
+ if(e.setPiece===1){
+  label=terms('dead26')[1]
+  art='<path d="M5 24V6L19 10 5 15" fill="#ffbc48"/><path d="M2 21L5 24 24 20M11 23Q10 19 5 19"/>'
+ }else if(e.setPiece===0||e.setPiece===2){
+  label=terms('dead26')[e.setPiece]
+  art=`<path d="M4 15V6H24V15"/><path stroke-width="1" opacity=".6" d="M5 10H23M9 7V14M14 7V14M19 7V14M4 15H24"/><circle cx="14" cy="${e.setPiece===2?18:23}" r="2.7" fill="#ffcb50" stroke="#101e33" stroke-width="1"/>`
+ }else if(specialtyIcons[spec]){
+  label=terms('specialties')[spec]
+  art=`<path transform="translate(2 3)" stroke="#ffd474" d="${specialtyIcons[spec]}"/>`
+ }else{
+  label=terms('zoneLabels')[4+e.lane]
+  const arrow=["M18 5H4M8 1L4 5 8 9","M12 11V1M7 6L12 1 17 6","M4 5H18M14 1L18 5 14 9"][e.lane]
+  art=`<g transform="translate(13.5 17) scale(1.02) translate(-12 -16)"><circle cx="12" cy="16" r="10" fill="white" stroke-width="1"/>
+   <path fill="#152640" stroke="none" d="M8 14L12 11 16 14 15 19H9ZM9 7H15L12 9ZM2 13L6 12 4 17ZM22 13L18 12 20 17ZM5 23L8 21 10 26ZM19 23L16 21 14 26Z"/></g>
+   <path d="${arrow}" stroke="#0a2137" stroke-width="6"/>
+   <path d="${arrow}" stroke="#57efdf" stroke-width="3"/>`
+ }
+ const title=esc(team.name+' · '+label+(resolved?' · '+(miss?tr('miss421'):tr('goals')):''))
+ const cross=miss?'<circle cx="25" cy="4" r="5.5" fill="#ce3147" stroke-width="1"/><path d="M23 2L27 6M27 2L23 6"/>':''
+ const svg=`<svg class="attack421" viewBox="0 -2 31 30" role="img" aria-label="${title}" fill="none" stroke="white" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><title>${title}</title><circle cx="14" cy="15" r="12.5" fill="#112540" stroke="${resolved&&!miss?'#ffcf60':'#7596b5'}" stroke-width="1"/>${art}${cross}</svg>`
+ return {svg,title}
+}
+dictionary.miss421=['Без гола','No goal','Pas de but','Sin gol','Kein Tor','Sem gol']
 function goalTrack420(view,max,end){
  const lanes=[]
- const goals=view.log.filter(e=>e.minute<=max&&GoalReplay.valid(e))
- const marks=goals.map(e=>{
+ const shots=view.log.filter(e=>e.minute<=max&&e.type==='shot')
+ const marks=shots.map(e=>{
   const pct=100*e.minute/(max||1)
   let lane=lanes.findIndex(last=>pct-last>=15)
   if(lane<0)lane=lanes.length
   lanes[lane]=pct
   const minute=stamp48(e.minute,end)
-  const caption=minute+' · '+e.score.join(' : ')
-  return `<button type="button" class="goal420" style="left:${pct}%;--lane:${lane}" data-minute="${e.minute}" onclick="jump420(this)" title="${caption}" aria-label="${tr('goals')} ${caption}"><small>${minute}</small><span>⚽</span></button>`
+  const {svg,title}=attack421(e,view.sides)
+  const caption=minute+' · '+title+' · '+e.score.join(' : ')
+  return `<button type="button" class="goal420" style="left:${pct}%;--lane:${lane}" data-minute="${e.minute}" onclick="jump420(this)" title="${caption}" aria-label="${caption}"><small>${minute}</small>${svg}</button>`
  }).join('')
- return `<span class="marks420" style="height:${lanes.length*36}px">${marks}</span>`
+ return `<span class="marks420" style="height:${lanes.length*44}px">${marks}</span>`
 }
 function jump420(button){
  const input=button.closest('.timeline48').querySelector('input')

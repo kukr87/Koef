@@ -49,7 +49,7 @@ function sharedPitch(sides,stats=null,slot='live',stadium=null,highlight=''){
      const style=`style="grid-row:${row}"`
      const p=team.players[team.lineup[i]]
      const sentOff=team.dismissed?.includes(p.id)
-     const pick=page===22&&['live','friendly'].includes(slot)?`role="button" tabindex="0" data-live343="${slot}" data-team="${side}" data-player="${p.id}"`:''
+     const pick=slot==='final'||page===22&&['live','friendly'].includes(slot)?`role="button" tabindex="0" data-live343="${slot}" data-team="${side}" data-player="${p.id}"`:''
      const arrow=!sentOff&&team.moves[i]
      return `<div class="groundPlayer${sentOff?' sent228':''}" ${pick} ${style} title="${p.name} · ${position(p)}"><div>${pitchPortrait228(p,team,line,side===1?!sides[0].awayKit:sides[1].awayKit===false,slot+side)}${arrow?'<em>'+['',side?'←':'→',side?'→':'←',side?'↓':'↑',side?'↑':'↓'][arrow]+'</em>':''}</div><span>${p.name.split(' ').at(-1)}</span>${stats?`<small>★ ${stats[side].stars[i].toFixed(1)}</small>`:''}</div>`
    }).join('')}</div>`).join('')}</div>`
@@ -117,5 +117,5 @@ function archiveSummary(){
    const time=new Date(g.started).toLocaleString(locale(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
    return option16(g.started,g.sides.map(s=>s.name).join(' – ')+' · '+time+' · '+g.events.at(-1).score.join(' : '),game.started)
  }).join('')
- return `<article class="archivedGame" data-latest="${demoArchive()[0].started}"><div class="tools"><b>${tr('pastDemos')}</b><select onchange="selectedReport=Number(this.value);render()">${options}</select></div>${liveScore16(view,90)}${sharedPitch(view.sides,view.stats,'past')}${changes20(view)}${lineReport(view.sides,view)}<div class="log16">${view.log.map(e=>event27(e,view.sides)).join('')}</div></article>`
+ return `<article class="archivedGame" data-latest="${demoArchive()[0].started}"><div class="tools"><b>${tr('pastDemos')}</b><select onchange="selectedReport=Number(this.value);render()">${options}</select></div>${button440('archivedReport()')}${liveScore16(view,90)}${sharedPitch(view.sides,view.stats,'past')}${changes20(view)}${lineReport(view.sides,view)}<div class="log16">${view.log.map(e=>event27(e,view.sides)).join('')}</div></article>`
 }

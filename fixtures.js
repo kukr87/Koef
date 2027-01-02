@@ -65,6 +65,15 @@ function awayColor(db,name,at){
  const kit=JSON.parse(row.colors)
  return (kit?.colors||kit)?.[2]||fallback
 }
+// Appearance timestamps are final whistles for both official and friendly games.
+function weeklyMinutes(records,finish){
+ const minutes={}
+ for(const g of records){
+  if(!g?.lineup||g.at>=finish||g.at<finish-week)continue
+  for(const [id,n] of require('./public/drills').trainingMinutes([g],6,true))minutes[id]=(minutes[id]||0)+n
+ }
+ return minutes
+}
 function lineup(db,name,at,fixture='friendly-'+at,excluded=[]){
  const team=require('./auction').readTeam(db,name,at)
  const nations344=require("./nationality").matchNations(db,name)
@@ -79,13 +88,17 @@ function lineup(db,name,at,fixture='friendly-'+at,excluded=[]){
  if(fixture!=='public-rating'&&!contracts.some(c=>c.job===5))return null
  const staff=require('./contracts').levels(contracts)
  const type=fixture.split('-')[0]
+ require('./suspensions').restore(db,name,state)
  require('./pyramid').previousLeague(db,name,at,state)
- const recent=db.prepare("SELECT 1 FROM sqlite_master WHERE name='friendlies'").get()&&db.prepare('SELECT host,result FROM friendlies WHERE status=1 AND (host=? OR guest=?) AND result IS NOT NULL AND at<=? ORDER BY at DESC LIMIT 1').get(name,name,at-duration)
- const previous=recent?JSON.parse(recent.result)[recent.host===name?0:1]:null
+ const friendlies=db.prepare("SELECT 1 FROM sqlite_master WHERE name='friendlies'").get()?
+   db.prepare('SELECT host,result FROM friendlies WHERE status=1 AND (host=? OR guest=?) AND result IS NOT NULL AND at<=? ORDER BY at DESC LIMIT 7').all(name,name,at-duration)
+    .map(g=>JSON.parse(g.result)[g.host===name?0:1]).filter(Boolean):[]
+ const previous=friendlies[0]
+ const weekMinutes=weeklyMinutes([...Object.values(state.appearances||{}),...friendlies],at+duration)
  const plan=require('./selection')([...team.keys()],id=>players[id],state,type,order,at,[previous],excluded)
  if(!plan.lineup.every(Boolean))return null
  const place=db.prepare("SELECT 1 FROM sqlite_master WHERE name='clubCity'").get()&&db.prepare('SELECT city,country FROM clubCity WHERE owner=?').get(name)
- return {...place,coachTemper:contracts.find(c=>c.job===5)?.temper??engine.coachTemper(name),homeColor:homeColor(db,name,at),awayColor:awayColor(db,name,at),players,moves:Array(11).fill(0),experience:state.experience?.[plan.formation]||0,spirit:Math.min(10,(state.spirit||5)+require("./public/drills").spiritGain[staff[0]]),assistant:staff[2],tactic:0,effort:0,...plan,doctor:staff[1]}
+ return {...place,weekMinutes,coachTemper:contracts.find(c=>c.job===5)?.temper??engine.coachTemper(name),homeColor:homeColor(db,name,at),awayColor:awayColor(db,name,at),players,moves:Array(11).fill(0),experience:state.experience?.[plan.formation]||0,spirit:Math.min(10,(state.spirit||5)+require("./public/drills").spiritGain[staff[0]]),assistant:staff[2],tactic:0,effort:0,...plan,doctor:staff[1]}
 }
 function settle(db,now){
  for(const game of db.prepare('SELECT * FROM friendlies WHERE status=1 AND result IS NULL AND at<=?').all(now)){
@@ -173,7 +186,7 @@ function manage(db,user,request,now,bot){
  }
  return {...cal,dates,games,queues,queue:queues[0],orderable:orderWindow(db,user,now,cal)}
 }
-module.exports={orderWindow,freeSlot,homeColor,awayColor,lineup,zoneOf,setup,manage,settle,calendar,week,season,duration}
+module.exports={weeklyMinutes,orderWindow,freeSlot,homeColor,awayColor,lineup,zoneOf,setup,manage,settle,calendar,week,season,duration}
 
 // Only qualified fixtures count toward the three upcoming matches.
 function orderWindow(db,user,now,cal,starts={}){

@@ -246,10 +246,49 @@ const MatchEngine=(()=>{
    for(const [id,start] of on)minutes[id]=until-start
    return minutes
  }
- function injuryRisk(minutes,doctor=0,assistant=0){
-   // One randomly sampled team and position per match. A full prior game
-   // adds 20% relative risk. Cap fatigue at three games in a rolling week.
-   return (1+Math.min(270,minutes)/450)*(1-.05*doctor)*(1+[0,.03,.05,.07,.10,.12][assistant])/3
+ function injuryWindow(event,end,finish){
+   const from=finish-7200000+Math.round(7200000*scheduledFraction(event.minute,end))
+   return {id:event.out,from,until:from+event.recoveryHours*3600000}
+ }
+ function activeInjuries(records,at,live,incoming){
+   const active=new Map()
+   function add(id,until){
+     if(until>at)active.set(id,Math.max(active.get(id)||0,until))
+   }
+   for(const game of Object.values(records||{})){
+     if(!game)continue
+     for(const r of game.injuries||[])if((r.from??game.at)<=at)add(r.id,r.until)
+   }
+   for(const p of Object.values(incoming||{}))if(p?.injuryUntil)add(p.id,p.injuryUntil)
+   for(const e of live?.events||[]){
+     if(e.type!=='injury'||e.side!==0)continue
+     const r=injuryWindow(e,live.events.at(-1).minute,live.at)
+     if(r.from<=at)add(r.id,r.until)
+   }
+   return active
+ }
+ // Relative to a rested 23-year-old. Each full match adds 20% before medical care.
+ function injuryRisk(minutes=0,doctor=0,assistant=0,age=23){
+   const ageFactor=1+.025*(Math.min(45,Math.max(15,age))-23)
+   return (1+Math.min(270,minutes)/450)*(1-.05*doctor)*(1+[0,.03,.05,.07,.10,.12][assistant])*ageFactor
+ }
+ function playerRisk(t,id){
+   return injuryRisk(t.weekMinutes?.[id],t.doctor,t.assistant,t.players[id].age)/(t.bot?botInjuryFactor:1)
+ }
+ function injuryCount(roll,factor=1){
+   // Cumulative thresholds, so better care can only reduce the count.
+   return roll<.001*factor?3:roll<.031*factor?2:roll<.081*factor?1:0
+ }
+ function injuryDuration(age=23,draw){
+   const years=Math.max(15,Math.min(45,age))-23
+   if(draw(10000)<5000-100*years)return {days:1+draw(6)}
+   // Double the requested weights to keep the half-percent step integral.
+   const weights=[10,8,6,4,2,1]
+   if(age>=38)weights.push(.5)
+   if(age>=40)weights.push(.25)
+   const adjusted=weights.map((w,i)=>w*Math.exp(.018*years*i))
+   let ticket=draw(1000000)/1000000*adjusted.reduce((a,b)=>a+b,0)
+   return {weeks:1+adjusted.findIndex(w=>(ticket-=w)<0)}
  }
  function recoveryHours(weeks,doctor=0){
    return Math.ceil(weeks*168*(100-5*doctor)/100)
@@ -397,12 +436,14 @@ const MatchEngine=(()=>{
    const refs=typeof module==='undefined'?Officials:require('./officials')
    const justice=typeof module==='undefined'?Justice:require('./justice')
    crew??=refs.assignment('GB',1,8,seed>>>0)
+   // Presentation has its own stream and never changes the result or discipline.
+   const commentary=random(Math.imul(seed^(seed>>>16),0x21f0aaad))
    const saves=random(Math.imul(seed^(seed>>>16),0x731ce39b)>>>0)
    const replay=random(Math.imul(seed^(seed>>>16),0x51cf74f1)>>>0)
    const video=random(Math.imul(seed,2246822519)+73)
    // Independent match-wide quota. A review is only used for an eligible incident.
    const schedule=random(Math.imul(seed^(seed>>>16),0x7feb352d)>>>0)
-   let remaining=schedule(100)<82?1+schedule(2):0
+   let remaining=justice.reviewCount(schedule(100))
    function review(d,minute){
      if(!d.checked)return d
      // Leave room for later disputed calls instead of always checking the first goal.
@@ -430,7 +471,7 @@ const MatchEngine=(()=>{
    // Reserve additional counterattacks before allocating normal chances within the cap.
    const quotas=teams.map(t=>t.tactic===2?counterQuota(counterLevel(t),seed):0)
    const budget=random(Math.imul(seed^(seed>>>16),0x6a09e667)>>>0)
-   const base=[10,11,11,12,12,13,13][budget(7)]
+   const base=[10,11,12,13,13,14,14][budget(7)]
    const count=Math.min(shotLimit,Math.max(base,specialTarget+setTarget+1)+quotas[0]+quotas[1])
    const free=count-quotas[0]-quotas[1]
    const standards=Math.min(free-1,setTarget)
@@ -472,10 +513,12 @@ const MatchEngine=(()=>{
    const disciplineRoll=random(Math.imul(seed^(seed>>>16),0x3c6ef373))
    const avoidsCard=t=>t.bot&&disciplineRoll(botCardFactor)!==0
    const medical=random(Math.imul(seed,2654435761))
-   const injury=2+medical(87)
+   const severity=random(Math.imul(seed^(seed>>>16),0x4a39b70d))
+   // Keep the original reserved stop so existing referee schedules stay deterministic.
+   const reservedStop=2+medical(87)
    // Reserve two extra incidents for fouls, VAR reversals and direct reds.
    let warningsLeft=yellowTarget(seed)
-   const blocked=new Set([35,45,46,70,injury,...teams.flatMap(t=>t.subs.map(s=>s.minute))])
+   const blocked=new Set([35,45,46,70,reservedStop,...teams.flatMap(t=>t.subs.map(s=>s.minute))])
    const stops=Array.from({length:85},(_,i)=>i+4).filter(m=>!blocked.has(m)&&!chances.includes(m)&&!chances.includes(m-1))
    const sanctions=new Set(Array.from({length:warningsLeft+2},()=>stops.splice(cards(stops.length),1)[0]))
    const conduct=touchline(teams,seed)
@@ -499,11 +542,23 @@ const MatchEngine=(()=>{
      const available=stops.filter(m=>!coachStops.has(m))
      for(let i=0;i<redsLeft;i++)sanctions.add(available.splice(cards(available.length),1)[0])
    }
-   const loads=teams.flatMap((t,side)=>t.lineup.map((id,slot)=>({side,slot,w:1+Math.min(270,t.weekMinutes?.[id]||0)/90})))
-   let ticket=medical(loads.reduce((n,p)=>n+p.w,0)*100)/100
-   const {side:hurtSide,slot:hurtSlot}=loads.find(p=>(ticket-=p.w)<0)||loads[0]
-   const riskRoll=medical(1000000)/1000000
    const used=[new Set(),new Set()]
+   const injuryMinutes=new Set()
+   if(!noInjuries){
+     const factor=teams.reduce((sum,t)=>sum+t.lineup.reduce((n,id)=>n+playerRisk(t,id),0),0)/22
+     const count=injuryCount(medical(1000000)/1000000,factor)
+     const freeMinutes=stops.filter(m=>!coachStops.has(m)&&!sanctions.has(m))
+     for(let n=0;n<count&&freeMinutes.length;n++)injuryMinutes.add(freeMinutes.splice(medical(freeMinutes.length),1)[0])
+   }
+   function injuryTarget(){
+     // Sample only current players who can be replaced at this minute.
+     const pool=teams.flatMap((t,side)=>{
+       if(used[side].size>=maxSubs||!t.bench.some(id=>id&&!used[side].has(id)))return []
+       return t.lineup.filter(id=>!t.dismissed?.includes(id)).map(id=>({side,id,weight:playerRisk(t,id)}))
+     })
+     let ticket=medical(1000000)/1000000*pool.reduce((n,p)=>n+p.weight,0)
+     return pool.find(p=>(ticket-=p.weight)<0)
+   }
    const record=(minute,type,fields={})=>events.push({minute,type,...fields,score:[...score]})
    // Round the cumulative live midfield share, including set pieces.
    // At parity a twelve-chance game can swing one chance either way.
@@ -515,6 +570,7 @@ const MatchEngine=(()=>{
      if(formationChanges[minute])teams.forEach((t,side)=>{
        if(t.experience<=2)record(minute,'confusion',{side,loss:formationChanges[minute],penalty:formationPenalty(minute)})
      })
+     const hurt=injuryMinutes.has(minute)?injuryTarget():null
      teams.forEach((t,side)=>{
        const available=id=>id&&!used[side].has(id)
        function change(out,id,reason){
@@ -526,14 +582,14 @@ const MatchEngine=(()=>{
          t.entered??={};t.entered[id]=minute
          const extra={}
          if(reason==='injury'){
-           extra.weeks=1+medical(6)
-           extra.recoveryHours=recoveryHours(extra.weeks,t.doctor)
+           Object.assign(extra,injuryDuration(t.players[out].age,severity))
+           extra.recoveryHours=recoveryHours(extra.weeks||extra.days/7,t.doctor)
            extra.priorMinutes=t.weekMinutes?.[out]||0
          }
          record(minute,reason,{side,out,id,i,...extra})
        }
-       if(!noInjuries&&minute===injury&&hurtSide===side&&riskRoll*(t.bot?botInjuryFactor:1)<injuryRisk(t.weekMinutes?.[t.lineup[hurtSlot]]||0,t.doctor,t.assistant)){
-         const i=hurtSlot,role=layout(t.formation,t.zones)[i].role
+       if(hurt?.side===side){
+         const i=t.lineup.indexOf(hurt.id),role=layout(t.formation,t.zones)[i].role
          const reserve=[t.bench[role],...t.bench].find(available)
          if(reserve)change(t.lineup[i],reserve,'injury')
        }
@@ -665,11 +721,45 @@ const MatchEngine=(()=>{
        if(offside&&pool?.finish)pool.refund()
        const goal=finish&&!offside
        if(goal)score[side]++
-       const variant=setPiece!=null&&!goal?0:rand(4)
+       // Keep the match random stream independent of the save/miss split.
+       const style=setPiece!=null&&!goal?0:rand(4)
+       const variant=goal||offside?style:saves(2)===0?0:1+saves(3)
        const clip=goal?{replayId:replay(100)}:!offside&&variant===0?{saveReplayId:saves(100)}:{}
-       record(minute,'shot',{...clip,...(minute>=90?{addedMinute:minute-89,addedTotal:late.added}:{}),side,id,line:positions[side][t.lineup.indexOf(id)].line,lane,decision,counter:counter&&setPiece===null,creative,blunder:error?.id,provider,setPiece,taker,goal,offside,variant,chance})
+       const callId=commentary(1000000)
+       if(creative&&provider===id&&t.players[provider].specialty===4)clip.header=true
+       if(setPiece==null&&!creative&&!offside){
+         const approach=['volley','drive','break'][callId%8]
+         if(approach)clip.approach=approach
+       }
+       if(goal&&callId%100<2)clip.nutmeg=true
+       if(!goal&&!offside&&variant!==0)clip.missReplayId=commentary(100)
+       record(minute,'shot',{...clip,callId,...(minute>=90?{addedMinute:minute-89,addedTotal:late.added}:{}),side,id,line:positions[side][t.lineup.indexOf(id)].line,lane,decision,counter:counter&&setPiece===null,creative,blunder:error?.id,provider,setPiece,taker,goal,offside,variant,chance})
      }
      if(minute===45)record(minute,'half')
+   }
+   // Confirm existing incidents first. Never change the score or award a
+   // second yellow to meet a review target.
+   const confirm=events.filter(e=>e.goal&&!e.decision||
+     !e.second&&e.decision?.kind==='tackle'&&!e.decision.checked&&e.decision.truth===e.decision.final)
+   while(remaining&&confirm.length){
+     const e=confirm.splice(schedule(confirm.length),1)[0]
+     e.decision={...(e.decision||{kind:'net',truth:'goal',initial:'goal',final:'goal',role:0,changed:false}),checked:true,monitor:false}
+     remaining--
+   }
+   // A contact in the box can be cleared by VAR without becoming a shot.
+   const open=remaining?stops.filter(m=>!events.some(e=>e.minute===m)):[]
+   while(remaining&&open.length){
+     const minute=open.splice(schedule(open.length),1)[0],side=schedule(2)
+     const index=events.findIndex(e=>e.minute>minute),at=index<0?events.length:index
+     const lineup=input[side].lineup.slice(),out=new Set()
+     for(const e of events.slice(0,at))if(e.side===side){
+       if(e.dismissed)out.add(e.id)
+       if(e.type==='sub'||e.type==='injury')lineup[e.i]=e.id
+     }
+     const id=lineup.slice().reverse().find(n=>!out.has(n))
+     events.splice(at,0,{minute,side,id,type:'foul',score:events[at-1].score.slice(),
+       decision:{kind:'box',role:0,truth:'play',initial:'play',final:'play',checked:true,changed:false,monitor:false}})
+     remaining--
    }
    record(90+late.added,'end',{added:late.added,upset:unlucky>=0&&score[unlucky]<score[1-unlucky]})
    if(cup&&score[0]===score[1])events.at(-1).shootout=shootout(teams,seed)
@@ -698,6 +788,6 @@ const MatchEngine=(()=>{
    if(finished)summary.stats.forEach((s,i)=>s.departed=departed[i])
    return {sides,log,score:log.at(-1).score,attempts,...summary}
  }
- return {maxSubs,venue,penaltyChance,shootout,conversion,coachTemper,touchline,upsetSide,finishingPool,yellowTarget,specialtyPool,xpChance,moodAfter,experienceGain,scheduledFraction,weatherAt,temperatureAt,setWeather,matchSkills,redLimit,stoppage,counterLevel,tacticLevel,centerPercent,directionBonus,counterQuota,preMatchStars,playerStars,midfield,standard,rival,playedMinutes,injuryRisk,recoveryHours,layout,valid,rate,preview,simulate,atMinute,share}
+ return {maxSubs,venue,penaltyChance,shootout,conversion,coachTemper,touchline,upsetSide,finishingPool,yellowTarget,specialtyPool,xpChance,moodAfter,experienceGain,scheduledFraction,weatherAt,temperatureAt,setWeather,matchSkills,redLimit,stoppage,counterLevel,tacticLevel,centerPercent,directionBonus,counterQuota,preMatchStars,playerStars,midfield,standard,rival,playedMinutes,injuryWindow,activeInjuries,injuryRisk,injuryCount,injuryDuration,recoveryHours,layout,valid,rate,preview,simulate,atMinute,share}
 })()
 if(typeof module!=='undefined')module.exports=MatchEngine

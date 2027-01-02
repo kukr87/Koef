@@ -54,6 +54,14 @@ const Justice=(()=>{
    }
    return {yellow,red,offside,grades,cases,checks,changed}
  }
+ function reviewCount(percentile){
+   return percentile<10?0:percentile<62?1:percentile<92?2:percentile<97?3:4
+ }
+ const injuryLead=1400, reveal=3600
+ function shotResultTime(e){
+   const review=reviewTime(e)
+   return e.decision?.kind==='box'&&review?review+1400+reveal:Math.max(review,reveal)
+ }
  function reviewTime(e){
    const d=e?.decision
    if(!d?.checked)return 0
@@ -66,14 +74,15 @@ const Justice=(()=>{
    let extra=0
    const end=game.events.at(-1).minute
    const times=Array(end+1).fill(0)
-   // A goal needs the call (3150 + 1500), net replay and scorer card.
    const replay=typeof module==='undefined'?GoalReplay:require('./goalReplay')
-   const saveTime=3150+1500+replay.duration
-   const goalTime=saveTime+3200
-   for(const e of game.events)times[e.minute]+=reviewTime(e)+(e.goal?goalTime:replay.isSave(e)?saveTime:e.type==='coachCard'?5700:e.type==='card'?3500:e.type==='injury'?3200:0)
+   for(const e of game.events){
+     if(e.type==='shot'){
+       times[e.minute]+=Math.max(shotResultTime(e),reviewTime(e)+reveal)+1500+(replay.eligible(e)?replay.duration:0)+(e.goal?3200:0)
+     }else times[e.minute]+=reviewTime(e)+(e.type==='coachCard'?5700:e.type==='card'?3500:e.type==='injury'?injuryLead+3200:e.decision?1500:0)
+   }
    const step=(300000-times.reduce((s,n)=>s+n,0))/end
    return times.map((n,i)=>{const t=step*i+extra;extra+=n;return i===end?300000:t})
  }
- return {decide,inspect,reviewTime,clock}
+ return {injuryLead,decide,inspect,reviewCount,reviewTime,reveal,shotResultTime,clock}
 })()
 if(typeof module!=='undefined')module.exports=Justice

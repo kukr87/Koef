@@ -37,6 +37,7 @@ function restart(db,number,revision,now,wall=Date.now()){
   for(const year of Object.keys(s.eliminated||{}))if(+year>=number)delete s.eliminated[year]
   delete s.live
   s.bans={league:[],cup:[]}
+  s.cards436={}
   s.lastFixture=now
   save.run(JSON.stringify(s),owner)
  }

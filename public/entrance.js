@@ -1,7 +1,7 @@
 // Use the broadcast clock so reopening a match resumes the current line.
 const flightMs248=10000, welcomeMs41=4000, lineMs41=4000, entranceMs41=flightMs248+welcomeMs41+10*lineMs41
 function entrance41(game,now=gameNow293()){
- const whistle=game.started+(game.key?entranceMs41:0)
+ const whistle=game.started+(game.key&&!game.replaying?entranceMs41:0)
  const remaining=whistle-now
  if(remaining<=0)return null
  const index=10-Math.ceil(remaining/lineMs41)
@@ -104,11 +104,11 @@ function priorGoals45(game,side,p){
  if(!seasonTally45.has(game))seasonTally45.set(game,new Map())
  const cache=seasonTally45.get(game)
  if(!cache.has(side.name)){
-   const tally=club>0?leagueGoals45(club,leagueData(8),game.started).tally:{}
+   const tally=club>0?leagueGoals45(club,leagueData(8),game.originalStart??game.started).tally:{}
    const seeds=nationalSeeds().map((c,i)=>({...c,seed:i+1,mine:c.id===0}))
    for(const [i,round] of cupRounds29(seeds,false).entries()){
      const at=data.schedule.tuesdays[6+i].at
-     if(at>=game.started)break
+     if(at>=(game.originalStart??game.started))break
      const g=round.find(m=>m.score&&(m.a.name===side.name||m.b.name===side.name))
      if(!g)continue
      const team=Number(g.b.name===side.name)
@@ -159,7 +159,7 @@ function highlight45(game,log){
      <rect x="28" y="28" width="28" height="28" rx="5" fill="#fff1df"/>
      <path stroke="#d04936" stroke-width="5" d="M42 33v18M33 42h18"/>
      <path stroke="#af6648" stroke-linecap="round" stroke-width="4" d="M12 38h0m8 0h0m-8 8h0m8 0h0M64 38h0m8 0h0m-8 8h0m8 0h0"/></g></svg>
-     <b>${e.weeks} ${tr('week')}</b></div></div></div>`
+     <b>${e.recoveryHours?hours21(e.recoveryHours):e.weeks+' '+tr('week')}</b></div></div></div>`
  }
  if(e.type==='coachCard'){
    const head=headCoach45(side.name)

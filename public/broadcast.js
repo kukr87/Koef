@@ -21,7 +21,7 @@ function finished47(game){return minute16(game)>=fullTime47(game)}
 function afterWhistle47(game){return gameNow293()-game.started-time32(game,fullTime47(game))}
 function clockLabel47(m){return m<90?m:'90+'+(m-89)}
 function time32(game,m){
- if(game.key||game.end)return MatchEngine.scheduledFraction(m,game.end??fullTime47(game))*7200000
+ if(!game.replaying&&(game.key||game.end))return MatchEngine.scheduledFraction(m,game.end??fullTime47(game))*7200000
  if(!clocks32.has(game))clocks32.set(game,Justice.clock(game))
  return clocks32.get(game)[m]
 }
@@ -45,7 +45,13 @@ function reaction74(game,log,now=gameNow293()){
   else if(e.type==='injury')kind='hurt74'
   else if(e.type==='coachCard'&&e.second||e.type==='card'&&e.dismissed)kind='shake74'
   else continue
-  const delay=game.started+time32(game,e.minute)+revealDelay45(game,e)-now
+  const start=game.started+time32(game,e.minute)
+  if(kind==='hurt74'){
+    if(now>=start+Justice.injuryLead)break
+    if(now>=start)return {kind,delay:start-now}
+    continue
+  }
+  const delay=start+revealDelay45(game,e)-now
   if(delay<=-3200)break
   if(delay<=0)return {kind,delay}
  }
@@ -54,6 +60,22 @@ function reaction74(game,log,now=gameNow293()){
 function voice16(reaction,look){
  const headphones=`<g stroke="#0c172a" stroke-width="7" fill="none"><path d="M-56 80V62C-56 -14 56 -14 56 62V80"/><rect x="-64" y="63" width="16" height="39" rx="7" fill="#4c6685"/><rect x="48" y="63" width="16" height="39" rx="7" fill="#4c6685"/></g>`
  const color=portraitSkin74[look[0]],suit=['#1a2e54','#185dcc','#364449','#753149','#84704b'][look[10]]
+ if(reaction.kind==='hurt74'){
+  const strike=`<g stroke="#101c33" stroke-width="4" stroke-linejoin="round">
+   <path fill="${suit}" d="M82 139Q126 138 150 158L193 179Q217 201 185 220L112 215Z"/>
+   <g class="strike438">
+    <path fill="${suit}" d="M193 161Q224 182 198 204L146 220L134 174Z"/>
+    <path fill="#ffffff28" stroke="none" d="M143 179L195 165L183 174L146 187Z"/>
+    <path fill="#edf5ff" d="M145 174L157 217L144 221L132 179Z"/>
+    <g fill="${color}" stroke="#46232a" stroke-width="3">
+     <path d="M144 211Q135 225 119 224L100 224Q89 223 92 213Q86 208 91 201Q85 195 91 188Q89 178 100 176L122 170Q133 170 139 182Z"/>
+     <path d="M91 188L109 185M91 201L108 198M92 213L109 211M135 180Q116 166 103 181Q102 192 120 186L130 195" fill="none" stroke-linecap="round"/>
+    </g>
+   </g>
+   <path class="impact438" d="M96 221L80 213M102 210L92 193M146 220L164 211" stroke="#ffd373" stroke-width="5" stroke-linecap="round"/>
+  </g>`
+  return studioArt(reaction,look,headphones,strike)
+ }
  const palm=reaction.kind==='goal74'?
   `<path d="M-15 2L-25-24Q-27-35-20-42L-12-47Q-7-51-2-47Q5-51 9-45Q19-46 21-35L22-16L14 3Z"/>
    <path d="M-13-45L-11-32M-2-46L0-33M9-44L10-32M20-29Q3-35-5-27Q-7-20 8-20L13-14" fill="none" stroke="#54282e" opacity=".7"/>`:
@@ -70,13 +92,14 @@ function voice16(reaction,look){
  return studioArt(reaction,look,headphones,hand)
 }
 function shotText24(event,team){
+ if(lang===0)return MatchCall433.shot(event,team,GoalReplay)
  const {variant,goal,counter,creative,lane,offside}=event
  const word=terms('whistles'),player=team.players[event.id]
  const provider=team.players[event.provider]||player
  const setup=[team.name,event.setPiece!=null?terms('dead26')[event.setPiece]:terms('zoneLabels')[4+lane],counter?word[6]:'',creative?word[7]+' · '+terms('specialties')[provider.specialty]+(provider===player?'':' · '+provider.name):''].filter(Boolean)
  const heading=creative&&provider.specialty===4
  const extra=event.blunder?tr('blunder48')+' ':heading?(event.minute%2?terms('dead26')[1]:terms('dead26')[0])+' · '+terms('special48')[4]:creative?terms('special48')[provider.specialty]+' ':''
- if(GoalReplay.eligible(event)){
+ if(GoalReplay.eligible(event)&&!GoalReplay.isMiss(event)){
    const [direction,finish]=GoalReplay.words(event,lang)
    const added=event.addedMinute===1?tr('added47')+' +'+event.addedTotal+'′. ':''
    const assist=event.setPiece===1?team.players[event.taker].name+' → ':''
@@ -130,7 +153,7 @@ function call16(event,sides){
 function liveScore16(view,minute){
  const {score,sides,stats}=view
  const club=i=>`<div>${fixtureBadge20(sides[i])}${sides[i].name}<small>${sides[i].formation}${minute!==null||data.club.premium?' · '+stats[i].total.toFixed(1):''}</small></div>`
- return `<div class="liveScore16">${club(0)}<div><b>${score.join(' : ')}</b><small>${view.log.at(-1)?.type==='end'?tr('complete'):minute===null?tr('demoGame'):'LIVE · '+clockLabel47(minute)+'′'}</small></div>${club(1)}</div>${series235(view)}`
+ return `<div class="liveScore16">${club(0)}<div><b>${score.join(' : ')}</b><small>${view.log.at(-1)?.type==='end'?tr('complete'):minute===null?tr('demoGame'):(playback440?tr('replay440'):'LIVE')+' · '+clockLabel47(minute)+'′'}</small></div>${club(1)}</div>${series235(view)}`
 }
 function demoLaunch16(){
  const game=currentDemo()
@@ -138,7 +161,7 @@ function demoLaunch16(){
  return `<div class="demoLaunch16"><b>${icon(13)} ${tr('demoGame')}</b><p>${tr('demoNote')}</p><div class="tools">${planButton(false,true)}<button class="start16" onclick="launchDemo()">▶ ${tr(game?'restart16':'startGame')}</button></div></div>`
 }
 function liveView16(){
- const game=currentDemo()
+ const game=screenGame440()
  if(!game||afterWhistle47(game)>=finalDuration281(game))return {minute:null}
  const minute=minute16(game)
  const view=MatchEngine.atMinute(game.sides,game.events,minute)
@@ -150,12 +173,12 @@ function liveView16(){
  return {game,minute,view,pending}
 }
 function liveMain16(state=liveView16()){
- if(state.minute===null)return waiting20()
+ if(state.minute===null)return playback440?waiting20(playback440.game):waiting20()
  const {minute,view}=state,{sides,stats,log}=view
  if(log.at(-1).type==='end'){
    const elapsed=afterWhistle47(state.game)
    if(elapsed>=13000&&title281(state.game))return celebration281(state.game,view,minute,elapsed-13000)
-   return `<article id="demo16" data-minute="${minute}" data-intro="10" data-pending="false:0">${liveScore16(view,minute)}${awards47(view,elapsed)}${speech20(state.game,view,false)}${matchPicker20()}</article>`
+   return `<article id="demo16" data-minute="${minute}" data-intro="10" data-pending="false:0">${liveScore16(view,minute)}${awards47(view,elapsed)}${speech20(state.game,view,false)}${sharedPitch(sides,stats,'final')}${changes20(view)}${matchPicker20()}</article>`
  }
  const tabs=[t(11),tr('comparison7')]
  const intro=entrance41(state.game)
@@ -170,13 +193,13 @@ function liveMain16(state=liveView16()){
  const history=(quiet?log.slice():log.slice(0,-1)).reverse()
  const feed=history.length?`<div class="log16">${history.map(e=>event27(e,sides)).join('')}</div>`:'' 
  return `<article id="demo16" data-intro="${intro?.index??10}" data-minute="${minute}" data-pending="${state.pending}:${phase32(state.game,minute)}">${matchPicker20()}${liveScore16(view,minute)}
- <div class="tabs16">${tabs.map((label,i)=>`<button aria-pressed="${liveTab16===i}" onclick="liveTab16=${i};refresh16()">${label}</button>`).join('')}</div>${body}${substitutions75(sides,log)}${speech20(state.game,view,quiet,intro)}${feed}</article>`
+ <div class="tabs16">${tabs.map((label,i)=>`<button aria-pressed="${liveTab16===i}" onclick="liveTab16=${i};refresh16()">${label}</button>`).join('')}</div>${body}${substitutions75(sides,state.pending&&log.at(-1).type==='injury'?log.slice(0,-1):log)}${speech20(state.game,view,quiet,intro)}${feed}</article>`
 }
 function liveAside16(state=liveView16()){
  if(state.minute===null)return '<div id="liveAside16"></div>'
  const {view}=state
 
- return `<div id="liveAside16">${matchFacts44(state.game)}${ratings48(view)}${reportAside(state.game,state.pending?{...view,log:view.log.slice(0,-1)}:view)}
+ return `<div id="liveAside16">${matchFacts44(state.game,state.game.ref440)}${ratings48(view)}${reportAside(state.game,state.pending?{...view,log:view.log.slice(0,-1)}:view)}
  ${crew27(state.game,state.pending?view.log.slice(0,-1):view.log)}
 </div>`
 }
@@ -199,7 +222,7 @@ function refresh16(){
 setInterval(()=>{
  if(document.readyState==='loading'||document.hidden||!data.user)return
  if(page===22)refreshFriendly66()
- const game=currentDemo()
+ const game=screenGame440()
  if(!game)return
  const minute=minute16(game)
  const beacon=document.getElementById('beacon16')
@@ -216,3 +239,64 @@ setInterval(()=>{
 },100)
 
 dictionary.rest110=['После перерыва все линии восстановили','After the break all lines regain','Après la pause, toutes les lignes récupèrent','Tras el descanso, todas las líneas recuperan','Nach der Pause erholen sich alle Linien um','Após o intervalo, todas as linhas recuperam']
+
+dictionary.watch440=['Посмотреть игру','Watch match','Voir le match','Ver partido','Spiel ansehen','Ver jogo']
+dictionary.replay440=['Повтор','Replay','Rediffusion','Repetición','Wiederholung','Repetição']
+dictionary.exit440=['Закрыть повтор','Close replay','Fermer','Cerrar','Schließen','Fechar']
+let playback440=null
+function screenGame440(){
+ return playback440?.game??currentDemo()
+}
+function button440(source){
+ return `<button class="action18 watch440" onclick="play440(${source})">▶ ${tr('watch440')}</button>`
+}
+function recording440(report,now){
+ const game=structuredClone(report.game)
+ const {view,ref}=report
+ game.originalStart=game.started
+ game.started=now+entranceMs41
+ game.report38=true
+ game.replaying=true
+ game.ref440=ref
+ if(ref?.stage&&['league','cup'].includes(ref.kind))game.fixture=[ref.kind,ref.season,ref.stage].join('-')
+ game.stadium||=game.sides[0].name+' Arena'
+ game.weather??=game.sides[0].weather??MatchEngine.weatherAt(game.originalStart,0)
+ game.temp??=game.sides[0].temp??MatchEngine.temperatureAt(game.originalStart,game.weather)
+ // Public reports contain the final XI and already adjusted zone strengths.
+ if(view?.timeline){
+   game.sides.forEach((s,i)=>{
+     s.dismissed=[];s.bookings={};s.entered={};s.coachOff=false
+     s.neutral=true;s.keepAttacking=true
+     const stars=new Map(s.lineup.map((id,j)=>[id,view.stats[i].stars[j]]))
+     for(const p of view.stats[i].departed||[])stars.set(p.id,p.stars)
+     const changes=game.events.filter(e=>e.side===i&&(e.type==='sub'||e.type==='injury'))
+     for(const e of changes.slice().reverse())s.lineup[e.i]=e.out
+     const ids=s.lineup.slice()
+     s.frames=view.timeline.map((frame,m)=>{
+       for(const e of changes)if(e.minute===m)ids[e.i]=e.id
+       return [frame[i],view.starFrames?.[m]?.[i]??ids.map(id=>stars.get(id)??0)]
+     })
+   })
+ }
+ return game
+}
+function play440(report){
+ if(!report?.game||report.game.events.at(-1)?.type!=='end')return
+ playback440={page,section,owner:data.user,scroll:window.scrollY,report,game:recording440(report,gameNow293())}
+ liveTab16=0;liveTeam16=0
+ section=7;page=22
+ render()
+ window.scrollTo(0,0)
+}
+function exit440(){
+ if(!playback440)return
+ const previous=playback440
+ playback440=null
+ page=previous.page;section=previous.section
+ render()
+ window.scrollTo(0,previous.scroll)
+}
+function controls440(){
+ return `<div class="pick20"><stadium-sound></stadium-sound><b>↻ ${tr('replay440')}</b>${playback440.report.sample?esc(tr('sample38')):''}
+ <button class="action18" onclick="exit440()">× ${tr('exit440')}</button></div>`
+}

@@ -1,5 +1,6 @@
-.var32{display:inline-flex;align-items:center;gap:6px;background:#fae275;color:#171408;font-size:11px;letter-spacing:.4px;padding:5px 10px;border-radius:5px;margin-bottom:6px}
-.checking32{background:#151b1f;color:#ffe168;border:1px solid #d8bf53}
+.broadcaster b.var32{display:flex;align-items:center;gap:7px;width:fit-content;max-width:100%;margin:0 0 6px auto;padding:5px 10px;border-radius:7px;border:1px solid #ecce797a;background:rgba(8,16,24,.72);color:#fff6db;font:700 12px/1.4 system-ui;letter-spacing:.15px;overflow-wrap:anywhere}
+.broadcaster b.checking32{color:#ffe196;background:#0d1824bc}
+.broadcaster .words20{color:#f6f9ff;overflow-wrap:anywhere}
 .checking32:before{content:"";width:9px;height:9px;border-radius:50%;border:2px solid #685d2c;border-top-color:#ffdf57;animation:spin32 1s infinite linear}
 @keyframes spin32{to{transform:rotate(360deg)}}
 .observer32,.controls32,.title32{display:flex;align-items:center;gap:10px;padding:14px 16px;background:linear-gradient(110deg,#39311d66,#191818)}

@@ -112,7 +112,7 @@ async function mountFlight235(){
  const root=document.querySelector('#demo16 .flight235')
  if(!root||root.dataset.busy)return
  root.dataset.busy=1
- const game=currentDemo(),home=game.sides.find(s=>!s.awayKit)||game.sides[0]
+ const game=screenGame440(),home=game.sides.find(s=>!s.awayKit)||game.sides[0]
  const owner=home.bot?null:home.owner||(home.name===teams[0]?data.user:data.office.seats.find(s=>s.title===home.name)?.owner||seat48(teams.indexOf(home.name))?.owner)
 
  const start=performance.now()-(entrance41(game)?.elapsed??0)

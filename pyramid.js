@@ -188,7 +188,7 @@ module.exports.previousLeague=function(db,user,at,state){
  const me=seat(db,user)
  if(!me)return
  const after=Math.max(0,...Object.values(state.appearances||{}).filter(g=>g.index===0).map(g=>g.at))
- const rows=db.prepare('SELECT round,home,finish FROM leagueGames WHERE country=? AND division=? AND season=? AND finish>? AND finish<=? AND snapshot IS NOT NULL ORDER BY finish DESC').all(me.country,me.slot>>4,me.season,after,at)
+ const rows=db.prepare('SELECT round,home,finish FROM leagueGames WHERE country=? AND division=? AND season=? AND finish>? AND finish<=? AND snapshot IS NOT NULL ORDER BY finish ASC').all(me.country,me.slot>>4,me.season,after,at)
  for(const row of rows){
   const pair=pairings48(row.round-1,me.slot%16)[0]
   if(pair.canonical!==row.home)continue
@@ -196,9 +196,13 @@ module.exports.previousLeague=function(db,user,at,state){
   const {sides,events}=JSON.parse(snapshot),i=pair.home===0?0:1
   const {formation,lineup,zones,bench}=sides[i]
   if(row.finish>(state.lastXI?.at||0))state.lastXI={at:row.finish,formation,lineup,zones,bench}
-  state.bans??={}
-  state.bans.league=events.filter(e=>e.type==='card'&&e.dismissed&&e.side===i).map(e=>e.id)
-  break
+  require('./suspensions').finish(state,'league',events,i)
+  // Carry injuries from matches already settled while the manager was away.
+  state.appearances??={}
+  state.appearances[me.season+'-league'+row.round]={index:0,at:row.finish,formation,lineup,zones,
+   changes:events.filter(e=>e.side===i&&(e.dismissed||e.type==='injury'||e.type==='sub')).map(e=>({out:e.dismissed?e.id:e.out,in:e.dismissed?null:e.id,minute:e.minute})),
+   injuries:events.filter(e=>e.side===i&&e.type==='injury').map(e=>require('./public/engine').injuryWindow(e,events.at(-1).minute,row.finish))}
+
  }
 }
 

@@ -23,6 +23,7 @@ test('Studio waits for confirmation and reacts to the scoring team’s fifth goa
  assert.equal(reaction({type:'card',dismissed:true},1500),'shake74')
  assert.equal(reaction({type:'card',yellow:true},1500),'')
  assert.equal(reaction({type:'injury'},200),'hurt74')
+ assert.equal(reaction({type:'injury'},Justice.injuryLead),'')
 })
 test('Injury overlay shows outgoing player and weeks for the full animation',()=>{
  const ctx={dictionary:{},GoalReplay,gameNow293:()=>1200,Date:{now:()=>1200},time32:()=>0,revealDelay45:()=>0}

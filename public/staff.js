@@ -15,17 +15,22 @@ function activeGrade(i){
 function hours21(h){
  return Math.floor(h/24)+' '+tr('days')+' · '+(h%24)+(lang===0?' ч':' h')
 }
-function medicalHistory21(id){
- const rows=[]
+// Retain demo recovery deadlines even after a replay leaves the ten-game archive.
+function demoInjuries429(){
+ const key='demoInjuries429:'+data.user,now=gameNow293()
+ const saved=localStorage.getItem(key)||'{}'
+ const active=new Map(Object.entries(JSON.parse(saved)).filter(([,until])=>until>now).map(([id,until])=>[+id,until]))
  for(const game of [currentDemo(),...liveArchive20()]){
-   if(!game)continue
-   for(const event of game.events){
-     if(event.out!==id||!event.recoveryHours||event.minute>minute16(game)||game.sides[event.side].name!==teams[0])continue
-     const at=game.started+time32(game,event.minute)
-     rows.push({at,hours:event.recoveryHours,until:at+event.recoveryHours*3600000})
+   if(!game||game.key||game.started>now)continue
+   for(const e of game.events){
+     if(e.type!=='injury'||!e.recoveryHours||e.side!==(game.ownSide343??0))continue
+     const start=game.started+time32(game,e.minute),until=start+e.recoveryHours*3600000
+     if(start<=now&&until>now)active.set(e.out,Math.max(active.get(e.out)||0,until))
    }
  }
- return rows.sort((a,b)=>b.at-a.at)
+ const json=JSON.stringify(Object.fromEntries(active))
+ if(json!==saved)localStorage.setItem(key,json)
+ return active
 }
 function staffEffect21(i,level){
  const rate=level*5+'%'

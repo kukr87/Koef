@@ -137,3 +137,30 @@
 .profile38 .traits39{gap:clamp(4px,1vw,10px)}
 .profile38 .star342{color:#ffda72;font-weight:800;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .token16 small{display:block}
+
+.roster .thumb429{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 45% 35%,#4772a0,#18283d);box-shadow:0 0 0 1px #738ba5}
+.roster .chosen .thumb429{box-shadow:0 0 0 2px var(--lime)}
+.roster .thumb429 svg.portrait{width:100%;height:100%;display:block;background:none;border-radius:0}
+.roster button>div{min-width:0;overflow-wrap:anywhere}
+.cross429{font:normal 900 13px/1 system-ui;color:#ff6979}
+.recovery425{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap;padding:11px 15px;background:linear-gradient(105deg,#541c2b,#301d27 70%);border-left:3px solid #ff536a;color:#ffd1d7;font-size:12px;font-variant-numeric:tabular-nums}
+.recovery425 b,.recovery425 span{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.recovery425 b{color:#fff;font-size:14px}
+.recovery425 b i{display:grid;place-items:center;width:24px;height:24px;font:normal 900 16px/1 system-ui;padding:0;border-radius:7px;background:#d82140;box-shadow:inset 0 1px #ff8695}
+.recovery425 strong{color:white;background:#170f17a6;padding:5px 9px;border-radius:6px;font-size:13px}
+.profile38 .discipline436,#liveCard343 .discipline436{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:12px 15px;border-left:3px solid var(--accent436);border-top:1px solid #ffffff10;background:linear-gradient(105deg,var(--tone436),#191a20);color:var(--accent436);font-size:13px}
+.caution436{--accent436:#ffe082;--tone436:#533d16}
+.ban436{--accent436:#ff98a6;--tone436:#571b2b}
+.discipline436>div,.cards436{display:flex;align-items:center;gap:12px}
+.discipline436 .cards436{gap:4px;color:#fff}
+.discipline436>span{margin-left:auto;text-align:right;font-weight:600;line-height:1.4}
+.discipline436 .cards436 i,.mini436{display:inline-block;flex:none;width:12px;height:18px;border-radius:2px;transform:rotate(-8deg);box-shadow:inset 0 1px 1px #ffffffa6,0 2px 3px #0006}
+.cards436 .yellow27,.mini436.yellow27{background:linear-gradient(135deg,#ffeb84,#ffbd19)}
+.cards436 .red27,.mini436.red27{background:linear-gradient(135deg,#ff7079,#ed1739)}
+.roster .mini436,.teamList38 .mini436{width:8px;height:12px;vertical-align:middle;margin:0 3px 2px 1px}
+.icons437{display:inline-flex;align-items:center;vertical-align:middle;gap:5px;margin-left:6px;line-height:1;white-space:nowrap}
+.icons437 i.mini436{display:inline-block;width:9px;height:13px;vertical-align:middle;margin:0 2px}
+.right27 .choices16 button:disabled{opacity:1;cursor:not-allowed;background:#371c242e;color:#c0b8ba}
+.right27 .choices16 button:disabled .face{filter:grayscale(.55)}
+.right27 .choices16 small.reason437{white-space:normal;color:#ff9eaa;line-height:1.35}
+.right27 .choices16 button>span:not(.face){min-width:0;overflow-wrap:anywhere}

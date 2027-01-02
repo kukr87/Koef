@@ -60,7 +60,7 @@ function readTeam(db,owner,now,training=false){
  const rows=db.prepare('SELECT * FROM squad WHERE owner=?').all(owner)
  const initial=recruits(db,owner)
  const state=JSON.parse(db.prepare('SELECT state FROM coaching WHERE owner=?').get(owner)?.state||'{}')
- const injured=new Set(Object.values(state.appearances||{}).flatMap(g=>(g.injuries||[]).filter(r=>r.until>now&&g.at<=now).map(r=>r.id)))
+ const injured=require('./public/engine').activeInjuries(state.appearances,now,state.live,initial)
  const gains=db.prepare('SELECT id,skill FROM upgrades WHERE owner=?').all(owner)
  const slots=new Map(Array.from({length:35},(_,i)=>[i+1,{id:i+1,num:i+1}]))
  for(const row of rows)slots.set(row.id,row)
@@ -81,7 +81,7 @@ function readTeam(db,owner,now,training=false){
      }):null
    const gained=(p.gains||0)+boosts.length
    const xp=state.xp?.[id]??p.xp??0
-   team.set(id,{id,num,injured:injured.has(id),specialty:p.specialty===undefined?require('./public/progression').specialtyFor(p.face||id,p.role):p.specialty,face:p.face||id,name:p.name||playerName(id),age,days,role:p.role,temper:p.temper,
+   team.set(id,{id,num,suspensions:require('./suspensions').status(state,id),injured:injured.has(id),injuryUntil:injured.get(id),specialty:p.specialty===undefined?require('./public/progression').specialtyFor(p.face||id,p.role):p.specialty,face:p.face||id,name:p.name||playerName(id),age,days,role:p.role,temper:p.temper,
      ...(training?{trainingShare}:{}),xp,fitness:Math.min(25,p.fitness+(state.form?.[id]||0)),stamina:state.stamina?.[id]??p.stamina,
      skills,total:skills.reduce((a,b)=>a+b,0),gains:gained,pay:playerSalary({skills,xp})})
  }
@@ -234,7 +234,7 @@ function view(db,user,manager,now){
      const players=[...team(name).values()].map(p=>{
        const lot=lots.find(l=>l.seller===name&&l.player.id===p.id)
        const {name:fullName,num,age,days,xp,fitness,stamina,role,face,specialty,temper,pay,total}=p
-       return {estimatedValue:TransferValue328.estimate(p),preStars:+require('./public/engine').preMatchStars(p).toFixed(1),injured:p.injured,style255:styles[p.id],lot:lot?.id,publicId:p.publicId,name:fullName,num,age,days,xp,fitness,stamina,role,face,specialty,temper,pay,total}
+       return {estimatedValue:TransferValue328.estimate(p),preStars:+require('./public/engine').preMatchStars(p).toFixed(1),suspensions:p.suspensions,injured:p.injured,injuryUntil:p.injuryUntil,style255:styles[p.id],lot:lot?.id,publicId:p.publicId,name:fullName,num,age,days,xp,fitness,stamina,role,face,specialty,temper,pay,total}
      })
      visitor={clubId:directory.club(db,name),name,players,look:require('./managerLook')(db,name,db.prepare('SELECT appearance FROM clubs WHERE owner=?').get(name)?.appearance)}
    }

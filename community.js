@@ -29,6 +29,9 @@ function community(db,user,premium,bot,request,now,chatKey='#league',visitor=nul
     const starts={}
     const window=f.orderWindow(db,user,now,cal,starts)
     if(!request.fixture||!Object.hasOwn(window,fixture)||!Array.isArray(lineup)||!Array.isArray(request.bench??[]))return invalid
+    const medical=JSON.parse(get('SELECT state FROM coaching WHERE owner=?',user)?.state||'{}')
+    const injuries=engine.activeInjuries(medical.appearances,starts[fixture],medical.live,require('./auction').recruits(db,user))
+    if([...lineup,...(request.bench||[])].some(id=>injuries.has(id)))return invalid
     if(!require('./contracts').hasCoach(db,user,starts[fixture]))return {error:12}
     if([...lineup,...(request.bench||[])].some(id=>window[fixture].includes(id)))return invalid
     if(typeof fixture==='string'&&fixture.startsWith('private-')){

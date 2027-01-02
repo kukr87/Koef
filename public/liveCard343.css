@@ -1,5 +1,5 @@
-.groundPlayer[data-live343]{cursor:pointer;pointer-events:auto}
-.groundPlayer[data-live343]:is(:hover,:focus-visible){filter:drop-shadow(0 0 3px #ffdf88)}
+:is(.groundPlayer,.change20 span)[data-live343]{cursor:pointer;pointer-events:auto}
+:is(.groundPlayer,.change20 span)[data-live343]:is(:hover,:focus-visible){filter:drop-shadow(0 0 3px #ffdf88)}
 #liveCard343{width:100%;min-width:0}
 #liveCard343 article{padding:12px;font-size:13px;border:0;background:linear-gradient(150deg,#292622,#11161c 60%)}
 #liveCard343 header,#liveCard343 section,.stats343>div:not(.meter){display:flex;align-items:center;justify-content:space-between;gap:6px}

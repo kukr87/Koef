@@ -57,10 +57,22 @@
 
 .studio18 .right74{transform-origin:-90px 173px;animation:raise74 3.2s ease-in-out var(--delay74) both}
 .studio18 .forearm74{transform-origin:-139px 206px}
-.studio18.hurt74 .forearm74{animation:reach74 3.2s ease-in-out var(--delay74) both}
+.hurt74 .strike438{transform-origin:191px 185px;animation:slam438 1.4s var(--delay74) both}
+.hurt74 .impact438{animation:impact438 1.4s var(--delay74) both}
+.hurt74 .head74{transform-origin:0 125px;animation:nod438 1.4s var(--delay74) both}
+@keyframes slam438{
+ 0%{transform:rotate(10deg)}
+ 36%{transform:rotate(82deg);animation-timing-function:ease-in}
+ 53%,74%{transform:rotate(0)}
+ 61%{transform:rotate(12deg)}
+ 100%{transform:rotate(6deg)}
+}
+@keyframes impact438{0%,52%,69%,100%{opacity:0}53%{opacity:1}68%{transform:translateY(-9px)}}
+@keyframes nod438{0%,100%{transform:none}39%{transform:translateY(-4px)}56%{transform:translateY(9px) rotate(5deg)}}
+@media(prefers-reduced-motion:reduce){.hurt74 .strike438,.hurt74 .head74,.hurt74 .impact438{animation:none}.hurt74 .impact438{opacity:0}}
 .studio18.shake74 .head74{transform-origin:0 127px;animation:shake74 3.2s ease-in-out var(--delay74) both}
 @keyframes raise74{0%,100%{transform:translateY(130px) rotate(-63deg);opacity:0}12%,87%{opacity:1}19%,80%{transform:none;opacity:1}}
-@keyframes reach74{0%,100%{transform:none}20%,80%{transform:translate(-9px,-39px) rotate(28deg)}}
+
 @keyframes shake74{0%,100%{transform:none}14%,44%,74%{transform:translateX(-6px) rotate(-7deg) skewX(4deg)}29%,59%,89%{transform:translateX(6px) rotate(7deg) skewX(-4deg)}}
 .caption45 .weeks74{display:flex;align-items:center;gap:8px;font-size:clamp(20px,3vw,42px);animation:patch74 3.2s ease var(--offset) both}
 .caption45 .weeks74 svg{width:clamp(44px,6vw,82px);height:auto}

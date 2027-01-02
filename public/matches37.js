@@ -80,7 +80,7 @@ function profileAside38(){
 function demoList38(){
  const list=demoArchive().filter(g=>g.publicId)
  if(!list.length)return ''
- return card(tr('pastDemos'),list.map(g=>row(`<a class="open38" href="#match/${g.publicId}" data-match="${g.publicId}">${icon(15)}${stamp29(g.started)}</a>`,g.events.at(-1).score.join(' : '))).join(''),7)
+ return card(tr('pastDemos'),list.map(g=>row(`<a class="open38" href="#match/${g.publicId}" data-match="${g.publicId}">${icon(15)}${stamp29(g.started)}</a> ${button440('{game:demoArchive().find(g=>g.started==='+g.started+')}')}`,g.events.at(-1).score.join(' : '))).join(''),7)
 }
 // Keep the watch and tactics buttons independent from the match link.
 document.addEventListener('click',event=>{
@@ -122,6 +122,7 @@ function prepare38(ref,saved){
    for(const k of ['sides','stats','attempts','score'])view[k].reverse()
    view.possession=1-view.possession
    view.timeline?.forEach(z=>z.reverse())
+   view.starFrames?.forEach(z=>z.reverse())
    for(const event of view.log){
     if(event.shootout){event.shootout.score.reverse();for(const k of event.shootout.kicks)k.side=1-k.side}
     if(event.side!=null)event.side=1-event.side
@@ -190,7 +191,7 @@ function matchPage38(){
   return `<article>${header}<div class="detail37"><div><span>${esc(ref.home||tr('waiting'))}</span><b>${buttons||"–"}</b><span>${esc(ref.away||tr('waiting'))}</span></div>${running?'<button class="more" onclick="go(7,22)">● LIVE</button>':active>=0?'<button class="more" onclick="watchNow34('+active+')">● LIVE</button>':ref.kind==='demo'?tr('demoGame'):tr('waiting')}</div></article>`
  }
  const {sides,stats,log}=view
- return `<article class="archivedGame">${header}${liveScore16(view,90)}${decider?row(tr('decider38'),ref.result):''}${sharedPitch(sides,stats,'final')}${changes20(view)}</article>${awards47(view)}`+
+ return `<article class="archivedGame">${header}${button440('report38')}${liveScore16(view,90)}${decider?row(tr('decider38'),ref.result):''}${sharedPitch(sides,stats,'final')}${changes20(view)}</article>${awards47(view)}`+
  card(tr('comparison7'),timeline48(report38.game,view,view.log.at(-1).minute),12)+card(tr('commentary'),log.map(e=>event27(e,sides)).join(''),15)
 }
 function matchAside38(){

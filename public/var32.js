@@ -34,30 +34,33 @@ function narrative32(e,sides){
  if(!check){
    if(e.type==='shot'){
      const [intro,result]=shotText24(e,t)
-     return [[0,intro],[2450,e.offside?tr('flag32')+' '+final:result]]
+     return [[0,intro],[Justice.reveal,e.offside&&lang!==0?tr('flag32')+' '+final:result]]
    }
    return [[0,subject+tr(d.kind==='box'?'box32':'tackle32')+' '+final]]
  }
  const line=d.kind==='line'||d.kind==='net',box=d.kind==='box'
  const start=line?tr('net32')+' '+tr(d.initial==='goal'?'centre32':'flag32'):
   (box?t.name+'. ':subject)+tr(box?'box32':'tackle32')+' '+tr(d.initial+'32')+'.'
- const parts=line?[[0,shotText24(e,t)[0]],[2450,start],[3900,tr(d.kind==='net'?'netCheck32':'line32')]]:[[0,start],[1750,tr(box?'check32':'force32')]]
+ const parts=line?[[0,shotText24(e,t)[0]],[Justice.reveal,start],[4700,tr(d.kind==='net'?'netCheck32':'line32')]]:[[0,start],[1750,tr(box?'check32':'force32')]]
  if(d.monitor)parts.push([3650,tr('screen32')])
  let outcome=tr(d.changed?'change32':'stay32')+'. '+final
  if(lang===0){
-   if(line)outcome=d.final==='goal'?(d.changed?'Флаг поднят ошибочно! В момент передачи офсайда не было. Гол засчитан!':'Проверка завершена. Вне игры не было. Гол засчитан!'):(d.changed?'VAR обнаружил офсайд в момент паса. Арбитр отменяет гол!':'Видеоповтор подтвердил офсайд. Гол не засчитан.')
-   if(d.kind==='net')outcome='Нарушения нет. Судья показывает на центр поля. Гол засчитан!'
+   if(line)outcome=e.offside?MatchCall433.offside(e):d.changed?'Флаг поднят ошибочно. В момент паса игрок был в правильном положении.':'VAR подтверждает решение судьи.'
+   if(d.kind==='net')outcome='При розыгрыше нарушения не было.'
    if(box){
      if(d.final==='penalty')outcome='Защитник зацепил ногу соперника в штрафной. '+(d.changed?'Арбитр меняет решение. Пенальти!':'Пенальти подтверждён!')
      if(d.final==='play')outcome=d.changed?'На повторе видно, что защитник чисто сыграл в мяч. Пенальти отменён! Игра возобновится спорным мячом.':'VAR не вмешивается. Арбитр не назначает пенальти.'
      if(d.final==='dive')outcome=(d.changed?'Судья отменяет пенальти. ':'')+'Контакта не было. '+actor+' пытался обмануть арбитра. '+final
    }
-   if(d.kind==='tackle')outcome=d.final==='red'?'Шипами в голень! Подкат угрожал здоровью соперника. '+(d.changed?'Судья отменяет жёлтую и показывает прямую красную!':'Прямая красная остаётся в силе.'):'Судья отменяет прямую красную. Подкат был безрассудным, но без чрезмерной силы. '+final
+   if(d.kind==='tackle')outcome=d.final==='red'?'Шипами в голень! Подкат угрожал здоровью соперника. '+(d.changed?'Судья отменяет жёлтую и показывает прямую красную!':'Прямая красная остаётся в силе.'):(d.changed?'Судья отменяет прямую красную. ':'Оснований для прямой красной нет. ')+final
  }
- if(line&&e.goal)outcome+=' '+GoalReplay.words(e,lang)[1]+' '+e.score.join(' : ')
+ if(line&&e.goal)outcome+=' '+shotText24(e,t)[1]
  const kick=box&&e.type==='shot'
- parts.push([kick?check-2400:check,outcome])
- if(kick)parts.push([check-1000,actor+(GoalReplay.eligible(e)?' — '+GoalReplay.words(e,lang)[0]:'')+'…'],[check,shotText24(e,t)[1]])
+ parts.push([check,outcome])
+ if(kick){
+   const [intro,result]=shotText24(e,t)
+   parts.push([check+1400,intro],[Justice.shotResultTime(e),result])
+ }
  return parts
 }
 function phase32(game,minute){
@@ -73,13 +76,14 @@ function speech32(e,sides,elapsed,studio){
  const [at,line]=parts.filter(([a])=>a<=elapsed).at(-1)||parts[0]
  const check=Justice.reviewTime(e)
  const next=parts.find(([a])=>a>at)?.[0]??at+1800
- const speed=Math.min(33,Math.min(1350,next-at-200)/line.length)
+ const shotIntro=e.type==='shot'&&next-at===Justice.reveal
+ const speed=shotIntro?1300/line.length:Math.min(33,Math.min(1350,next-at-200)/line.length)
  const left=line.length*speed+at-elapsed
  const typing=[...line].map((c,i)=>`<span class="typed22" style="animation-delay:${Math.round(at+i*speed-elapsed)}ms">${esc(c)}</span>`).join('')
- const firstCheck=['line','net'].includes(e.decision.kind)?3900:1750
- const reviewing=at>=firstCheck&&at<check-(e.decision.kind==='box'&&e.type==='shot'?2400:0)
- const label=check&&at>=firstCheck?`<b class="var32 ${reviewing?'checking32':''}">VAR · ${e.minute}′ ${reviewing?'':tr(e.decision.changed?'change32':'stay32')}</b>`:''
- return `<div class="broadcaster ${left>0?'speaker22':''}" style="--cycles:${Math.max(0,left)/240}">${studio}<div>${label}<p class="words20">${typing}</p></div></div>`
+ const firstCheck=['line','net'].includes(e.decision.kind)?4700:1750
+ const reviewing=at>=firstCheck&&at<check
+ const label=check&&at>=firstCheck&&at<=check?`<b class="var32 ${reviewing?'checking32':''}">VAR · ${e.minute}′ ${reviewing?'':tr(e.decision.changed?'change32':'stay32')}</b>`:''
+ return `<div class="broadcaster ${left>0?'speaker22':''}" style="--cycles:${Math.max(0,left)/240}">${studio}<div>${label}<p class="words20">${e.type==='shot'?attack421(e,sides,at===parts.at(-1)[0]).svg:''}${typing}</p></div></div>`
 }
 function observer32(c,at){
  const [first,last]=pools31[c.country]||pools31.GB

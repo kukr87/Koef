@@ -77,10 +77,11 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
  const squad=all('SELECT * FROM squad WHERE owner=?')
  const ids=[...Array.from({length:35},(_,i)=>i+1),...squad.filter(r=>r.id>35).map(r=>r.id)].filter(id=>!squad.some(r=>r.id===id&&r.removed))
  state.bans??={league:[],cup:[]}
+ require('./suspensions').restore(db,user,state)
  function plan(type,fixture,at=now){
    fixture??=type==='cup'?'cup-8-64':'league-8-13'
    const order=JSON.parse(get('SELECT plan FROM orders WHERE owner=? AND fixture=?',fixture)?.plan||'null')
-   if(scheduled){
+   if(scheduled||state.bans?.[type]?.length||engine.activeInjuries(state.appearances,at,state.live,incoming).size){
     const selected=require('./selection')(ids,resolve,state,type,order,at,friendly)
     return {...selected,order:selected}
    }
@@ -153,7 +154,7 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
      const shared=!index&&seat&&seat.season===number&&scheduled&&pyramid.match(db,seat,Number(key.match(/\d+$/)[0]),at,null)
      return walkover(shared?.score||[0,3])
    }
-   let {formation,lineup,subs,order}=state.live?.key===key?state.live:scheduled?plan(index?'cup':'league',key.replace(/^(\d+)-(league|cup)(\d+)$/,'$2-$1-$3'),at-fixtures.duration):plans[index]
+   let {formation,lineup,subs,order}=state.live?.key===key?state.live:scheduled?plan(index?'cup':'league',key.replace(/^(\d+)-(league|cup)(\d+)$/,'$2-$1-$3'),at-fixtures.duration):plan(index?'cup':'league',undefined,at-fixtures.duration)
    if(!lineup.every(Boolean))return
    let summary={},publicView,attendanceInfo
    let changes=subs.filter(s=>!s.when),score=null,crew
@@ -169,11 +170,7 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
      const weather=engine.weatherAt(at,opponent)
      const serial=Number(key.match(/\d+$/)[0])+(index?30:0)
      if(scheduled)crew=require('./officials').assign(db,user,user+':'+key,number,serial)
-     side.weekMinutes={}
-     for(const game of [...Object.values(state.appearances),...friendly]){
-       if(game.at>=at||game.at<at-7*dayMS)continue
-       for(const [id,n] of trainingMinutes([game],6))side.weekMinutes[id]=(side.weekMinutes[id]||0)+n
-     }
+     side.weekMinutes=fixtures.weeklyMinutes([...Object.values(state.appearances),...friendly],at)
      if(db.prepare("SELECT 1 FROM sqlite_master WHERE name='clubCity'").get())Object.assign(side,db.prepare("SELECT city,country FROM clubCity WHERE owner=?").get(user))
      const shared=state.live?.key===key?state.live:!index&&seat&&seat.season===number&&scheduled?pyramid.match(db,seat,serial,at,side,crew,weather,state.fans):null
      if(shared?.forfeit)return walkover(shared.score)
@@ -205,7 +202,7 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
      delete state.live
      const events=shared?.events||engine.simulate(sides,at,crew,{cup:!!index})
      const end=engine.atMinute(sides,events,events.at(-1).minute)
-     state.bans[index?'cup':'league']=events.filter(e=>e.type==='card'&&e.dismissed&&e.side===0).map(e=>e.id)
+     require('./suspensions').finish(state,index?'cup':'league',events)
      state.lastXI={at,formation,lineup,zones:sides[0].zones,bench:sides[0].bench}
      const goals=events.filter(e=>e.goal&&e.side===0)
      summary={noOrders:!!sides[0].noOrders,minutes:engine.playedMinutes({sides,events},0),goals:goals.map(e=>e.id),
@@ -213,7 +210,7 @@ function coach(db,user,now,request,bot,staff=[0,0,0,0],incoming={}){
        saves:events.filter(e=>e.type==='shot'&&e.side===1&&!e.goal&&!e.offside&&!e.variant).length,
        stars:Object.fromEntries([...end.sides[0].lineup.map((id,i)=>[id,end.stats[0].stars[i]]),...(end.stats[0].departed||[]).map(p=>[p.id,p.stars])])}
 
-     summary.injuries=events.filter(e=>e.type==='injury'&&e.side===0).map(e=>({id:e.out,name:sides[0].players[e.out].name,until:at+e.recoveryHours*3600000}))
+     summary.injuries=events.filter(e=>e.type==='injury'&&e.side===0).map(e=>({...engine.injuryWindow(e,events.at(-1).minute,at),name:sides[0].players[e.out].name}))
      if(scheduled)publicView=end
      if(scheduled)require('./officials').record(db,user,user+':'+key,number,serial,events,crew,at)
      score=events.at(-1).score.slice()

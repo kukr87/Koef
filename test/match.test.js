@@ -269,3 +269,51 @@ test('Counterattacks cost ten percent of midfield before player instructions',()
  const changed=engine.rate({...a,tactic:2})
  base.z.forEach((v,i)=>assert.ok(Math.abs(changed.z[i]-v*(i===3?.9:1))<1e-8))
 })
+
+test('Injury blocks starters and reserves until kickoff at recovery, without changing the saved plan',()=>{
+ const select=require('../selection')
+ const order={...sheet(),captain:1,subs:[{out:3,in:12}]}
+ const state={appearances:{a:{at:100,injuries:[1,12].map(id=>({id,until:200}))}}}
+ const at=time=>select(Object.values(order.players).map(p=>p.id),id=>order.players[id],state,'league',order,time)
+ assert.deepEqual(at(99).lineup,order.lineup)
+ const plan=at(100)
+ for(const id of [1,12])assert.ok(![...plan.lineup,...plan.bench].includes(id))
+ assert.equal(plan.captain,null)
+ assert.deepEqual(plan.subs,[])
+ assert.equal(at(200).lineup[0],1)
+ assert.equal(at(200).bench[0],12)
+})
+test('Both day and week injuries use the medical recovery clock',()=>{
+ const durations=new Set()
+ for(let seed=1;seed<=5000&&durations.size<12;seed++){
+  const e=engine.simulate([sheet(),sheet()],seed).find(x=>x.type==='injury')
+  if(!e)continue
+  assert.equal(e.recoveryHours,24*(e.days||7*e.weeks))
+  durations.add(e.recoveryHours)
+ }
+ assert.deepEqual(durations,new Set([24,48,72,96,120,144,168,336,504,672,840,1008]))
+})
+
+test('Base injury counts, age ceilings, weekly load and medical levels',()=>{
+ const counts=[0,0,0,0]
+ for(let n=0;n<10000;n++)counts[engine.injuryCount(n/10000)]++
+ assert.deepEqual(counts,[9190,500,300,10])
+ for(const [age,max] of [[18,6],[37,6],[38,7],[39,7],[40,8],[46,8]]){
+  assert.equal(engine.injuryDuration(age,n=>n-1).weeks,max)
+ }
+ assert.ok(engine.injuryRisk(90,0,0,40)>engine.injuryRisk(90,0,0,18))
+ for(const n of [0,90,180])assert.ok(engine.injuryRisk(n)<engine.injuryRisk(n+90))
+ const minutes=require('../fixtures').weeklyMinutes([{formation:'4-4-2',at:10,lineup:[1],changes:[{minute:2,out:1,in:3}]}],12)
+ assert.deepEqual(minutes,{1:2,3:88})
+})
+test('Injuries start only at the incident and survive full time, reload and transfer',()=>{
+ const event={type:'injury',minute:45,out:7,side:0,recoveryHours:24}
+ const live={at:7200000,events:[event,{minute:90,type:'end'}]}
+ const r=engine.injuryWindow(event,90,live.at)
+ assert.equal(engine.activeInjuries({},3599999,live).size,0)
+ assert.equal(engine.activeInjuries({},3600000,live).get(7),r.until)
+ const records=JSON.parse(JSON.stringify({g:{at:live.at,injuries:[r]}}))
+ assert.equal(engine.activeInjuries(records,live.at).get(7),r.until)
+ assert.equal(engine.activeInjuries(records,r.until).size,0)
+ assert.equal(engine.activeInjuries({},live.at,null,{9:{id:9,injuryUntil:r.until}}).get(9),r.until)
+})

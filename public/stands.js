@@ -425,7 +425,7 @@ if(typeof module==='undefined'){
  }
  function update(){
   if(!enabled)return
-  const main=!document.hidden&&data.user&&page===22&&currentDemo()
+  const main=!document.hidden&&data.user&&page===22&&screenGame440()
   const game=main&&!finished47(main)?main:!document.hidden&&data.user&&page===22&&data.schedule.games.find(g=>g.live)?.live
   if(game&&!cache.has(game))cache.set(game,cheerTimes51(game))
   const sounds=game?stadiumMix69(cache.get(game),gameNow293()):[]

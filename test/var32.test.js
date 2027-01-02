@@ -92,13 +92,16 @@ test('Best officials take finals. Promotions exchange permanent identities once 
  assert.equal(ledger.identities(db,'GB',1,10)[0].originIndex,1)
  db.close()
 })
-test('VAR affects roughly four matches in five and never more than two decisions per match',()=>{
+test('VAR targets 0–4 checks with weights 10/52/30/5/3',()=>{
  const sides=[engine.rival(2),engine.rival(4)]
- const counts=[0,0,0]
+ const counts=[0,0,0,0,0]
+ const exact=counts.slice()
+ for(let n=0;n<100;n++)exact[justice.reviewCount(n)]++
+ assert.deepEqual(exact,[10,52,30,5,3])
  for(let i=1;i<=650;i++){
    const log=engine.simulate(sides,1710000000000+i*86400000,crew)
    const {checks}=justice.inspect(log)
-   assert.ok(checks<=2)
+   assert.ok(checks<=4)
    counts[checks]++
    assert.equal(checks,log.filter(e=>e.decision?.checked).length)
    for(const e of log)if(e.decision&&!e.decision.checked){
@@ -107,6 +110,6 @@ test('VAR affects roughly four matches in five and never more than two decisions
      assert.equal(justice.reviewTime(e),0)
    }
  }
- assert.ok(counts[0]/650>.15&&counts[0]/650<.25)
- assert.ok(counts[1]>0&&counts[2]>0)
+ assert.ok(counts[0]/650>.05&&counts[0]/650<.15)
+ assert.ok(counts.every(n=>n>0))
 })

@@ -109,17 +109,85 @@ function starMedal348(value,label='★'){
 function star342(p,slot){
  return p.skills?+MatchEngine.preMatchStars(p,slot).toFixed(1):p.preStars
 }
+function clubInjuries429(at=gameNow293()){
+ return MatchEngine.activeInjuries(data.coach.records,at,data.coach.live,data.office.incoming)
+}
+function squadInjuries429(){
+ const injuries=clubInjuries429()
+ for(const [id,until] of demoInjuries429())if(!injuries.has(id))injuries.set(id,until)
+ return injuries
+}
+function recoveryLeft429(until){
+ const minutes=Math.max(0,Math.ceil((until-gameNow293())/60000))
+ const d=Math.floor(minutes/1440),h=Math.floor(minutes/60)%24,m=minutes%60
+ return [d?d+' '+tr('days'):'',h?h+(lang===0?' ч':' h'):'',m?m+(lang===0?' мин':' min'):''].filter(Boolean).join(' · ')
+}
+function injuryLabel425(until,demo=false){
+ if(!(until>gameNow293()))return ''
+ return `<div class="recovery425"><b><i aria-hidden="true">✚</i>${tr('injury384')}${demo?' · '+tr('demoGame'):''}</b><span>${tr('return21')}<strong>${recoveryLeft429(until)}</strong></span></div>`
+}
+function cardStatus436(id){
+ const result=[]
+ for(const type of ['league','cup']){
+   const ledger=data.coach.cards436?.[type],count=ledger?.counts?.[id]||0
+   const reason=data.coach.bans?.[type]?.includes(id)?ledger?.reasons?.[id]||'red':null
+   if(count||reason)result.push({type,count,reason})
+ }
+ return result
+}
+function competition436(type){
+ return lang===0?(type==='league'?'Лига':'Кубок страны'):t(type==='league'?12:13)
+}
+function cardText436({type,reason,count}){
+ const competition=competition436(type)
+ if(!reason)return competition+' · '+tr('yellow27')+' '+count+'/4'
+ if(lang===0)return type==='league'?'Пропускает следующий матч лиги':'Пропускает следующий матч кубка страны'
+ return [null,'Misses the next match','Suspendu au prochain match','Se pierde el próximo partido','Gesperrt im nächsten Spiel','Suspenso no próximo jogo'][lang]+' · '+competition
+}
+function statusIcons437(injured,rows){
+ if(!injured&&!rows?.length)return ''
+ const cross=injured?`<em class="cross429" title="${tr('injury384')}" aria-label="${tr('injury384')}">✚</em>`:''
+ return `<span class="icons437">${cross}${smallCard436(rows)}</span>`
+}
+function smallCard436(rows){
+ if(!rows?.length)return ''
+ const title=esc(rows.map(cardText436).join(' · '))
+ return `<i class="mini436 ${rows.some(r=>r.reason)?'red27':'yellow27'}" title="${title}" aria-label="${title}"></i> `
+}
+function disciplineRows436(rows){
+ return (rows||[]).map(row=>{
+   const {type,count,reason}=row
+   const n=reason==='four'?4:reason==='second'?2:reason?0:count
+   const icons='<i class="yellow27"></i>'.repeat(n)+(reason?(n?' — ':'')+'<i class="red27"></i>':'')
+   const label=reason?cardText436(row):tr('yellow27')+' · '+count+'/4'
+   return `<div class="discipline436 ${reason?'ban436':'caution436'}">
+    <div><span class="cards436" aria-hidden="true">${icons}</span><b>${competition436(type)}</b></div>
+    <span>${label}</span></div>`
+ }).join('')
+}
+function squadFace429(p){
+ const mini=miniPlayer(p,'squad38')
+ if(!p.injured)return mini
+ const label=tr('injury384')+(p.injuryUntil?' · '+recoveryLeft429(p.injuryUntil):'')
+ return mini.replace('class="face"',`class="face" title="${esc(label)}"`)
+}
 function playerCard(p,slot,transfer=false){
+ const own=!p.visitorKit&&!transfer
+ const discipline=own?cardStatus436(p.id):p.suspensions
+ const official=own?clubInjuries429().get(p.id):p.injuryUntil
+ const until=official||(own?demoInjuries429().get(p.id):null)
   const visiting=!!p.visitorKit
   const condition=meter('xp34',p.xp||0)+meter('fitness',p.fitness)+meter('stamina',p.stamina)
   return `<div class="profile38${visiting?' visiting316':''}">
-    <header><div><h4>${esc(p.name)} ${medal257(p)}</h4><span>${position(p)} ${nation261(p,true)}</span></div>
+    <header><div><h4>${esc(p.name)}${statusIcons437(until||p.injured,discipline)} ${medal257(p)}</h4><span>${position(p)} ${nation261(p,true)}</span></div>
       <div class="traits39">${starMedal348(star342(p,slot),tr('preStars342'))}${specialtyBadge(p)}<b title="${tr('total')}" aria-label="${tr('total')} ${p.total}">${p.total}</b></div>
     </header>
     <div class="photo">${nationBackdrop296(p)}${portrait(p.face||p.id,p.num,false,null,'roster',visiting?null:shirt45({name:p.bot?'BOT':teams[0]},p.role),p)}</div>
     <div class="skills">${skillKeys.map((k,i)=>visiting
       ?`<div class="meter" title="${esc(tr('restricted22'))}"><div>${tr(k)}<b aria-hidden="true">—</b></div><span class="hiddenSkill317" aria-hidden="true"></span></div>`
       :meter(k,p.skills[i],transfer?(p.trainingShare?.[i]??0):undefined)).join('')}</div>
+    ${until?injuryLabel425(until,!official):''}
+    ${disciplineRows436(discipline)}
     <div class="bio">
       <div class="facts39">${p.bot?"BOT":copyId34(p.publicId)}
         <div>${tr('age')}<b>${ageText(p.age)} · ${p.days} ${tr('days')}</b></div>
@@ -160,6 +228,14 @@ function rankedSquad74(team,key){
 }
 function squadView(visitors=null){
   const team=visitors?visitors.map(p=>({...p,id:p.publicId,listed:!!p.lot,visitorKit:data.office.visitor})):roster()
+  if(!visitors){
+    const injuries=squadInjuries429()
+    for(const p of team){
+      p.injuryUntil=injuries.get(p.id)
+      p.injured=!!p.injuryUntil
+      p.suspensions=cardStatus436(p.id)
+    }
+  }
   const open=visitors?'inspectVisitor170':'showPlayer'
   const sorts=['position74',...(visitors?[]:skillKeys),'xp34','fitness','stamina']
   if(!sorts.includes(squadSort74))squadSort74='position74'
@@ -173,7 +249,7 @@ function squadView(visitors=null){
     const ranked=rankedSquad74(team,squadSort74)
     return picker+`<section class="teamList38 ranked74"><div><span>${tr('players')} <b>${team.length}</b></span><span>${tr(squadSort74)} ↓</span></div>
     ${ranked.map(({p,value})=>`<button onclick="${open}(${p.id})">
-      <span><strong>${p.num}</strong>${miniPlayer(p,'squad38')}<span>${nation261(p)}${esc(p.name)}<small>${position(p)} · ${ageText(p.age)} · <span class="star342">★ ${star342(p,positions342.get(p.id)).toFixed(1)}</span>${p.listed?' · '+tr('listed'):''}</small></span></span>
+      <span><strong>${p.num}</strong>${squadFace429(p)}<span>${nation261(p)}${esc(p.name)}${statusIcons437(p.injured,p.suspensions)}<small>${position(p)} · ${ageText(p.age)} · <span class="star342">★ ${star342(p,positions342.get(p.id)).toFixed(1)}</span>${p.listed?' · '+tr('listed'):''}</small></span></span>
       <b>${Math.floor(value)}</b></button>`).join('')}</section>`
   }
   if(!player)return picker+['keepers60','def','mid','atk'].map((key,role)=>{
@@ -181,7 +257,7 @@ function squadView(visitors=null){
     return `<section class="teamList38 line60${visitors?' visitorList175':''}">
       <div><span>${tr(key)} <b>${group.length}</b></span><span>${tr('fitness')}</span><span>${tr('stamina')}</span>${visitors?'<span>'+tr('xp34')+'</span>':''}<span title="${tr('total')}">${tr('rating63')}</span></div>
       ${group.map(p=>`<button onclick="${open}(${p.id})">
-        <span><strong>${p.num}</strong>${miniPlayer(p,'squad38')}<span>${nation261(p)}${esc(p.name)}<small>${ageText(p.age)} · <span class="star342">★ ${star342(p,positions342.get(p.id)).toFixed(1)}</span>${p.listed?' · '+tr('listed'):''}</small></span></span>
+        <span><strong>${p.num}</strong>${squadFace429(p)}<span>${nation261(p)}${esc(p.name)}${statusIcons437(p.injured,p.suspensions)}<small>${ageText(p.age)} · <span class="star342">★ ${star342(p,positions342.get(p.id)).toFixed(1)}</span>${p.listed?' · '+tr('listed'):''}</small></span></span>
         ${[p.fitness,p.stamina].map(v=>`<span>${Math.floor(v)}<i style="--v:${Math.floor(v)*4}%"></i></span>`).join('')}
         ${visitors?'<span>'+Math.floor(p.xp)+'</span>':''}<b title="${tr('total')}">${p.total}</b></button>`).join('')}
     </section>`
@@ -198,21 +274,26 @@ function squadSummary341(team){
  const slots=own?squadSlots342(team):new Map()
  const stars=team.reduce((sum,p)=>sum+star342(p,slots.get(p.id)),0)
  const now=gameNow293()
- const hurt=new Set(own?Object.values(data.coach.records||{}).flatMap(g=>(g.injuries||[]).filter(r=>r.until>now&&g.at<=now).map(r=>r.id)):[])
+ const official=own?clubInjuries429(now):new Map()
+ const hurt=own?squadInjuries429():new Map()
  const injured=team.filter(p=>own?hurt.has(p.id):p.injured)
  const rating=team.reduce((sum,p)=>sum+p.total,0)
  const weekly=team.reduce((sum,p)=>sum+(p.skills?salary(p):p.pay),0)
  const nations=new Set(team.map(p=>p.nationality).filter(Boolean)).size
  return card(t(11),row(tr('total'),money(rating))+
   row(tr('preStars342'),stars.toFixed(1))+
-  row(tr('injured342'),injured.length)+injured.map(p=>row(esc(p.name),'✚')).join('')+
+  row(tr('injured342'),injured.length)+injured.map(p=>row(esc(p.name)+(own&&!official.has(p.id)?' · '+tr('demoGame'):''),'✚ '+(own?recoveryLeft429(hurt.get(p.id)):''))).join('')+
   row(tr('weeklyPay341'),priceT(weekly))+row(tr('nations341'),nations),11)
 }
+function injuryStamp429(hurt=squadInjuries429()){
+ return JSON.stringify([data.coach.bans,data.coach.cards436])+'|'+[...hurt].map(([id,until])=>id+'-'+Math.ceil((until-gameNow293())/60000)).join(',')
+}
 function squadPanel(){
+  const hurt=squadInjuries429()
   const team=roster()
-  return squadSummary341(team)+`<article class="squadPanel"><h2>${icon(8)}${tr('players')}<b>${team.length} / 30</b></h2>
+  return squadSummary341(team)+`<article class="squadPanel" data-injuries429="${esc(injuryStamp429(hurt))}"><h2>${icon(8)}${tr('players')}<b>${team.length} / 30</b></h2>
   <div class="roster">${team.map(p=>`<button class="${p.id===detailId?'chosen':''}" onclick="showPlayer(${p.id})">
-  <span>${p.num}</span>${portrait(p.face||p.id,p.num,true,null,"list",null,p)}<div>${p.name}<small>${position(p)}</small></div>
+  <span>${p.num}</span><i class="thumb429">${portrait(p.face||p.id,p.num,true,null,"list",null,p)}</i><div>${esc(p.name)}${statusIcons437(hurt.has(p.id),cardStatus436(p.id))}<small>${position(p)}</small></div>
   ${p.listed?icon(3):''}<b title="${tr('total')}">${p.total}</b></button>`).join('')}</div></article><article class="sideRating27">${ratings22(mySheet())||row(tr('rating22'),t(11)+' < 11')}</article>${medical31()}`
 }
 const roleGroup=p=>p.role===4?2:p.role

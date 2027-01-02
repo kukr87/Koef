@@ -12,7 +12,7 @@ function leagueWinner281(rounds,round){
  return round===rounds.length||points[first]>points[second]+3*(rounds.length-round)?first:-1
 }
 function title281(game){
- if(!game.key)return ''
+ if(!game.key&&!game.fixture)return ''
  const fixture=game.fixture||game.key.replace(/-\d+$/,'')
  const end=game.events.at(-1)
  if(end?.type!=='end')return ''
@@ -22,7 +22,7 @@ function title281(game){
   if(a!==b)side=a>b?0:1
  }else if(/^league-\d+-\d+$/.test(fixture)){
   const round=Number(fixture.split('-')[2])
-  if(round<16||round>30||data.schedule.rounds[round-1]?.at!==game.started)return ''
+  if(round<16||round>30||data.schedule.rounds[round-1]?.at!==(game.originalStart??game.started))return ''
   const rounds=leagueData(8).rounds.slice()
   const ids=game.sides.map(s=>teams.indexOf(s.name))
   if(ids.includes(-1)||leagueWinner281(rounds,round-1)!==-1)return ''
@@ -84,7 +84,7 @@ function fireworks281(c,t,kind=0,clubColor='#135fee'){
 }
 customElements.define('title-show',class extends HTMLElement{
  async connectedCallback(){
-  const game=currentDemo(),home=game.sides.find(s=>!s.awayKit)||game.sides[0]
+  const game=screenGame440(),home=game.sides.find(s=>!s.awayKit)||game.sides[0]
   const venue=game.venue||(home.name===teams[0]?data.office:{levels:[0,0,0,0],capacity:game.capacity})
   const office={...venue,decor:{...venue.decor,evening:1},crowd:game.crowd,color:venue.color||home.homeColor,matchSeed:game.started}
   const bg=document.createElement('canvas'),fx=document.createElement('canvas')

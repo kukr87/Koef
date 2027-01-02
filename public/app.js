@@ -65,7 +65,7 @@ function go(s,p=s===9?9:menus[s]?.[0],leagueView=null){
  if(p===11)squadSort74='position74'
  if(page===9&&p!==9)selectMail126('')
  if(p===12)data.leagueChat=[]
- currentThread=0;detailId=null;draftLook=null;leagueYear=8;section=s;page=p;render()
+ playback440=null;currentThread=0;detailId=null;draftLook=null;leagueYear=8;section=s;page=p;render()
  if(p===3||p===19||p===13||p===8||p===22&&Object.values(watched34()).some(g=>g.friend))api('check')
  if(p===83)refreshPanel126()
  if(p===10)api('profile')
@@ -124,6 +124,7 @@ const board39=b=>b===-2?87:b===-3?88:[45,46,78][b]??997+b
 const subscribed=p=>JSON.parse(localStorage['topics'+data.user]||'["#0","#1","#2"]').includes('#'+branch39(p))
 function navigation126(slot){return `<div class="bar"><nav>${navOrder.map(i=>`<button data-section="${i}" class="${section===i?'selected':''}" onclick="go(${i});window.scrollTo(0,0)">${i===10?avatar(slot):i===7?antenna158():icon(i)}${i===10?esc(managerName406(data.user))+(data.club.premium?icon(1):""):i===9?labels[9][lang]:t(i)}${i===9?count19(data.social.unread):i===8?count19(data.social.invitations.length+incoming79(data).length):''}</button>`).join('')}</nav></div>`}
 function render(){
+if(page!==22||playback440?.owner!==data.user)playback440=null
 const sidebarSection=page===6?0:section
 const previousArena142=disposeArena142?.()
 disposeArena142=null
@@ -136,7 +137,7 @@ return
 if(page===82&&!data.club.premium){
  page=21;section=2;history.replaceState(null,'','#world')
 }
-if(page===22&&data.coach.live&&(!currentDemo()||currentDemo().key&&finished47(currentDemo()))){
+if(page===22&&!playback440&&data.coach.live&&(!currentDemo()||currentDemo().key&&finished47(currentDemo()))){
  const own=liveList34().find(g=>g.at<=Date.now()+clockDelta22&&g.pair.some(c=>c.id===0))
  if(own&&currentDemo()?.key!==own.key)return launchDemo(-1,own)
 }
@@ -148,9 +149,9 @@ ${navigation126('top')}</header>
 ${section===9?`<button class="option ${page===93?'active':''}" data-office295 onclick="go(9,93)">${icon(10)}Офис-менеджер${count19(data.social.officeUnread||0)}<em>›</em></button><button class="option ${page===94?'active':''}" data-training365 onclick="trainingOffset365=0;go(9,94)">${icon(14)}Тренерский штаб${count19(data.social.trainingUnread||0)}<em>›</em></button>${reportButton310()}`:''}
 ${page===81&&data.marketplace.visitor?visitorMenu170():''}</article>
 ${section===5?`<article><form class="newBoard19" onsubmit="submitData(event,'board')"><input name="subject" maxlength="36" required placeholder="${tr('boardName19')}"><button title="${tr('create')}">＋</button></form></article>`:''}
-${page===22?'<div id="liveCard343" hidden></div>':''}
+${[22,85].includes(page)?'<div id="liveCard343" hidden></div>':''}
 <article class="manager"  onclick="go(0,10)">${profile()}${managerFacts()}</article></aside>
-<div class="center">${page===6?'':page===90?account127():page===91?card(tr('look'),managerPage(),10):page===10?managerProfile132():page===81?'':(data.office.debt&&page!==20?debtNotice298():data.club.bot?row(tr('managerBot')):'')+trainingAlert()}${page===92?nominees255():page===6?guidePage178():[10,90,91].includes(page)?'':page===81?visitorPage22():page===85?matchPage38():page===86?profileBody38():page===22?liveTournaments107()+watchBar48()+liveMain16()+livePanel34()+demoList38():page===74||page===75?archivePage():page===1?premiumPage():page===12?leaguePage():page===0?clubPage()+pressPage()+academyNote181():page===13||page===73?cupPage():page===15?clubCalendar34():page===93?transferInbox266()||card('Офис-менеджер',row(data.social.transfers?'Писем о трансферах пока нет':'…'),20):page===95?reports310():page===94?trainingInbox365():page===89?europe48():page===9?mailPage():card(page===11?t(11)+" · "+roster().length:t(page),content(),page)}</div>
+<div class="center">${page===6?'':page===90?account127():page===91?card(tr('look'),managerPage(),10):page===10?managerProfile132():page===81?'':(data.office.debt&&page!==20?debtNotice298():data.club.bot?row(tr('managerBot')):'')+trainingAlert()}${page===92?nominees255():page===6?guidePage178():[10,90,91].includes(page)?'':page===81?visitorPage22():page===85?matchPage38():page===86?profileBody38():page===22?playback440?liveMain16():liveTournaments107()+watchBar48()+liveMain16()+livePanel34()+demoList38():page===74||page===75?archivePage():page===1?premiumPage():page===12?leaguePage():page===0?clubPage()+pressPage()+academyNote181():page===13||page===73?cupPage():page===15?clubCalendar34():page===93?transferInbox266()||card('Офис-менеджер',row(data.social.transfers?'Писем о трансферах пока нет':'…'),20):page===95?reports310():page===94?trainingInbox365():page===89?europe48():page===9?mailPage():card(page===11?t(11)+" · "+roster().length:t(page),content(),page)}</div>
 <aside>${page===92?worldAside():page===6?guideNav178():page===72?tourAside92():page===85?matchAside38():page===86?profileAside38():page===81?(visitingLeague170()?groupAside120():visitorAside34()):page===91?managers34():[10,90].includes(page)?(page===10?clubActions135():'')+orders112()+managers34():page===1?premiumAside34():page===82?panelSide32():section===4?academyAside():section===5?forumAside():[3,16,17,18,19,20,21,77,84].includes(page)&&section!==5?officeAside():page===22?liveAside16():page===14?coachAside():page===13?cupAside()+cupLeaders107():page===73?premiumAside():page===12?leagueAside():page===0?clubActions135()+orders112()+clubSidebar():page===11?squadPanel():`${card(t(34),standings()+`<button class="more" onclick="go(0,12)">${t(38)} →</button>`,12)}
 ${page===15?poolAside109():card(t(39),`<button class="form" onclick="go(0,15)">${results.map((_,i)=>form(i)).join('')}</button>`,7)}`}${page===77?countryStaff305(nationCode,true):admin128()}</aside></main><footer class="footer126">${socialIcons126()}</footer>`
 if(page===6)guideCalc178()
@@ -162,7 +163,8 @@ updateTimers22()
 if(page===82)load32()
 if(page===0||page===81&&visitorTab170===0)fitScarf189()
 header235()
-if(page===22){mountFlight235();refreshCard343()}
+if(page===22)mountFlight235()
+if(page===22||page===85)refreshCard343()
 else selected343=null
 if(page===16)mountArena142(previousArena142)
 if(page===81&&visitorTab170===16)mountArena142(previousArena142,data.office.visitor)
@@ -284,6 +286,10 @@ if(d.marketplace)clockDelta22=d.marketplace.now-Date.now()
 if(action==='location'){setTimeout(()=>api('visit'),0)}
 if(action==='order'){if(orderOrigin117)go(...orderOrigin117);else if(fields.fixture?.startsWith('private-'))go(1,72);else go(0,fields.fixture?.startsWith('friendly')?15:fields.cup?13:12);savedNotice();return}
 if(action==='check'&&d.user&&[79,80].includes(page))return
+if(action==='check'&&d.user&&page===11){
+ const panel=document.querySelector('[data-injuries429]')
+ if(panel&&panel.dataset.injuries429!==injuryStamp429())return render()
+}
 
 if(d.social?.createdBoard){page=999+d.social.createdBoard;currentThread=0}
 if(d.social?.opened&&section===5){

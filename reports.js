@@ -4,10 +4,13 @@ function setup(db){
 }
 function save(db,fixture,crew,view,attendance){
  const {score,log,stats,attempts,possession}=view
+ const starFrames=[]
  const timeline=Array.from({length:log.at(-1).minute+1},(_,minute)=>{
   const start=view.sides.map(s=>({...s,coachOff:false,lineup:s.lineup.slice(),dismissed:[],bookings:{},entered:{}}))
   for(const e of [...log].reverse())if(e.type==='sub'||e.type==='injury')start[e.side].lineup[e.i]=e.out
-  return require('./public/engine').atMinute(start,log,minute).stats.map(s=>s.z.map(n=>+n.toFixed(2)))
+  const frame=require('./public/engine').atMinute(start,log,minute)
+  starFrames.push(frame.stats.map(s=>s.stars.map(n=>+n.toFixed(2))))
+  return frame.stats.map(s=>s.z.map(n=>+n.toFixed(2)))
  })
  const sides=view.sides.map(s=>{
   const {lineup,moves,bookings,dismissed,formation}=s
@@ -15,9 +18,9 @@ function save(db,fixture,crew,view,attendance){
    const {id,name,num,face,role,specialty,age,bot,style255}=p
    return [key,{id,name,num,face,role,specialty,age,bot,style255}]
   }))
-  return {captain:s.captain,coachTemper:s.coachTemper,bot:s.bot,zones:s.zones,lineup,moves,bookings,dismissed,formation,players}
+  return {weather:s.weather,temp:s.temp,tactic:s.tactic,captain:s.captain,coachTemper:s.coachTemper,bot:s.bot,zones:s.zones,lineup,moves,bookings,dismissed,formation,players}
  })
- db.prepare('INSERT OR IGNORE INTO finalReports VALUES(?,?)').run(fixture,JSON.stringify({crew,attendance,view:{timeline,score,log,stats,attempts,possession,sides}}))
+ db.prepare('INSERT OR IGNORE INTO finalReports VALUES(?,?)').run(fixture,JSON.stringify({crew,attendance,view:{timeline,starFrames,score,log,stats,attempts,possession,sides}}))
 }
 function read(db,id){
  const ref=db.prepare('SELECT * FROM matchRef WHERE id=?').get(id)
