@@ -64,6 +64,8 @@ test('All playable countries have sorted, readable region options, national flag
  for(const code of Object.keys(countries)){
   assert.ok(fs.existsSync(__dirname+'/../public/flags/'+code+'.svg'))
   const rows=await ctx.cities132(code)
+   for(const r of rows)assert.doesNotMatch(r[1],/регион|r[eé]gi[oóã][no]|область|oblast/iu)
+  assert.equal(new Set(rows.map(r=>r[1].toLowerCase().replace(/[^a-z]/g,""))).size,rows.length,code)
   assert.ok(rows.length,code)
   for(const [i,r] of rows.entries()){
    assert.ok(r[0]<0&&world.regionOf(code,r[0])===r[7])
@@ -72,6 +74,18 @@ test('All playable countries have sorted, readable region options, national flag
    if(i)assert.ok(rows[i-1][1].localeCompare(r[1],'en',{sensitivity:'base'})<=0)
   }
  }
+ for(let language=0;language<6;language++){
+  ctx.lang=language;ctx.cityLists89.clear()
+  const by=await get('BY')
+  assert.equal(by.length,6)
+  assert.equal(by.join(','),'Brest,Gomel,Grodno,Minsk,Mogilev,Vitebsk')
+  for(const code of Object.keys(countries)){
+   const rows=await ctx.cities132(code)
+   for(const r of rows)assert.doesNotMatch(r[1],/регион|r[eé]gi[oóã][no]|область|oblast/iu)
+   assert.ok(rows.length&&rows.every(r=>r[0]<0&&r[1]&&countries[code].regions[r[7]]),code)
+  }
+ }
+ ctx.lang=1
  for(const label of ['Belgorod','Donetsk','Luhansk','Simferopol','Sevastopol']){
   assert.ok((await get('RU')).includes(label))
   assert.ok(!(await get('UA')).includes(label))

@@ -1,3 +1,20 @@
+// Keep exact game names intact when translating the surrounding message.
+let source406,protected406
+function namePattern406(){
+ if(source406===data&&protected406)return protected406
+ const names=new Set([...teams,data.user,data.club?.title,...Object.keys(data.faces||{})])
+ for(const [owner,club] of Object.entries(data.marketplace?.clubs||{})){
+  names.add(owner)
+  names.add(club.title)
+ }
+ for(const post of data.posts||[]){names.add(post.author);names.add(post.target)}
+ for(const n of [...names])if(n)names.add(managerName406(n))
+ const words=[...names].filter(n=>typeof n==='string'&&/[a-z]/i.test(n)).sort((a,b)=>b.length-a.length)
+ const escape=n=>n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')
+ protected406=new RegExp('(?<![\\p{L}\\d_])('+words.map(escape).join('|')+')(?![\\p{L}\\d_])','gu')
+ source406=data
+ return protected406
+}
 // Translate visible, published text only. Keep references and drafts intact.
 function translated312(value,body=false){
  return '<triumph-text'+(body?' body':'')+'>'+(body?rich29(value,data.social.links):esc(value))+'</triumph-text>'
@@ -50,7 +67,8 @@ function translated312(value,body=false){
    const index=lang,to=codes[index],body=this.hasAttribute('body')
    const parts=Array.from(this.childNodes).filter(n=>n.nodeType===3).map(n=>[n,n.data])
    const split=/(https?:\/\/\S+|www\.\S+|[\w.+-]+@[\w.-]+|@[\wа-яё]+|\n+)/gi
-   const pieces=parts.map(([,s])=>s.split(split))
+   const names=namePattern406()
+   const pieces=parts.map(([,s])=>s.split(split).flatMap((v,i)=>i%2?[v]:v.split(names)))
    const plain=pieces.flatMap(row=>row.filter((_,i)=>i%2===0)).join(' ').trim()
    if(!/[a-zа-яёÀ-ž]/i.test(plain))return
    const control=document.createElement(body?'button':'span')

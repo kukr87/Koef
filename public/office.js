@@ -28,7 +28,7 @@ regions18|Регионы|Regions|Régions|Regiones|Regionen|Regiões
 real18|Команды менеджеров|Managed teams|Équipes gérées|Equipos gestionados|Geführte Teams|Equipes geridas
 current18|Действующие чемпионы|Reigning champions|Champions en titre|Campeones actuales|Titelverteidiger|Campeões atuais
 best18|Лучший менеджер|Best manager|Meilleur manager|Mejor entrenador|Bester Manager|Melhor treinador
-region18|Регион клуба|Club region|Région du club|Región del club|Vereinsregion|Região do clube
+region18|Регион|Region|Région|Región|Region|Região
 noRegion|Регион не указан|Unspecified region|Région inconnue|Sin región|Ohne Region|Sem região
 guest18|Гостевые команды не учитываются|Guest teams excluded|Hors invités|Sin invitados|Ohne Gastteams|Sem visitantes
 search18|Поиск|Search|Rechercher|Buscar|Suchen|Pesquisar
@@ -129,7 +129,7 @@ function ledger(period=1){
  const o=data.office
  const entries=[{time:o.joined,amount:o.opening+o.history.filter(h=>h.kind==="openingGrant").reduce((s,h)=>s+h.amount,0),label:tr('balance18'),opening:true},
  ...o.history.filter(h=>h.kind!=="openingGrant").map(h=>({time:h.at||o.joined,amount:h.amount,label:h.kind==='admin'?tr('admin34'):h.kind==="preview" ?"TRIUMPH · DEMO":h.kind==='tickets'?t(16):tr(h.kind+"34")})),
- ...o.missions.filter(m=>m.cost).map(m=>({time:m.started,amount:-m.cost,label:tr('trip19')+' · '+esc(m.agent||scoutNames[m.scout])})),
+ ...o.missions.filter(m=>m.cost).map(m=>({time:m.started,amount:-m.cost,label:tr('trip19')+' · '+esc(m.agent||m.singlePerson?.name||scoutNames[m.scout])})),
  ...(o.account.shares||[]).map(r=>({time:r.ends,amount:r.amount,label:t(3)+" · "+esc(r.playerName)+" · "+(lang?"%":r.amount<0?"Отчисления":"Доля от продажи")})),
  ...o.account.trades.map(r=>({time:r.ends,amount:r.price*(r.seller===data.user?1:-1),label:t(3)+' · '+r.playerName+' · '+nick305(r.seller)+' → '+nick305(r.leader)})),
  ...o.grants.map(g=>({time:g.paid,amount:g.amount,label:tr('sponsor18')+' · '+esc(g.brand)})),
@@ -163,8 +163,9 @@ function financePage(){
  const preview=`<div class="grant368"><div><small>${tr('sponsor18')} · ${esc(s.brand)}</small><b>${tr('weekly18')}</b></div><strong>${priceT(s.weekly)}</strong></div>`
  return officeArt()+preview+ticketPanel369()+debtNotice298()+(data.office.reserve?`<button class="more" ${activeGrade(4)&&data.office.canWithdraw?'':'disabled'} onclick="api('withdraw')">${tr("reserve34")} · ${priceT(data.office.reserve)} →</button>`:"")+`<div class="box18">${row(tr('held22'),priceT(data.office.account.held))}<div class="metric18">${t(43)}<b class="balance18">${priceT(data.perks.balance)}</b></div><div class="tools"><b>${tr('history')}</b><select onchange="document.getElementById('ledger18').innerHTML=ledger(+this.value)">${terms('period18').map((label,i)=>option16(i,label,1)).join('')}</select></div><div id="ledger18">${ledger()}</div></div>`
 }
-const englishCountries292=new Intl.DisplayNames(['en'],{type:'region'})
-const nationName=code=>code==='GB'?'England':englishCountries292.of(code)
+const locales414=['ru','en','fr','es','de','pt']
+const countryNames414=new Intl.DisplayNames(['en'],{type:'region'})
+const nationName=code=>code==='GB'?'England':countryNames414.of(code)
 const nationFlag=code=>`<img class="flag19" src="/flags/${code}.svg" alt="${nationName(code)}">`
 function nationData(code){
  const divisions=tiers48(code)
@@ -402,7 +403,7 @@ Object.assign(dictionary,{
  cities89:['Регионы','Regions','Régions','Regiones','Regionen','Regiões'],
  pending89:['Пока не определён','Not decided yet','À déterminer','Por decidir','Noch offen','Por decidir'],
  cup89:['Кубок страны','National cup','Coupe nationale','Copa nacional','Landespokal','Taça nacional'],
- city89:['Регион клуба','Club region','Région du club','Región del club','Vereinsregion','Região do clube']
+ city89:dictionary.region18
 })
 function worldNumbers89(){
  const {world,regions}=data.office

@@ -393,3 +393,28 @@ test('Listed and sold players retain fractional training for each skill',()=>{
  assert.deepEqual(market.readTeam(db,'B',end,true).get(100000001).trainingShare,expected)
  db.close()
 })
+
+test('Scout names match the destination and persist through signing and auction',()=>{
+ const {db,act,view}=fixture()
+ const office=require('../office')
+ office.setup(db)
+ trim(db,'B',25)
+ const read=(request={},time=now)=>office.office(db,'A',request,time)
+ const country='JP',region=Object.keys(require('../public/countries')[country].regions)[0]
+ const start=now-office.week
+ const personId=read({},start).scoutOptions[0][1].id
+ read({action:'scout',mode:'weekly',scout:0,country,region,candidate:1,personId},start)
+ const report=read().missions.find(m=>m.candidates)
+ const pools=require('../people').pools.get(country)
+ assert.deepEqual(read().missions.find(m=>m.candidates).names,report.names)
+ for(const name of report.names)name.split(' ').forEach((part,i)=>assert.ok(pools[i].includes(part)))
+ const id=report.candidates[1],name=report.names[1]
+ assert.equal(read({action:'signYouth',id}).error,undefined)
+ assert.equal(market.recruits(db,'A')[id].name,name)
+ assert.deepEqual(act('A','list',id,50000),{})
+ assert.equal(view().lots[0].player.name,name)
+ assert.deepEqual(act('B','raise',1,50000),{})
+ market.settle(db,end)
+ assert.equal(market.recruits(db,'B')[100000001].name,name)
+ db.close()
+})

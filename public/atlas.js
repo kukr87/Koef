@@ -7,7 +7,7 @@ function registration106(login){
  <header><strong>${t(57)}</strong><button type="button" aria-label="Close" data-close>×</button></header>
  <div class="fields106">
  <label>${tr('countries89')}<select name="country" required><option value="">—</option>${options.map(c=>`<option value="${c}">${nationName(c)}</option>`).join('')}</select></label>
- <label>${tr('city89')}<input data-place readonly disabled aria-haspopup="dialog" placeholder="${tr('city89')}" autocomplete="off"></label>
+ <label>${tr('city89')}<input data-place readonly disabled aria-haspopup="dialog" placeholder="—" autocomplete="off"></label>
  </div>
 
  <div class="fields106"><label>${t(48)}${input('name',48)}</label><label>${t(58)}${input('password',58)}</label></div>

@@ -87,3 +87,14 @@
 .compose124 label input{width:auto;flex:1}
 .letterHead124 .reply124{white-space:nowrap}
 .scout19 .release399{background:transparent;border:1px solid #ffffff30;color:#eee;border-radius:8px;padding:7px 14px;cursor:pointer}.scout19 form button{margin-top:7px;white-space:normal}
+.scoutGrid:has(.add402:only-child){grid-template-columns:1fr}
+.scoutGrid:has(.add402:nth-child(2)){grid-template-columns:repeat(2,minmax(0,1fr))}
+.scoutGrid .add402{display:grid;justify-items:center;align-content:center;gap:10px;background:radial-gradient(ellipse at top,#413422,#171614);color:#f9da90;border:1px dashed #aa894e;border-radius:14px;padding:20px 8px;min-height:180px;cursor:pointer;font-weight:600}
+.add402>span{display:grid;place-items:center;width:48px;height:48px;border:1px solid #e5bb60;border-radius:50%;font:300 30px system-ui}
+.add402:is(:hover,:focus-visible)>span{background:#f4cf7b;color:#171614}
+.add402 small{color:#ddd2bf}
+.scout402 label{gap:8px;flex-wrap:wrap}
+.scout402 select{width:100%}
+.scout402 button[value=once]{background:#ffffff08;color:#eee;border:1px solid #ffffff30;border-radius:8px;padding:10px;cursor:pointer}
+.add402 small{white-space:normal;text-align:center;line-height:1.4}.add402 small b{color:#f9da90}
+.add402 small b{display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap}

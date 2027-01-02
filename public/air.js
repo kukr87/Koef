@@ -19,6 +19,12 @@ function matchPicker20(){
  return `<div class="pick20">${icon(7)}<stadium-sound></stadium-sound><button class="action18" onclick="launchDemo()">▶ ${tr('demoGame')}${active&&!active.key&&!finished47(active)?' · LIVE':''}</button></div>`
 }
 function waiting20(){
+ const game=currentDemo()
+ if(game&&finished47(game)){
+  const minute=fullTime47(game)
+  const view=MatchEngine.atMinute(game.sides,game.events,minute)
+  return `<article id="demo16" data-minute="null">${matchPicker20()}${liveScore16(view,minute)}<h3>${tr('comparison7')}</h3>${timeline48(game,view,minute)}</article>`
+ }
  return `<article id="demo16" data-minute="null"><div class="waiting20">${icon(13)}<strong>${tr('soon20')}</strong><small>${tr('nextRound')} · ${matchDate(Math.min(30,currentRound26()+1))} · 14:00</small></div>${matchPicker20()}</article>`
 }
 function fixtureBadge20(s){

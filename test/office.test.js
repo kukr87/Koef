@@ -62,25 +62,30 @@ test('direct buying and legacy bids are closed but old purchases still count aga
  assert.equal(premium.benefits(db,'Max',false,{},start,{},read()).balance,0)
  assert.equal(read({action:'build',stand:1}).adjustment,-2400000)
 })
-test('scouting charges once, reveals two after a week and only signs one',()=>{
+function weeklyScout(read,scout,region){
+ return {action:'scout',mode:'weekly',scout,region,candidate:0,personId:read().scoutOptions[scout][0].id}
+}
+test('scouting charges weekly, reveals two after a week and only signs one',()=>{
  const {read,db}=fixture()
  const region=Object.keys(countries.GB.regions)[0]
- const send={action:'scout',scout:2,region}
+ const send=weeklyScout(read,2,region)
  assert.equal(read(send).adjustment,-500000)
  assert.equal(read(send).error,1)
  assert.equal(read({},week-1).missions[0].candidates,undefined)
- const {candidates}=read({},week).missions[0]
+ const {candidates,prospects}=read({},week).missions.find(m=>m.candidates)
+ assert.deepEqual(read({},week).missions.find(m=>m.candidates).prospects,prospects)
  assert.equal(candidates.length,2)
  for(const id of candidates){
    const p=require('../public/progression').basePlayer(id)
-   assert.ok(p.age>=15&&p.age<=18&&p.skills.every(v=>v>0&&v<=10))
-   assert.ok(p.skills.filter(v=>v===10).length<=1)
+   assert.ok(p.age>=15&&p.age<=18&&prospects[candidates.indexOf(id)].skills.every(v=>v>=0&&v<=12))
+   assert.equal(prospects.length,2)
  }
  const sign=id=>read({action:'signYouth',id},week)
- assert.equal(sign(candidates[1]).missions[0].chosen,candidates[1])
+ assert.equal(sign(candidates[1]).missions.find(m=>m.chosen).chosen,candidates[1])
+ assert.deepEqual(JSON.parse(db.prepare("SELECT profile FROM recruits WHERE id=?").get(candidates[1]).profile).skills,prospects[1].skills)
  assert.equal(sign(candidates[0]).error,1)
  assert.equal(db.prepare('SELECT num FROM squad').get().num,36)
- assert.equal(read(send,week).missions.length,2)
+ assert.equal(read({},week).missions.length,2)
 })
 test('online leagues, new staff and level selection',()=>{
  const {read,db}=fixture()
@@ -119,8 +124,9 @@ test('Each of one to three scouts offers a separate pair and a single signing',(
  for(const n of [1,2,3]){
    const {read,db}=fixture()
    const region=Object.keys(countries.GB.regions)[0]
-   for(let scout=0;scout<n;scout++)read({action:'scout',scout,region})
-   const {missions,trial}=read({},week)
+   for(let scout=0;scout<n;scout++)read(weeklyScout(read,scout,region))
+   const {missions:allReports,trial}=read({},week)
+   const missions=allReports.filter(m=>m.candidates)
    assert.deepEqual(trial,[])
    assert.equal(new Set(missions.flatMap(m=>m.candidates)).size,2*n)
    const sign=id=>read({action:'signYouth',id},week)
@@ -246,18 +252,18 @@ test('Insufficient funds for expansion plus removal preserve the existing roof',
  assert.equal(read().available,-8400000)
  db.close()
 })
-test('Declining both prospects closes only the chosen report and frees the scout',()=>{
+test('Declining both prospects closes only the chosen report and keeps the weekly scout',()=>{
  const {read,db}=fixture()
- const scout={action:'scout',scout:0,region:Object.keys(countries.GB.regions)[0]}
+ const scout=weeklyScout(read,0,Object.keys(countries.GB.regions)[0])
  const id=read(scout).missions[0].id
  const decline={action:'declineYouth',id}
  assert.equal(read(decline).error,1)
- const pair=read({},week).missions[0].candidates
+ const pair=read({},week).missions.find(m=>m.candidates).candidates
  assert.equal(pair.length,2)
- assert.equal(read(decline,week).missions[0].declined,1)
+ assert.equal(read(decline,week).missions.find(m=>m.id===id).declined,1)
  assert.equal(read(decline,week).error,1)
  for(const player of pair)assert.equal(read({action:'signYouth',id:player},week).error,1)
- assert.equal(read(scout,week).missions.length,2)
+ assert.equal(read({},week).missions.length,2)
  db.close()
 })
 
@@ -410,7 +416,7 @@ test('Three weekly scouts bill once per trip, retain reports and can be replaced
  for(const m of o.missions){
   assert.equal(m.region,region)
   if(m.candidates){
-   const [a,b]=m.candidates.map(id=>require('../public/progression').basePlayer(id))
+   const [a,b]=m.prospects
    assert.notDeepEqual(a.skills,b.skills)
   }
  }
@@ -424,4 +430,65 @@ test('Three weekly scouts bill once per trip, retain reports and can be replaced
  assert.equal(read({},3*week).missions.length,12)
  assert.equal(read({},3*week+2).missions.length,13)
  db.close()
+})
+
+test('Scout replacement changes given name, family and portrait and stops previous charges',()=>{
+ const {read,db}=fixture(),region=Object.keys(countries.GB.regions)[0]
+ const req=weeklyScout(read,0,region)
+ assert.equal(read({...req,mode:'once'}).error,1)
+ const job=read(req).scoutJobs[0]
+ const free=read({action:'scout',mode:'fire',scout:0,deal:job.id},week+1)
+ assert.equal(free.missions.length,2)
+ assert.equal(read({},4*week).missions.length,2)
+ for(const p of free.scoutOptions[0]){
+  assert.notEqual(p.id,job.person.id)
+  for(const [i,n] of p.name.split(' ').entries())assert.notEqual(n,job.person.name.split(' ')[i])
+ }
+ db.close()
+})
+
+test('Foreign scout checks destination, charges 700000 weekly and preserves player nationality',()=>{
+ const {read,db}=fixture()
+ const req={...weeklyScout(read,0,Object.keys(countries.FR.regions)[0]),country:'FR',fee:1}
+ assert.equal(read({...req,country:'GB'}).error,1)
+ assert.equal(read(req).adjustment,-700000)
+ const o=read({},week)
+ assert.deepEqual(o.missions.map(m=>[m.country,m.cost]),[['FR',700000],['FR',700000]])
+ const id=o.missions.find(m=>m.candidates).candidates[0]
+ assert.ok(!read({action:'signYouth',id},week).error)
+ db.exec("CREATE TABLE IF NOT EXISTS playerRef(id INTEGER,owner TEXT,local INTEGER)")
+ db.exec("CREATE TABLE IF NOT EXISTS auctions(id,leader,closed,seller,player)")
+ db.prepare("INSERT INTO playerRef(id,owner,local) VALUES(777,'Max',?)").run(id)
+ const nationality=require('../nationality'),market={ids:{[id]:777},lots:[]}
+ nationality.setup(db)
+ nationality.attach(db,market)
+ assert.equal(market.nations[id],'FR')
+ db.close()
+})
+
+test('Existing foreign scout switches tariff without rewriting paid trips',()=>{
+ const {read,db}=fixture()
+ read({...weeklyScout(read,0,Object.keys(countries.FR.regions)[0]),country:'FR'})
+ db.exec('UPDATE scoutJobs SET fee=800000;UPDATE scouting SET cost=800000')
+ require('../scouts').setup(db)
+ const o=read({},week)
+ assert.equal(o.scoutJobs[0].fee,700000)
+ assert.deepEqual(o.missions.map(m=>m.cost),[700000,800000])
+ db.close()
+})
+test('Domestic scouting covers every ticket and gives one strongest skill per prospect',()=>{
+ const {youthLevel,youthPair}=require('../scouts')
+ const counts=Array(12).fill(0)
+ for(let n=0;n<400000;n++)counts[youthLevel(n)-1]++
+ assert.deepEqual(counts,[123985,103985,83985,83985,2000,400,1200,200,120,80,40,20])
+ for(let i=0;i<500;i++){
+  const pair=youthPair()
+  assert.notDeepEqual(pair[0].skills,pair[1].skills)
+  for(const p of pair){
+   const [best,...rest]=[...p.skills].sort((a,b)=>b-a)
+   assert.equal(rest.length,6)
+   assert.ok(rest.every(v=>v>=0&&v<=[0,1,2,2,2,3,4,5,5,5,5,5][best-1]))
+   assert.equal(p.total,p.skills.reduce((a,b)=>a+b,0))
+  }
+ }
 })

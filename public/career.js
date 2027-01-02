@@ -1,38 +1,41 @@
 let gallery132={}
 const sections132=['⚽','🏆','📋','👕','🎓','🏟️','🤝','💬','🥇']
-// Only regions are selectable. Historical city IDs are resolved separately for profiles.
+// Preserve subdivision and GeoNames IDs across language changes.
 function place319(name){
  const latin={'Æ':'Ae','æ':'ae','Ø':'O','ø':'o','ß':'ss','Ł':'L','ł':'l','Đ':'D','đ':'d','Ð':'D','ð':'d','Þ':'Th','þ':'th','ı':'i','Œ':'Oe','œ':'oe','Ə':'A','ə':'a'}
  return name.normalize('NFKD').replace(/\p{M}/gu,'').replace(/[ÆæØøßŁłĐđÐðÞþıŒœƏə]/g,c=>latin[c])
   .replace(/[’ʻ‘]/g,"'").replace(/[–—]/g,'-').replace(/[^A-Za-z .'(),&/-]/g,'').replace(/\s+/g,' ').trim()
 }
-function cities132(code){
- if(!cityLists89.has(code)){
-  const unique=new Map()
-  for(const row of regionRows292(countries[code].regions)){
-   if(['UA-09','UA-14','US-AS','US-GU','US-MP','US-PR','US-UM','US-VI'].includes(row[7]))continue
-   row[1]=place319(row[1])
-   row[6]=countries[code].regions[row[7]][1]
-   const same=unique.get(row[1])
-   if(same){same[3]+=' '+row[3];(same.aliases??=[]).push(row[7])}
-   else unique.set(row[1],row)
-  }
-  const collator=new Intl.Collator('en',{sensitivity:'base'})
-  cityLists89.set(code,Promise.resolve([...unique.values()].sort((a,b)=>collator.compare(a[1],b[1]))))
+function regionChoices411(code){
+ const rows=new Map()
+ for(const row of regionRows292(countries[code].regions)){
+  const iso=row[7]
+  if(['UA-09','UA-14','US-AS','US-GU','US-MP','US-PR','US-UM','US-VI'].includes(iso))continue
+  row[1]=place319(row[1])
+  row[6]=countries[code].regions[iso][1]
+  const key=row[1].normalize('NFKD').toLowerCase().replace(/[^\p{L}]/gu,'')
+  const same=rows.get(key)
+  if(same){same[3]+=' '+row[3];(same.aliases??=[]).push(iso)}
+  else rows.set(key,row)
  }
+ const collator=new Intl.Collator('en',{sensitivity:'base'})
+ return [...rows.values()].sort((a,b)=>collator.compare(a[1],b[1]))
+}
+function cities132(code){
+ if(!cityLists89.has(code))cityLists89.set(code,Promise.resolve(regionChoices411(code)))
  return cityLists89.get(code)
 }
 async function savedPlace319(code,id){
  if(id<0){
   const old=regionRows292(countries[code].regions).find(r=>r[0]===id)
-  if(old)return [id,place319(old[1])]
+  if(old)return [id,scoutRegion406(code,old[7])]
   if(code==='UA')return [id,({[-parseInt('140',36)]:'Sevastopol',[-parseInt('143',36)]:'Simferopol'})[id]||'—']
   return
  }
  for(const k of code==='UA'?['UA','RU']:[code]){
   const rows=await fetch('/cities-'+k+'.txt?v=319').then(r=>r.json())
   const found=rows.find(r=>r[0]===id)
-  if(found)return [id,englishCity299[id]||found[1]]
+  if(found)return [id,englishCity299[id]||place319(found[1])]
  }
 }
 // A handful of GeoNames entries lack a Latin display name. Keep their aliases searchable.
@@ -66,6 +69,7 @@ function managerProfile132(visitor=null,clubName='',clubBlock=''){
  const c=visitor?data.office.visitor:data.office
  if(!c)return ''
  const name=visitor?.name||data.user,code=c.country,city=visitor?c.city:c.world.city
+ const place=city?'…':c.region?esc(scoutRegion406(code,c.region)):'—'
  const info=(visitor?c:data.club).medals||{count:0,total:0,metrics:{}}
  if(city)cities132(code).then(async rows=>{
   const el=document.querySelector('#homeCity132')
@@ -80,7 +84,7 @@ function managerProfile132(visitor=null,clubName='',clubBlock=''){
 
  return `<article class="hero132"><div class="photo132">${portrait(1,0,false,visitor?visitor.look||looks18[0]:savedLook(),'profile132')}</div>
  <div class="bio132">${visitor?`<small>${esc(clubName)}</small>`:''}<h2>${nick305(name)}</h2>
- <div class="place132">${nationFlag(code)} ${nationName(code)} · ${visitor?`<span id="homeCity132" data-city="${city}">${city?'…':ui[0]}</span>`:`<button id="homeCity132" data-city="${city}" title="${tr('city89')}" onclick="popup(tr('city89'),cityPicker132())">${city?'…':ui[1]}</button>`}</div>
+ <div class="place132">${nationFlag(code)} ${nationName(code)} · ${visitor?`<span id="homeCity132" data-city="${city}">${place}</span>`:`<button id="homeCity132" data-city="${city}" title="${tr('city89')}" onclick="popup(tr('city89'),cityPicker132())">${place}</button>`}</div>
  ${c.joined?`<div class="joined322">${tr('joined34')} <time datetime="${new Date(c.joined).toISOString()}">${new Date(c.joined).toLocaleDateString(locale(),{day:'numeric',month:'long',year:'numeric'})}</time></div>`:''}</div>
  <div class="score132"><strong>★ ${money(info.total)}</strong><small>${ui[2]}</small></div></article>
  ${clubBlock}<article class="collection132"><div class="heading132"><h2>${icon(13)} ${ui[3]}</h2><b>${info.count} / ${count}</b></div>

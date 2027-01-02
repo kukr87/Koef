@@ -20,6 +20,25 @@ function review48(game,e){
  <div class="star41 official44">${face}<div class="name41"><small>${tr('main27')}</small><strong>${esc(r.name)}</strong></div></div>
  <div class="monitor48"><b>VAR</b><span>${e.minute}′</span></div></div>`
 }
+function goalTrack420(view,max,end){
+ const lanes=[]
+ const goals=view.log.filter(e=>e.minute<=max&&GoalReplay.valid(e))
+ const marks=goals.map(e=>{
+  const pct=100*e.minute/(max||1)
+  let lane=lanes.findIndex(last=>pct-last>=15)
+  if(lane<0)lane=lanes.length
+  lanes[lane]=pct
+  const minute=stamp48(e.minute,end)
+  const caption=minute+' · '+e.score.join(' : ')
+  return `<button type="button" class="goal420" style="left:${pct}%;--lane:${lane}" data-minute="${e.minute}" onclick="jump420(this)" title="${caption}" aria-label="${tr('goals')} ${caption}"><small>${minute}</small><span>⚽</span></button>`
+ }).join('')
+ return `<span class="marks420" style="height:${lanes.length*36}px">${marks}</span>`
+}
+function jump420(button){
+ const input=button.closest('.timeline48').querySelector('input')
+ input.value=button.dataset.minute
+ scrub48(input)
+}
 let replay48
 function timeline48(game,view,minute,pending=false){
  const end=game.events.at(-1).minute
@@ -29,14 +48,14 @@ function timeline48(game,view,minute,pending=false){
  const picked=replay48?.game===game?replay48.picked:null
  replay48={game,view,picked}
  const at=Math.min(max,picked??max)
- return `<div class="timeline48"><label>${icon(15)}<input type="range" min="0" max="${max}" value="${at}" aria-label="${tr('comparison7')}" oninput="scrub48(this)"><output>${stamp48(at,end)}</output></label><div>${zoneFrame48(at)}</div></div>`
+ return `<div class="timeline48"><div class="bar420">${icon(15)}<span class="track420">${goalTrack420(view,max,end)}<input type="range" min="0" max="${max}" value="${at}" aria-label="${tr('comparison7')}" oninput="scrub48(this)"></span><output>${stamp48(at,end)}</output></div><div class="frame420">${zoneFrame48(at)}</div></div>`
 }
 function stamp48(m,end){return (m===end&&m>90?'90+'+(m-90):m===end?m:clockLabel47(m))+'′'}
 function scrub48(input){
  const m=+input.value,root=input.closest('.timeline48')
  replay48.picked=m===+input.max?null:m
  root.querySelector('output').textContent=stamp48(m,replay48.game.events.at(-1).minute)
- root.querySelector('div').innerHTML=zoneFrame48(m)
+ root.querySelector('.frame420').innerHTML=zoneFrame48(m)
 }
 function zoneFrame48(m){
  const {game,view}=replay48
@@ -44,7 +63,7 @@ function zoneFrame48(m){
  const stats=view.timeline?view.timeline[m].map(z=>({z,total:z.reduce((a,b)=>a+b,0)})):MatchEngine.atMinute(game.sides,log,m).stats
  const c=matchCounts(log)
  const split=[...terms('laneNames'),tr('set')].map((label,i)=>`<span>${label}<b>${c.map(t=>t.lanes[i]||0).join(' : ')}</b></span>`).join('')
- return row(tr('goals'),log.at(-1).score.join(' : '))+row(tr('chances7'),c.map(x=>x.shots).join(' : '))+ '<div class="split48">'+split+'</div>'+lineReport(view.sides,{stats})
+ return row(tr('goals'),(log.at(-1)?.score||[0,0]).join(' : '))+row(tr('chances7'),c.map(x=>x.shots).join(' : '))+ '<div class="split48">'+split+'</div>'+lineReport(view.sides,{stats})
 }
 function season48(n=data.schedule.number){return Math.max(1,n-7)}
 function tiers48(country){return Math.max(8,...(data.office.seats||[]).filter(r=>r.country===country).map(r=>1+Math.floor(Math.log2(1+(r.slot>>4)))))}

@@ -2,7 +2,7 @@
 @keyframes slide48{from{opacity:0;transform:translateY(8px)}}
 .monitor48{display:grid;justify-items:center;gap:15px;color:#efcb79;font-weight:800}
 .monitor48 b{border:3px solid #ffdb7a;border-radius:10px;box-shadow:0 0 30px #f0b84438;padding:10px 26px;font-size:44px;background:#181508;color:#ffda75}
-.timeline48 label{display:flex;gap:10px;align-items:center;padding:14px;background:#191919;color:#ffde85}
+.timeline48 .bar420{display:flex;gap:10px;align-items:center;padding:14px;background:#191919;color:#ffde85}
 .timeline48 input{flex:1;accent-color:#ffda72;cursor:pointer}
 .timeline48 output{min-width:48px;text-align:right;font-variant-numeric:tabular-nums}
 .sky4 .sky47 svg,.sky5 .sky47 svg{color:#bfe9ff}
@@ -85,3 +85,13 @@ body .rating22>div>.zone22:nth-child(n+5){background:#273f5b8c}
 .pair295{grid-template-columns:1fr minmax(68px,auto) 1fr;gap:10px}
 .pair295 .name295:first-child{justify-content:flex-end}
 .pair295 .plan{grid-column:1/-1;justify-self:center}
+
+.timeline48 .bar420{align-items:flex-end;gap:16px}
+.timeline48 .track420{display:block;min-width:0;flex:1}
+.timeline48 .track420 input{display:block;width:100%;height:20px;margin:0;padding:0}
+.marks420{display:block;position:relative;margin:0 8px}
+.timeline48 button.goal420{position:absolute;bottom:calc(var(--lane)*36px);transform:translateX(-50%);display:grid;justify-items:center;gap:1px;padding:0;width:26px;height:35px;background:none;border:none;box-shadow:none;color:#ffe099;cursor:pointer;font:600 12px/14px system-ui}
+.timeline48 .goal420 small{font:inherit;white-space:nowrap}
+.timeline48 .goal420 span{font:16px/18px system-ui}
+.goal420:after{content:"";position:absolute;top:100%;width:1px;height:calc(var(--lane)*36px + 9px);background:#ffda7280;pointer-events:none}
+.timeline48 .goal420:is(:hover,:focus-visible){color:white;filter:drop-shadow(0 0 4px #ffce58)}

@@ -122,7 +122,7 @@ default:return row(t(53))
 const branch39=p=>p===87?-2:p===88?-3:menus[5].indexOf(p)
 const board39=b=>b===-2?87:b===-3?88:[45,46,78][b]??997+b
 const subscribed=p=>JSON.parse(localStorage['topics'+data.user]||'["#0","#1","#2"]').includes('#'+branch39(p))
-function navigation126(slot){return `<div class="bar"><nav>${navOrder.map(i=>`<button data-section="${i}" class="${section===i?'selected':''}" onclick="go(${i});window.scrollTo(0,0)">${i===10?avatar(slot):i===7?antenna158():icon(i)}${i===10?esc(data.user)+(data.club.premium?icon(1):""):i===9?labels[9][lang]:t(i)}${i===9?count19(data.social.unread):i===8?count19(data.social.invitations.length+incoming79(data).length):''}</button>`).join('')}</nav></div>`}
+function navigation126(slot){return `<div class="bar"><nav>${navOrder.map(i=>`<button data-section="${i}" class="${section===i?'selected':''}" onclick="go(${i});window.scrollTo(0,0)">${i===10?avatar(slot):i===7?antenna158():icon(i)}${i===10?esc(managerName406(data.user))+(data.club.premium?icon(1):""):i===9?labels[9][lang]:t(i)}${i===9?count19(data.social.unread):i===8?count19(data.social.invitations.length+incoming79(data).length):''}</button>`).join('')}</nav></div>`}
 function render(){
 const sidebarSection=page===6?0:section
 const previousArena142=disposeArena142?.()
@@ -142,7 +142,7 @@ if(page===22&&data.coach.live&&(!currentDemo()||currentDemo().key&&finished47(cu
 }
 flag=nationFlag(data.office.country)
 menus[5]=[45,46,78,...data.social.boards.map(b=>999+b.id)]
-app.innerHTML=`${ad()}<header><div class="top">${logo()}<div class="team">${badge(0)}<div><span>${esc(data.club.title||'Northbridge FC')}</span><small>${division(data.office.sponsor.division)} <i></i> ${flag} ${t(27)}</small></div></div><div id="beacon16"></div><div class="status"><u></u>${t(29)} <b id="online">${data.online}</b><i></i>${icon(15)} ${t(30)} <b>${season48()}</b>${languagePicker()}</div></div>
+app.innerHTML=`${ad()}<header><div class="top">${logo()}<div class="team">${badge(0)}<div><span translate="no">${esc(data.club.title||'Northbridge FC')}</span><small>${division(data.office.sponsor.division)} <i></i> ${flag} ${t(27)}</small></div></div><div id="beacon16"></div><div class="status"><u></u>${t(29)} <b id="online">${data.online}</b><i></i>${icon(15)} ${t(30)} <b>${season48()}</b>${languagePicker()}</div></div>
 ${navigation126('top')}</header>
 <main class="${[11,86].includes(page)?'squadLayout':page===85?'report38':''}"><aside><article><h3>${section===9?labels[9][lang]:sidebarSection===0?t(31):section===5?tr('board19'):section===10?t(63):t(section)}</h3>${(section===5?[45,87,88,...menus[5].slice(3).sort((a,b)=>+subscribed(b)-subscribed(a))]:menus[sidebarSection]).map(p=>`<button class="option ${page===p||page===77&&p===21?'active':''}" ${p===82?lock33():''} onclick="go(${sidebarSection},${p})">${p===20?walletIcon:p===83?adminMark319(20):icon(p===90?0:p===91?10:p)}${p===83?t(83)+count19((data.social.notices?.unread||0)+(data.academyLetter&&!data.academyLetter.opened?1:0)):p===90?accountLabel130():p===91?t(10):section===10&&p===10?t(63):t(p)}${section===5&&subscribed(p)?" ★":""}<em>${p===82&&!data.club.premium?icon(1):'›'}</em></button>`).join('')}
 ${section===9?`<button class="option ${page===93?'active':''}" data-office295 onclick="go(9,93)">${icon(10)}Офис-менеджер${count19(data.social.officeUnread||0)}<em>›</em></button><button class="option ${page===94?'active':''}" data-training365 onclick="trainingOffset365=0;go(9,94)">${icon(14)}Тренерский штаб${count19(data.social.trainingUnread||0)}<em>›</em></button>${reportButton310()}`:''}
@@ -370,9 +370,16 @@ function editTitle127(button){
  }
 }
 
+const letters406=Object.fromEntries(Array.from('абвгдеёжзийклмнопрстуфхцчшщъыьэюяіїєґў',(c,i)=>[c,"a b v g d e yo zh z i y k l m n o p r s t u f kh ts ch sh shch ' y ' e yu ya i yi ye g u".split(' ')[i]]))
+function managerName406(name){
+ return String(name??'').replace(/[ъь]/gi,'').replace(/[а-яёіїєґў]/gi,c=>{
+  const lower=c.toLowerCase(),out=letters406[lower]
+  return c===lower?out:out[0].toUpperCase()+out.slice(1)
+ })
+}
 function nick305(name){
  const person=data.club?.moderators?.find(s=>s.owner===name)
- return staffBadge305(person,lang)+esc(name)
+ return staffBadge305(person,lang)+'<span translate="no">'+esc(managerName406(name))+'</span>'
 }
 function admin128(){
  const panel=data.club.staffRole==='owner'?'<a href="/admin.html" style="display:block;color:#ffda82;padding:14px">Панель управления →</a>':''

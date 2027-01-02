@@ -26,7 +26,7 @@ Premium|Premium|Premium|Premium|Premium|Premium
 Рефералы|Referrals|Parrainage|Referidos|Empfehlungen|Indicações
 Выход|Log out|Déconnexion|Salir|Abmelden|Sair
 Футбольный менеджер|Football manager|Manager de football|Mánager de fútbol|Fußballmanager|Gestor de futebol
-Англия|England|Angleterre|Inglaterra|England|Inglaterra
+England|England|England|England|England|England
 Premier League|Premier League|Premier League|Premier League|Premier League|Premier League
 Онлайн|Online|En ligne|En línea|Online|Online
 Сезон|Season|Saison|Temporada|Saison|Temporada

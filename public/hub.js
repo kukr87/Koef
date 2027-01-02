@@ -27,47 +27,76 @@ const scoutNames=['Jack Palmer','Diego Vega','Daniel Stone']
 const scoutLooks=[[5,3,3,2,1,1,1,2,1,2,2],[2,0,1,0,2,1,3,1,1,2,3],[3,1,5,1,1,1,1,0,0,2,4]]
 function youthPlayer(id){
  const p=basePlayer(id)
- return {...p,nationality:data.office.missions?.find(m=>m.candidates?.includes(id))?.country||data.office.country,num:'',specialty:specialtyFor(id,p.role)}
+ const report=data.office.missions?.find(m=>m.chosen===id||m.candidates?.includes(id))
+ Object.assign(p,data.office.incoming?.[id]||report?.prospects?.[report.candidates?.indexOf(id)])
+ const name=data.office.incoming?.[id]?.name||report?.chosenName||report?.names?.[report.candidates?.indexOf(id)]||p.name
+ return {...p,name,nationality:report?.country||data.office.country,num:'',specialty:specialtyFor(id,p.role)}
 }
-function missionPlace(m){return nationFlag(m.country)+' '+esc(countries[m.country].regions[m.region]?.[lang]||({'UA-40':'Sevastopol','UA-43':'Simferopol'})[m.region]||'—')}
+function scoutRegion406(code,iso){
+ const row=regionChoices411(code).find(r=>r[7]===iso||r.aliases?.includes(iso))
+ if(row)return row[1]
+ const name=countries[code]?.regions[iso]?.[1]
+ return name?place319(shortRegion319(iso,name)):({'UA-40':'Sevastopol','UA-43':'Simferopol'})[iso]||'—'
+}
+function missionPlace(m){return nationFlag(m.country)+' '+nationName(m.country)+' · '+esc(scoutRegion406(m.country,m.region))}
 function academy(){
  const o=data.office
- const places=Object.entries(countries[o.country].regions).sort((a,b)=>a[1][1].localeCompare(b[1][1],'en'))
- return academyNote181()+starter27()+`<div class="academy19"><div class="tools"><b>${tr('scouts')} · 15–18</b><b>${nationFlag(o.country)} ${nationName(o.country)}</b></div>
- <div class="scoutGrid">${scoutNames.map((name,i)=>{
- const job=o.scoutJobs?.find(j=>j.scout===i)
- const m=o.missions.find(m=>m.scout===i&&!m.agent&&!m.chosen&&!m.declined)
- const ready=o.missions.filter(m=>m.scout===i&&m.candidates).length
- const person=job?.person||{name,id:data.club.staff?.[i+1]?.id||9+i,look:scoutLooks[i]}
- return `<div class="scout19"><div class="look19">${portrait(person.id,0,false,person.look,'scout'+i)}<span>${icon(2)}</span></div><strong>${esc(person.name)}</strong>${ageBadge401(person)}
- <small>${tr(job?'weeklyPay341':'mission19')} · ${priceT(o.scoutFees[i])}</small>
- ${ready?`<button class="action18" onclick="go(4,76)">${tr('ready19')} · ${ready} →</button>`:''}
- ${job?`<small>${missionPlace(job)} · ${date18(job.next,true)}</small><button class="release399" onclick="fire399(${i})">${tr('release109')}</button>`:m?`<small>${missionPlace(m)} · ${date18(m.finish,true)}</small>`:
- `<form onsubmit="sendScout(event,${i})"><select name="region" required aria-label="${tr('region18')}"><option value="">${tr('region18')}</option>${places.map(([code,w])=>option16(code,w[1],o.region)).join('')}</select>
- <button value="once">${tr('dispatch')}</button><button ${o.scoutOptions?.[i]?"":"disabled"} value="weekly" class="action18">${tr('sign109')} · ${priceT(o.scoutFees[i])} / ${tr('week')}</button></form>`}</div>`
- }).join('')}</div></div>`
+ const cards=[]
+ let free
+ for(let i=0;i<3;i++){
+  const job=o.scoutJobs?.find(j=>j.scout===i)
+  const m=o.missions.find(m=>m.scout===i&&!m.agent&&!m.chosen&&!m.declined)
+  if(!job&&!m){free??=i;continue}
+  const person=job?.person||m.singlePerson||{name:scoutNames[i],id:data.club.staff?.[i+1]?.id||9+i,look:scoutLooks[i]}
+  const ready=o.missions.filter(r=>r.scout===i&&r.candidates&&(!job||r.agent===person.name)).length
+  cards.push(`<div class="scout19"><div class="look19">${portrait(person.id,0,false,person.look,'scout'+i)}<span>${icon(2)}</span></div>
+   <strong>${esc(person.name)}</strong>${ageBadge401(person)}
+   <small>${tr(job?'weeklyPay341':'mission19')} · ${priceT(job?job.fee:m.cost)}</small>
+   <small>${missionPlace(job||m)}</small>
+   <button class="action18" onclick="go(4,76)">${ready?tr('ready19')+' · '+ready:date18(job?.next??m.finish,true)} →</button>
+   ${job?`<button class="release399" onclick="fire399(${i})">${tr('release109')}</button>`:''}</div>`)
+ }
+ const add=free===undefined?'':`<button class="add402" onclick="choose402(${free})"><span>+</span>${tr(cards.length?'add402':'choose402')}<small><b>${priceT(o.scoutFees[free])} / ${tr('week')}</b>${tr('domestic413')}</small><small><b>${priceT(o.foreignScoutFee)} / ${tr('week')}</b>${tr('international413')}</small></button>`
+ return academyNote181()+starter27()+`<div class="academy19"><div class="tools"><b>${tr('scouts')} · ${cards.length}/3</b><b>${nationFlag(o.country)} ${nationName(o.country)}</b></div>
+ <div class="scoutGrid">${cards.join('')}${add}</div>${odds418(o)}</div>`
 }
 Object.assign(dictionary,{
+ domestic413:['Регион своей страны','Home country region','Région du pays du club','Región del país del club','Region im Heimatland','Região do país do clube'],
+ international413:['Международный выезд','International trip','Déplacement international','Viaje internacional','Auslandsreise','Viagem internacional'],
+ choose402:['Выбрать скаута','Choose a scout','Choisir un recruteur','Elegir ojeador','Scout auswählen','Escolher olheiro'],
+ add402:['Добавить скаута','Add a scout','Ajouter un recruteur','Añadir ojeador','Scout hinzufügen','Adicionar olheiro'],
  weekly399:['Сразу и каждые 7 дней до увольнения','Now and every 7 days until dismissed','Maintenant et tous les 7 jours jusqu’au licenciement','Ahora y cada 7 días hasta el despido','Sofort und alle 7 Tage bis zur Entlassung','Agora e a cada 7 dias até à demissão'],
  stop399:['Оплаченная поездка завершится. Новых списаний не будет.','The paid trip will finish. No further charges.','La mission payée sera terminée sans autres frais.','El viaje pagado terminará sin más cobros.','Die bezahlte Reise endet ohne weitere Kosten.','A viagem paga termina sem mais cobranças.']
 })
-function sendScout(e,scout){
- e.preventDefault()
- const region=e.target.elements.region.value,o=data.office
- const place=missionPlace({country:o.country,region})
- const price=priceT(o.scoutFees[scout])
- if(e.submitter?.value!=='weekly'){
-  const dlg=popup(tr('dispatch'),`<div class="confirm395"><strong>${esc(scoutNames[scout])}</strong>${place}<button class="action18">${tr('dispatch')} · ${price}</button></div>`)
-  dlg.querySelector('.action18').onclick=()=>{dlg.close();api('scout',{scout,region})}
-  return
- }
- const options=o.scoutOptions?.[scout]
- if(!options)return popup(tr("scouts"),tr("changed22"))
- const dlg=popup(tr('scouts'),`<div class="confirm395"><strong>${place}</strong><p>${tr('weekly399')} · ${price}</p></div>
- <div class="candidates220">${options.map((p,k)=>`<button>${portrait(p.id,0,false,null,'scout399'+k)}<strong>${esc(p.name)}</strong>${ageBadge401(p)}<small>${tr('sign109')}</small></button>`).join('')}</div>`)
+function choose402(scout){
+ const o=data.office,options=o.scoutOptions?.[scout]
+ if(!options)return popup(tr('scouts'),tr('changed22'))
+ const dlg=popup(tr('choose402'),`<div class="candidates220">${options.map((p,k)=>`<button>${portrait(p.id,0,false,null,'scout399'+k)}<strong>${esc(p.name)}</strong>${ageBadge401(p)}</button>`).join('')}</div>`)
  dlg.querySelectorAll('.candidates220 button').forEach((button,candidate)=>button.onclick=()=>{
   dlg.close()
-  api('scout',{mode:'weekly',scout,region,candidate,personId:options[candidate].id})
+  const p=options[candidate]
+  const dest=popup(tr('scouts'),`<form class="terms109 edit113 scout402">${staffName401(p)}
+   <label><span data-flag></span>${tr('countries89')}
+   <select name="country" required>${countryList319().map(code=>option16(code,nationName(code),o.country)).join('')}</select></label>
+   <label>${tr('region18')}<select required name="region"></select></label>
+   <button value="weekly" class="action18">${tr('sign109')} · <span data-price></span> / ${tr('week')}</button>
+   <small>${tr('weekly399')}</small></form>`)
+  const form=dest.querySelector('form'),fields=form.elements
+  fields.country.onchange=()=>{
+   const code=fields.country.value
+   const places=regionChoices411(code).map(row=>[row[7],row[1]])
+   fields.region.innerHTML=`<option value="" disabled selected hidden>—</option>`+places.map(([iso,name])=>option16(iso,esc(name),null)).join('')
+   form.querySelector('[data-flag]').innerHTML=nationFlag(code)
+   form.querySelector('[data-price]').innerHTML=priceT(code===o.country?o.scoutFees[scout]:o.foreignScoutFee)
+  }
+  fields.country.onchange()
+  form.onsubmit=e=>{
+   e.preventDefault()
+   const region=fields.region.value,country=fields.country.value
+   dest.close()
+   api('scout',{mode:"weekly",scout,country,region,candidate,personId:p.id})
+  }
+
  })
 }
 function fire399(scout){
@@ -83,18 +112,18 @@ function academyAside(){
  return card(tr('trip19'),row(t(43),priceT(data.perks.balance))+row(tr('age'),'15–18')+row(tr('maxSkill19'),'10')+row(tr('prospects28'),pairs*2)+row(tr('signings28'),pairs)+`<button class="more" onclick="go(4,${page===4?76:4})">${page===4?tr('reports19'):tr('scouts')} →</button>`,4)
 }
 function scoutReports(){
- return data.office.missions.map(m=>`<section class="report19"><div class="tools"><b>${m.scout===-1?tr('trial27'):esc(m.agent||scoutNames[m.scout])}</b><small>${missionPlace(m)}</small></div>
- ${m.declined?row('Никто не подписан',date18(m.finish)):m.chosen?row('✓ '+basePlayer(m.chosen).name,date18(m.finish)):m.candidates?
+ return data.office.missions.map(m=>`<section class="report19"><div class="tools"><b>${m.scout===-1?tr('trial27'):esc(m.agent||m.singlePerson?.name||scoutNames[m.scout])}</b><small>${missionPlace(m)}</small></div>
+ ${m.declined?row('Никто не подписан',date18(m.finish)):m.chosen?row('✓ '+esc(youthPlayer(m.chosen).name),date18(m.finish)):m.candidates?
  `<p>${tr('choose19')}</p>${m.candidates.map(id=>{
  const p=youthPlayer(id)
- return `<div class="candidate19"><div class="tools">${miniPlayer(p,'young')}<b>${p.name}<small>${position(p)} · ${ageText(p.age)}</small></b><strong>Σ ${p.total}</strong><button class="action18" onclick="signYouth(${id})">${tr('sign19')}</button></div><div class="youthSkills">${skillKeys.map((key,i)=>meter(key,p.skills[i])).join('')}</div></div>`
+ return `<div class="candidate19"><div class="tools">${miniPlayer(p,'young')}<b>${nationFlag(p.nationality)} ${p.name}<small>${position(p)} · ${ageText(p.age)}</small></b><strong>Σ ${p.total}</strong><button class="action18" onclick="signYouth(${id})">${tr('sign19')}</button></div><div class="youthSkills">${skillKeys.map((key,i)=>meter(key,p.skills[i])).join('')}</div></div>`
  }).join('')}${declinePair295(m.id)}`:`<small>${date18(m.started)} → ${date18(m.finish,true)}</small>${progress18(Math.min(gameNow293()-m.started,604800000),604800000)}`}</section>`).join('')||row(t(52))+`<button class="more" onclick="go(4)">${tr('scouts')} →</button>`
 }
 function declinePair295(id){
  return `<button type="button" class="more" onclick="if(confirm('Отказаться от обоих игроков? После закрытия отчёта подписать их будет нельзя.'))api('declineYouth',{id:${id}})">Не подписывать обоих</button>`
 }
 function signYouth(id){
- if(confirm(tr('choose19')+' · '+basePlayer(id).name+'?'))api('signYouth',{id})
+ if(confirm(tr('choose19')+' · '+youthPlayer(id).name+'?'))api('signYouth',{id})
 }
 let currentThread=Number(location.hash.match(/^#forum\/(\d+)$/)?.[1]||0)
 function forumHeader(p,key){
@@ -289,4 +318,12 @@ async function challenge159(button){
   <button type="submit">${tr('invite26')}</button></form>`)
  }catch{popup(title,row(t(65)))}
  finally{button.disabled=false}
+}
+
+function odds418(o){
+ if(!o.youthOdds)return ''
+ const title=['Шанс по уровню лучшего навыка','Best skill odds','Probabilité du meilleur niveau','Probabilidad del mejor nivel','Chance je Höchstwert','Probabilidade do melhor nível'][lang]
+ const other=['Остальные навыки','Other skills','Autres compétences','Otras habilidades','Weitere Fähigkeiten','Outras habilidades'][lang]
+ const list=o.youthOdds.map(([chance,max],i)=>row((i+1)+' · '+other+' '+(max?'0–'+max:'0'),chance.toLocaleString(locales414[lang],{maximumFractionDigits:5})+'%')).join('')
+ return '<details class="box18"><summary>'+tr('domestic413')+' · '+title+'</summary>'+list+'</details>'
 }

@@ -67,7 +67,7 @@ function portrait(id,num,mini=false,look=null,slot="",entrance=null,person=null)
     <linearGradient id="s${key}" x2="1" y2=".35"><stop stop-color="${skin}"/><stop offset=".6" stop-color="${skin}"/><stop offset="1" stop-color="#462227"/></linearGradient>
   </defs>
   ${(cutIndex===5||cutIndex===6)?`<path fill="${hair}" stroke="#191426" stroke-width="2" d="${cutIndex===5?'M-51 46Q-55 92-68 139L-43 128 -48 151 0 131 47 151 43 130 66 139Q51 104 51 46Z':'M-52 47Q-70 74-54 90Q-73 111-50 127L-55 139 0 133 53 139Q70 118 55 99Q73 70 51 47Z'}"/>`:''}
-  ${person?.presentation267?plainTop267(skin,key):(slot==='roster'||entrance?.field228)&&entrance?rosterKit216(entrance,num,skin,person?.style255,key):entrance?entranceKit41({...entrance,num},skin):String(slot).startsWith('terrace')?terraceKit39(skin,slot):String(slot).startsWith('ref27')?refKit27(skin):look?managerKit(look,skin,String(slot).startsWith('scout')):`<g stroke="#191426" stroke-width="2" stroke-linejoin="round">
+  ${person?.presentation267?plainTop267(skin,key):(slot==='roster'||entrance?.field228)&&entrance?rosterKit216(entrance,num,skin,person?.style255,key):entrance?entranceKit41({...entrance,num},skin):String(slot).startsWith('terrace')?terraceKit39(skin,slot):String(slot).startsWith('ref27')?refKit27(skin):String(slot).startsWith('scout')?scoutKit404(id,skin):look?managerKit(look,skin):`<g stroke="#191426" stroke-width="2" stroke-linejoin="round">
     <path fill="${skin}" d="M-117 238L-122 276H-90L-84 246Z M117 238L122 276H90L84 246Z"/>
     <path fill="${shirtColor}" d="M-32 141L-88 160Q-108 166-112 191L-125 242 -83 256 -78 237 -75 283H75L78 237 83 256 125 242 112 191Q108 166 88 160L32 141Z"/>
     ${stripes46((outfit||data.club)?.patterns?.[0],shirtColor,'M-32 141L-81 158 -78 237 -75 283H75L78 237 81 158 32 141Z')}
@@ -116,13 +116,44 @@ function portrait(id,num,mini=false,look=null,slot="",entrance=null,person=null)
 function managerColor256(look){
  return (look[9]===1?['#e1ebfc','#87bdf3','#abbdbf','#f4bac6','#f3e0bb']:['#1a2e54','#185dcc','#364449','#753149','#84704b'])[look[10]]
 }
+function scoutStitch410(style,tone){
+ // Follow the chest panel, clear of lapels, drawstrings and quilting.
+ const x=style===0 ? -64 : -61,y=201,angle=-3,scale=style===0 ? .84 : .91
+ const light=style===1
+ const thread=light?['#394f70','#214765','#344b51','#733d51','#6a5032'][tone]:['#c3cfe0','#d5e6ff','#c5d6cf','#edc2bb','#fff0cc'][tone]
+ const letters='M-18 -4Q-26 -6 -26 -1Q-26 1 -22 1Q-17 1 -18 4Q-19 7 -26 5 M-7 -5Q-15 -7 -15 0Q-15 6 -7 4 M-4 -1Q-4 -6 0 -6Q4 -6 4 -1Q4 4 0 4Q-4 4 -4 -1Z M8 -6V1Q8 5 12 5Q16 5 16 1V-5 M19 -5L27 -4M23 -4V6'
+ return `<g transform="translate(${x} ${y}) rotate(${angle}) scale(${scale})" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-label="SCOUT">
+ <path d="M-31 9Q0 4 31 9L17 13Q-6 8 -31 9" fill="#081121" opacity=".09"/>
+ <path d="${letters}" transform="translate(.35 1)" stroke="#080e19" opacity=".42" stroke-width="2.9"/>
+ <path d="${letters}" stroke="${thread}" stroke-width="2.65"/>
+ <path d="${letters}" transform="translate(0 -.55)" stroke="#fff" opacity="${light?.14:.34}" stroke-width=".85" stroke-dasharray=".6 1.4"/>
+ <path d="M-14 9L0 12L14 9" stroke="${thread}" stroke-width="1.7" opacity=".82"/>
+ </g>`
+}
+function scoutKit404(id,skin){
+ const rand=randomFor(Math.imul(id,104729))
+ const clothes=[]
+ clothes[9]=rand(7)
+ clothes[10]=rand(5)
+ return managerKit(clothes,skin,true)
+}
 function managerKit(look,skin,scout=false){
   const outfit=look[9],color=managerColor256(look)
   const jacket=outfit===0,coat=outfit===2
+  const lapels=scout
+   ? 'M-38 133L0 261 -44 180 -35 172 -50 163Z M38 133L0 261 44 180 35 172 50 163Z'
+   : 'M-38 133L0 261 -59 187 -45 178 -63 168Z M38 133L0 261 59 187 45 178 63 168Z'
   return `<path fill="${managerColor256(look)}" stroke="#111c32" stroke-width="3" d="M-38 136L-94 159Q-116 166-121 209L-130 276H130L121 209Q116 166 94 159L38 136Z"/>
   <path fill="${skin}" d="M-28 103L-33 146 0 176 33 146 28 103Z"/>
   <path fill="#431723" opacity=".38" d="M-28 108L-30 138 7 154 28 130Z"/>
-  ${outfit===3?`<path fill="${color}" d="M-40 154H40V191H-40Z"/>
+  ${scout&&outfit===6?`<path fill="${color}" d="M-42 146Q0 186 42 146V187H-42Z"/>
+  <path fill="none" stroke="#101827" opacity=".55" stroke-width="7" d="M-35 139Q0 186 35 139"/>
+  <path fill="none" stroke="#fff" opacity=".2" stroke-width="2" d="M-38 143Q0 192 38 143M-121 221L-91 228M121 221L91 228"/>`:
+  scout&&outfit===1?`<path fill="${color}" d="M-35 150L0 169L35 150V275H-35Z"/>
+  <path stroke="#283b5255" fill="none" stroke-width="2" d="M-6 162V274M6 162V274M-81 217H-41V248L-61 255L-81 248ZM-81 223H-41"/>
+  <path fill="#ffffffaa" stroke="#455774" stroke-width="2" d="M-29 129L0 163L-21 180L-42 141ZM29 129L0 163L21 180L42 141Z"/>
+  <g fill="#fff" stroke="#455774"><circle cy="177" r="3"/><circle cy="195" r="3"/><circle cy="266" r="3"/></g>`:
+  outfit===3?`<path fill="${color}" d="M-40 154H40V191H-40Z"/>
   <path fill="#09132d" d="M-31 127L0 161L31 127L45 148L22 180L6 166V212H-6V166L-22 180L-45 148Z"/>
   <path fill="none" stroke="#eaca85" stroke-width="2" d="M-43 149L-22 176L-3 161M43 149L22 176L3 161M-122 230L-92 234M122 230L92 234"/>
   <g fill="#eee3bd"><circle cy="179" r="2.7"/><circle cy="197" r="2.7"/></g>`:
@@ -134,17 +165,14 @@ function managerKit(look,skin,scout=false){
   <path fill="#09122c88" d="M-66 143L0 167L68 136L-6 189Z"/>
   <path fill="none" stroke="#e3e3d9" stroke-width="4" d="M-22 176L-24 237M22 173L25 225"/>
   <path fill="#09132e55" d="M-72 276L-46 246H46L72 276Z"/>`:coat?`<path fill="${color}" stroke="#a1c1df" stroke-width="3" d="M-39 125L0 157 39 125 42 156 0 171 -42 156Z"/>
-  <path stroke="#101624" opacity=".45" fill="none" stroke-width="4" d="M-100 176L-88 274M100 176L88 274M-115 210H115M-119 244H119"/>
+  <path stroke="#101624" opacity=".45" fill="none" stroke-width="4" d="M-100 176L-88 274M100 176L88 274${scout?'M-115 215H115M-119 250H119':'M-115 210H115M-119 244H119'}"/>
   <path stroke="#d0d7df" stroke-width="3" d="M0 160V275"/><path fill="#c2c8d1" d="M-4 168H4V182H-4Z"/>
-  <path fill="#080c19" opacity=".5" d="M-71 189H-23V201H-71ZM23 189H71V201H23Z"/>`:
+  <path fill="#080c19" opacity=".5" d="${scout?'M-83 221H-35V231H-83ZM35 221H83V231H35Z':'M-71 189H-23V201H-71ZM23 189H71V201H23Z'}"/>`:
   `<path fill="#eef4ff" d="M-32 139L0 162 32 139 0 262Z"/>
   <path fill="${look[10]===0?'#9a3347':color}" d="M-13 161H13L5 177 13 251 0 270 -13 251 -5 177Z"/>
   <path fill="white" stroke="#aebdd8" d="M-29 129L0 161 -22 181 -40 143ZM29 129L0 161 22 181 40 143Z"/>
-  ${jacket?'<path fill="#020b23" opacity=".62" d="M-38 133L0 261 -59 187 -45 178 -63 168Z M38 133L0 261 59 187 45 178 63 168Z"/><path fill="white" d="M52 219L73 210 79 219Z"/>':''}`}
-  ${scout?`<path d="M-39 134L-12 217H12L39 134" fill="none" stroke="#152039" stroke-width="10"/>
-  <path d="M-39 134L-12 217H12L39 134" fill="none" stroke="#bdf86d" stroke-width="4"/>
-  <rect x="-26" y="210" width="52" height="40" rx="5" fill="#e9f2ff" stroke="#102440" stroke-width="3"/>
-  <path d="M-24 215H24" stroke="#2571aa" stroke-width="7"/><text x="0" y="239" font-size="12" font-weight="900" text-anchor="middle" fill="#102440">SCOUT</text>`:''}
+  ${jacket?`<path fill="#020b23" opacity=".62" d="${lapels}"/><path fill="white" d="M52 219L73 210 79 219Z"/>`:''}`}
+  ${scout?scoutStitch410(outfit,look[10]):''}
   <path fill="#04102e"  opacity=".23" d="M-94 177L-76 276H-99Z M94 177L76 276H99Z"/>`
 }
 

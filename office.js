@@ -22,6 +22,7 @@ function setup(db){
  INSERT OR IGNORE INTO offices(owner,country,guest,joined)
  SELECT name,'GB',CASE WHEN name='AlexPro' OR name GLOB 'Alex[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]' THEN 1 ELSE 0 END,unixepoch()*1000 FROM users;`)
  if(!db.prepare('PRAGMA table_info(builds)').all().some(c=>c.name==='seats'))db.exec('ALTER TABLE builds ADD COLUMN seats INTEGER')
+ db.exec('CREATE TABLE IF NOT EXISTS recruits(owner TEXT,id INTEGER PRIMARY KEY,profile TEXT)')
  scouts.setup(db)
  if(!db.prepare('PRAGMA table_info(scouting)').all().some(c=>c.name==='declined'))db.exec('ALTER TABLE scouting ADD COLUMN declined INTEGER DEFAULT 0')
  deals.setup(db)
@@ -88,7 +89,13 @@ function office(db,user,request,now,bot=false,account={net:0,held:0,trades:[]}){
  const {levels,capacity,increments,allowed,sectorSeats}=require('./stadiumPlan')(builds)
  const costs=levels.map((n,i)=>(i%2?2400000:1500000)+n*300000)
  const scoutJobs=scouts.settle(db,user,now,week)
- const scoutOptions=[0,1,2].map(i=>scoutJobs.some(j=>j.scout===i)?null:scouts.options(user,profile.country,i,get('SELECT max(id) v FROM scoutJobs WHERE owner=? AND scout=?',i).v||0))
+ const scoutOptions=[0,1,2].map(i=>{
+   if(scoutJobs.some(j=>j.scout===i))return null
+   const last=get('SELECT id,person FROM scoutJobs WHERE owner=? AND scout=? ORDER BY id DESC LIMIT 1',i)
+   const exclude=scoutJobs.map(j=>j.person)
+   if(last)exclude.push(JSON.parse(last.person))
+   return scouts.options(user,profile.country,i,last?.id||0,exclude)
+ })
  const missions=all('SELECT * FROM scouting WHERE owner=? ORDER BY started DESC')
  const welcome=db.prepare("SELECT 1 FROM sqlite_master WHERE name='academyLetters'").get()&&get('SELECT 1 FROM academyLetters WHERE owner=?')
  const trial=welcome||missions.some(m=>m.scout===-1||m.started+week<=now)?[]:[2000008,2000001]
@@ -117,31 +124,37 @@ function office(db,user,request,now,bot=false,account={net:0,held:0,trades:[]}){
    return failure||office(db,user,{},now,bot,account)
  }
  if(action==='scout'){
-   const {scout,mode='once',candidate,personId}=request
+   const {scout,mode,candidate,personId}=request
    if(![0,1,2].includes(scout))return invalid
    const job=scoutJobs.find(j=>j.scout===scout)
    if(mode==='fire'){
      if(!job||job.id!==request.deal)return invalid
      run('UPDATE scoutJobs SET next=NULL WHERE owner=? AND id=?',job.id)
    }else{
-     if(job||!['once','weekly'].includes(mode)||!Object.hasOwn(countries[profile.country].regions,region))return invalid
+     const destination=country??profile.country
+     if(job||mode!=='weekly'||typeof destination!=='string'||!Object.hasOwn(countries,destination)||typeof region!=='string'||!Object.hasOwn(countries[destination].regions,region))return invalid
+     const fee=destination===profile.country?scouts.cost:scouts.foreignCost
      if(missions.some(m=>m.scout===scout&&!m.agent&&!m.chosen&&!m.declined))return invalid
-     if(scouts.cost>spending)return {error:6}
-     let name=null
-     if(mode==='weekly'){
-       if(![0,1].includes(candidate))return invalid
-       const person=scoutOptions[scout][candidate]
-       if(person.id!==personId)return invalid
-       run('INSERT INTO scoutJobs(owner,scout,country,region,person,next) VALUES(?,?,?,?,?,?)',scout,profile.country,region,JSON.stringify(person),now+week)
-       name=person.name
-     }
-     scouts.trip(db,user,scout,profile.country,region,now,name)
+     if(fee>spending)return {error:6}
+     if(![0,1].includes(candidate))return invalid
+     const person=scoutOptions[scout][candidate]
+     if(person.id!==personId)return invalid
+     run('INSERT INTO scoutJobs(owner,scout,country,region,person,next,fee) VALUES(?,?,?,?,?,?,?)',scout,destination,region,JSON.stringify(person),now+week,fee)
+     scouts.trip(db,user,scout,destination,region,now,person.name,fee)
    }
    return office(db,user,{},now,bot,account)
  }
  for(const m of missions){
+   if(m.singlePerson)m.singlePerson=JSON.parse(m.singlePerson)
    m.finish=m.started+(m.scout===-1?0:week)
-   if(!m.chosen&&!m.declined&&m.finish<=now)m.candidates=[0,1].map(i=>2000000+9*m.id+3*i+m.scout)
+   if(!m.chosen&&!m.declined&&m.finish<=now){
+     m.candidates=[0,1].map(i=>2000000+9*m.id+3*i+m.scout)
+     if(m.scout>=0){
+       m.names=scouts.youthNames(m)
+       m.prospects=scouts.reportSkills(db,m)
+     }
+   }
+   delete m.skillPair
  }
  if(action==='declineYouth'){
   if(id===0&&trial.length){
@@ -153,6 +166,7 @@ function office(db,user,request,now,bot=false,account={net:0,held:0,trades:[]}){
    const m=missions.find(m=>m.id===id&&m.candidates)
    if(!m||!run('UPDATE scouting SET declined=1 WHERE owner=? AND id=? AND chosen IS NULL AND declined=0',id).changes)return invalid
    m.declined=1
+   delete m.prospects
    delete m.candidates
   }
  }
@@ -173,10 +187,17 @@ function office(db,user,request,now,bot=false,account={net:0,held:0,trades:[]}){
        m.id=run('INSERT INTO scouting(owner,scout,country,region,started,cost,chosen) VALUES(?,-1,?,?,?,0,?)',m.country,m.region,now,id).lastInsertRowid
        missions.unshift(m)
        trial.length=0
-     }else db.prepare('UPDATE scouting SET chosen=? WHERE owner=? AND id=?').run(id,user,m.id)
+     }else{
+       const player={...require('./public/progression').basePlayer(id),...m.prospects?.[m.candidates.indexOf(id)],name:m.names[m.candidates.indexOf(id)],nationality:m.country}
+       player.specialty=require("./public/progression").specialtyFor(id,player.role)
+       db.prepare('INSERT INTO recruits(owner,id,profile) VALUES(?,?,?)').run(user,id,JSON.stringify(player))
+       db.prepare('UPDATE scouting SET chosen=? WHERE owner=? AND id=?').run(id,user,m.id)
+       m.chosenName=player.name
+     }
      db.exec('COMMIT')
    }catch(e){db.exec('ROLLBACK');throw e}
    m.chosen=id
+   delete m.prospects
    delete m.candidates
  }
  if(action==='build'){
@@ -220,6 +241,6 @@ function office(db,user,request,now,bot=false,account={net:0,held:0,trades:[]}){
  const activity=db.prepare(`SELECT country,division,count(*) n FROM offices JOIN users ON owner=name
  LEFT JOIN clubControl USING(owner) WHERE guest=0 AND coalesce(bot,0)=0 AND seen>? GROUP BY country,division ORDER BY n DESC,country LIMIT 10`).all(now-45000)
  const debt=profile.guest?null:budget.observe(db,user,now,available+(account.held||0))
- return {debt,opening:budget.opening,reserve,canWithdraw:!released,history,roof,roofAt,roofCost,demolition,trial,account,available,activity,grades,missions,scoutFees,scoutOptions,scoutJobs,country:profile.country,region:profile.region,joined:profile.joined,guest:!!profile.guest,regions,sponsor:paymentAt(now),next,grants,builds,levels,capacity,increments,allowed,sectorSeats,costs,adjustment:adjustment(),fans,count,contracts,members:contracts.filter(c=>c.job!==5).map(c=>c.job),bids:all('SELECT id,amount FROM bids WHERE owner=?')}
+ return {youthOdds:scouts.youthOdds,debt,opening:budget.opening,reserve,canWithdraw:!released,history,roof,roofAt,roofCost,demolition,trial,account,available,activity,grades,missions,scoutFees,foreignScoutFee:scouts.foreignCost,scoutOptions,scoutJobs,country:profile.country,region:profile.region,joined:profile.joined,guest:!!profile.guest,regions,sponsor:paymentAt(now),next,grants,builds,levels,capacity,increments,allowed,sectorSeats,costs,adjustment:adjustment(),fans,count,contracts,members:contracts.filter(c=>c.job!==5).map(c=>c.job),bids:all('SELECT id,amount FROM bids WHERE owner=?')}
 }
 module.exports={setup,office,contract,week,staffLevels,seasonContracts}
