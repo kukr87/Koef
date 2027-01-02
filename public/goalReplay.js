@@ -32,7 +32,10 @@ const GoalReplay=(()=>{
    if(e.nutmeg&&valid(e))Object.assign(v,{kind:'nutmeg',high:false,side:0,height:.135,target:0,bend:0})
    if(isMiss(e)){
      const kind=e.variant===1?'over':e.variant===2?'wide':v.id%2?'barOut':'postOut'
-     Object.assign(v,{kind,miss:true,high:kind==='over'||kind==='barOut',side:kind==='barOut'?0:v.sign})
+     const profile=Math.floor(v.id/2)
+     const high=kind==='over'||kind==='barOut'||profile%5>=3
+     const side=kind==='barOut'&&profile%3===0?0:v.sign
+     Object.assign(v,{kind,miss:true,high,side,profile})
    }
    return v
  }
@@ -175,27 +178,50 @@ const GoalReplay=(()=>{
      const speed=2.6+v.id%7*.28
      const travel=(1-Math.exp(-.95*dt))/.95*1.34
      const rise=v.high?.32:1.25+v.id%5*.22
-     const bounce=(rise+Math.sqrt(rise*rise+14*(h-.135)))/7
-     const height=dt<bounce?h+rise*dt-3.5*dt*dt:.135+.22*sin(PI*E(bounce,bounce+.5,dt))
+     const height=turfHeight(h,rise,dt,.42+v.id%4*.055)
      return [x+v.sign*speed*travel,height,z+(.65+v.id%5*.26)*travel]
    }
    return {at,points,hit}
  }
  // Physical waypoints (metres). A deflection must touch the moving glove
  // or frame before changing direction. The back net slopes towards the bar.
+ // Vertical free flight followed by successively softer turf impacts.
+ function turfHeight(h,vy,seconds,elasticity){
+   let y=h-.135
+   for(let i=0;i<7;i++){
+     const speed=Math.sqrt(vy*vy+19.62*y)
+     const flight=(vy+speed)/9.81
+     if(seconds<flight)return .135+max(0,y+vy*seconds-4.905*seconds*seconds)
+     seconds-=flight
+     vy=speed*elasticity
+     if(vy<.32)break
+     y=0
+   }
+   return .135
+ }
  function missFlight(v,points){
-   const bar=v.kind==='barOut',post=v.kind==='postOut'
-   const hit={t:1.78,x:bar?v.sign*.48:v.sign*(post?3.49:v.kind==='wide'?4.06:2.15),h:bar?2.27:post?.31+v.id%7*.08:v.high?2.91:.32,z:bar||post?.07:0}
+   const bar=v.kind==='barOut',post=v.kind==='postOut',frame=bar||post
+   const k=v.profile,angle=k%5
+   // Vary the contact normal around the cylindrical frame, keeping the
+   // centre of the ball one ball radius plus one tube radius from the axis.
+   const offset=post?[-.09,-.05,0,.04,-.07][angle]:[-.12,-.08,-.05,-.1,-.03][angle]
+   const lateral=bar?(v.side?1.05+k%9*.25:.25):post?3.66+offset:v.kind==='wide'?3.91+k%7*.115:.48+k%9*.32
+   const height=bar?2.44+offset:v.kind==='over'?2.72+k%6*.105:(v.high?1.52:.21)+k%7*.095
+   const hit={t:1.78,x:v.sign*lateral,h:height,z:frame?Math.sqrt(.191**2-offset**2):0}
    points.push(hit)
+   const vx=v.sign*(post?[-3.6,-1.8,.1,1.55,-2.65][angle]:bar?[-.65,1.2,-1.65,.32,.9][angle]:.85)
+   const vy=bar?[-5.6,-2.7,-1.1,-4.3,-.4][angle]:post?[-1.35,1.65,2.45,-2.4,.7][angle]:v.high?1.3:.55
+   const vz=frame?3.4+k%7*.52:-6
    function at(t){
      const dt=t-hit.t
      if(dt<=0){
        const a=points[0],u=max(0,(t-a.t)/(hit.t-a.t)),arc=4*u*(1-u)
-       return [a.x+(hit.x-a.x)*u+arc*v.bend,a.h+(hit.h-a.h)*u+arc*(v.high?.86:.14),a.z+(hit.z-a.z)*u]
+       return [a.x+(hit.x-a.x)*u+arc*v.bend,a.h+(hit.h-a.h)*u+arc*(v.high?.52+.06*angle:.08+.04*angle),a.z+(hit.z-a.z)*u]
      }
-     const z=hit.z+(post||bar?4.3:-6)*dt
-     const h=hit.h+(bar?-2.2:post?1.3:v.high?.84:.6)*dt-3.1*dt*dt
-     return [hit.x+v.sign*(post?-2.7:1.24)*dt,max(.135,h),z]
+     const travel=(1-Math.exp(-.58*dt))/.58
+     // A high miss continues over the roof before dropping behind the goal.
+     const h=v.kind==='over'?max(.135,hit.h+1.6*dt-3.1*dt*dt):turfHeight(hit.h,vy,dt,.47+.045*(k%4))
+     return [hit.x+vx*travel,h,hit.z+vz*travel]
    }
    return {points,hit,at}
  }
@@ -243,9 +269,9 @@ const GoalReplay=(()=>{
  function camera(v,flight=trajectory(v)){
  // Look diagonally across the goal from the opposite side of the shot.
  // Pitching down crops the far field. Mirror the camera, not the player number.
- const yaw=(v.kind==='catch'?.93:.58)*v.sign, tilt=.245, lateral=sin(yaw), forward=cos(yaw)
+ const yaw=(v.miss?.34:v.kind==='catch'?.93:.58)*v.sign, tilt=.245, lateral=sin(yaw), forward=cos(yaw)
  const focus=(v.side?1.02:.28)*v.sign
- const F=1510, distance=11.5
+ const F=v.miss?1240:1510, distance=11.5
  function scaleAt(x,h,z){
    const depth=(x-focus)*lateral+(z+.3)*forward
    return F/(distance+depth*cos(tilt)-(h-1.23)*sin(tilt))

@@ -723,7 +723,9 @@ const MatchEngine=(()=>{
        if(goal)score[side]++
        // Keep the match random stream independent of the save/miss split.
        const style=setPiece!=null&&!goal?0:rand(4)
-       const variant=goal||offside?style:saves(2)===0?0:1+saves(3)
+       // Ten equal buckets: four saves, two over, two wide, one post, one bar.
+       const outcome=goal||offside?null:saves(10)
+       const variant=outcome===null?style:outcome<4?0:outcome<6?1:outcome<8?2:3
        const clip=goal?{replayId:replay(100)}:!offside&&variant===0?{saveReplayId:saves(100)}:{}
        const callId=commentary(1000000)
        if(creative&&provider===id&&t.players[provider].specialty===4)clip.header=true
@@ -732,7 +734,11 @@ const MatchEngine=(()=>{
          if(approach)clip.approach=approach
        }
        if(goal&&callId%100<2)clip.nutmeg=true
-       if(!goal&&!offside&&variant!==0)clip.missReplayId=commentary(100)
+       if(outcome!==null&&variant!==0){
+         const angle=commentary(100)
+         // Retain the even post / odd crossbar convention of archived shots.
+         clip.missReplayId=variant===3?angle-angle%2+(outcome-8):angle
+       }
        record(minute,'shot',{...clip,callId,...(minute>=90?{addedMinute:minute-89,addedTotal:late.added}:{}),side,id,line:positions[side][t.lineup.indexOf(id)].line,lane,decision,counter:counter&&setPiece===null,creative,blunder:error?.id,provider,setPiece,taker,goal,offside,variant,chance})
      }
      if(minute===45)record(minute,'half')
